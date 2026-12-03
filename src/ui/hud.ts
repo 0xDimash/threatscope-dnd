@@ -7,6 +7,7 @@ export interface HudHandlers {
   onRoll(): void;
   onNext(): void;
   onSkills(): void;
+  onLens(): void;
 }
 
 export interface Hud {
@@ -39,7 +40,9 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
   const rollBtn = button(t('btn.roll'), h.onRoll, 'primary');
   const nextBtn = button(t('hud.nextRoom'), h.onNext);
   const skillsBtn = button(t('skills.title'), h.onSkills);
-  actions.append(skillsBtn, nextBtn, rollBtn);
+  const lensBtn = button(t('lens.title'), h.onLens, 'gold');
+  lensBtn.style.display = 'none';
+  actions.append(lensBtn, skillsBtn, nextBtn, rollBtn);
 
   const apply = (): void => {
     const s = last;
@@ -71,6 +74,9 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
       el('div', 'stat', t('hud.found', { found: inRoom.filter((x) => x.found).length, total: inRoom.length })),
     );
     skillsBtn.classList.toggle('pulse', hero.skillPoints > 0);
+    // the Lens is only available once the skill is learned (level 2)
+    lensBtn.style.display = hero.skills.includes('threatscope_lens') ? '' : 'none';
+    lensBtn.disabled = busy;
     rollBtn.disabled = busy;
     nextBtn.disabled = busy;
     nextBtn.textContent = d.room === 'network' ? t('hud.toBoss') : t('hud.nextRoom');

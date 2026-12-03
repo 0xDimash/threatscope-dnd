@@ -231,3 +231,8 @@ All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*,
 - lesson.data_leak: Құпия дерек қате жерге жіберілді.
 - lesson.data_leak.real: Дерек ағуы
 - lesson.data_leak.fix: Деректі тек қажет жерге жібер және алушыларды тексер.
+
+- lens.risk: Қауіп
+- lens.thinking: Ойланып жатыр...
+- lens.noTokens: Линзаға Токен жеткіліксіз.
+- lens.cost: -1 Токен
