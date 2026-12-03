@@ -1,4 +1,11 @@
-import { contextBridge } from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
 
-// Placeholder: Task 10 replaces this with the full Bridge (ai, hasKey, setKey, clearKey).
-contextBridge.exposeInMainWorld('bridge', { platform: 'electron' });
+const bridge = {
+  ai: (role: string, payload: unknown): Promise<unknown> =>
+    ipcRenderer.invoke('bridge:ai', role, payload),
+  hasKey: (): Promise<boolean> => ipcRenderer.invoke('bridge:hasKey'),
+  setKey: (key: string): Promise<void> => ipcRenderer.invoke('bridge:setKey', key),
+  clearKey: (): Promise<void> => ipcRenderer.invoke('bridge:clearKey'),
+};
+
+contextBridge.exposeInMainWorld('bridge', bridge);
