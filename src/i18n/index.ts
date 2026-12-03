@@ -2,7 +2,9 @@ import en from './en.json';
 import kk from './kk.json';
 import ru from './ru.json';
 
-export type Lang = 'en' | 'kk' | 'ru';
+import type { Lang } from '../core/types';
+
+export type { Lang };
 
 export const KAZAKH_LETTERS = 'әғқңөұүһі';
 
