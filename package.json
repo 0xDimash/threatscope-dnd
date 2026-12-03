@@ -17,7 +17,8 @@
     "dist": "npm run build && electron-builder --win portable --x64 --publish never"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

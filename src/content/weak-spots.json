@@ -1,0 +1,74 @@
+[
+  {
+    "id": "weak_password",
+    "room": "reception",
+    "difficulty": 10,
+    "lessonKey": "lesson.weak_password"
+  },
+  {
+    "id": "no_two_step",
+    "room": "reception",
+    "difficulty": 12,
+    "lessonKey": "lesson.no_two_step"
+  },
+  {
+    "id": "phishing",
+    "room": "reception",
+    "difficulty": 11,
+    "lessonKey": "lesson.phishing"
+  },
+  {
+    "id": "old_software",
+    "room": "server",
+    "difficulty": 14,
+    "lessonKey": "lesson.old_software"
+  },
+  {
+    "id": "shared_password",
+    "room": "server",
+    "difficulty": 12,
+    "lessonKey": "lesson.shared_password"
+  },
+  {
+    "id": "too_many_admins",
+    "room": "server",
+    "difficulty": 16,
+    "lessonKey": "lesson.too_many_admins"
+  },
+  {
+    "id": "no_backups",
+    "room": "vault",
+    "difficulty": 15,
+    "lessonKey": "lesson.no_backups"
+  },
+  {
+    "id": "exposed_backup",
+    "room": "vault",
+    "difficulty": 16,
+    "lessonKey": "lesson.exposed_backup"
+  },
+  {
+    "id": "ai_mistake",
+    "room": "vault",
+    "difficulty": 17,
+    "lessonKey": "lesson.ai_mistake"
+  },
+  {
+    "id": "open_data",
+    "room": "network",
+    "difficulty": 13,
+    "lessonKey": "lesson.open_data"
+  },
+  {
+    "id": "unpatched_router",
+    "room": "network",
+    "difficulty": 14,
+    "lessonKey": "lesson.unpatched_router"
+  },
+  {
+    "id": "data_leak",
+    "room": "network",
+    "difficulty": 18,
+    "lessonKey": "lesson.data_leak"
+  }
+]

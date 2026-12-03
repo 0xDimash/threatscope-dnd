@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadFonts, showGlyphCheck } from './i18n/fonts';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 
@@ -38,6 +39,8 @@ function startPlaceholder(): void {
 
 if (location.hash === '#models') {
   void import('./render/modelsView').then((m) => m.showModels(canvas));
+} else if (location.hash === '#glyphs') {
+  void loadFonts().then(showGlyphCheck);
 } else {
   startPlaceholder();
 }
