@@ -1,0 +1,283 @@
+import type { Ai } from '../ai/roles';
+import { dispatch, type GameState } from '../core/game';
+import { CATALOG } from '../core/dungeon';
+import { rollD20 } from '../core/dice';
+import { createHero } from '../core/hero';
+import { quickMission } from '../core/quick';
+import { addXp } from '../core/progression';
+import { learn } from '../core/skills';
+import type { Lang } from '../core/types';
+import { getLang, setLang, t } from '../i18n';
+import { loadFonts } from '../i18n/fonts';
+import { createDice, type Dice } from '../render/dice';
+import { watchFrameTime } from './qualityControl';
+import { createWorld, type World } from '../render/rooms';
+import { createStage } from '../render/stage';
+import '../styles/ui.css';
+import * as auction from './auction';
+import * as bossScreen from './bossScreen';
+import * as cipherScreen from './cipherScreen';
+import * as contractScreen from './contract';
+import * as endScreen from './endScreen';
+import * as heroBuilder from './heroBuilder';
+import * as hud from './hud';
+import * as lessonCard from './lessonCard';
+import * as skillTree from './skillTree';
+import * as titleScreen from './title';
+import { el } from './dom';
+
+type Handle = { hide(): void };
+
+/**
+ * Wires the whole flow: Title, language, hero builder, contract, 4 rooms, boss, end screen.
+ * The core decides every number; the screens and the 3D scene only show it.
+ */
+export function startGame(root: HTMLElement, ai: Ai): void {
+  document.getElementById('title')?.remove();
+  const canvas = document.getElementById('game') as HTMLCanvasElement;
+  const ui = el('div');
+  ui.id = 'ui';
+  root.appendChild(ui);
+
+  let world: World;
+  let dice: Dice;
+  let state: GameState = emptyState();
+  let quick = false;
+  let busy = false;
+  let hudApi: hud.Hud | null = null;
+  let tree: ReturnType<typeof skillTree.show> | null = null;
+  const lang = (): Lang => getLang();
+
+  function emptyState(): GameState {
+    return { phase: 'title', hero: createHero('Aru', 'scout', { skin: 0, hair: 0, color: 0 }), dungeon: null, won: null, lessons: [] };
+  }
+
+  const clear = (): void => ui.replaceChildren();
+  const say = (event: string): void => {
+    void ai.oracle(lang(), event).then((l) => hudApi?.say(l.text));
+  };
+  const sync = (): void => hudApi?.update(state);
+
+  // ---- screens in order -------------------------------------------------------------
+
+  function toTitle(): void {
+    clear();
+    world.hideAll();
+    state = emptyState();
+    quick = false;
+    titleScreen.show(ui, {
+      lang: lang(),
+      onLang: (l) => setLang(l),
+      onNew: toHero,
+      onQuick: startQuick,
+    });
+  }
+
+  function toHero(): void {
+    clear();
+    heroBuilder.show(ui, {
+      world,
+      onBack: toTitle,
+      onPlay: (hero) => {
+        state = { ...state, hero };
+        void toContract();
+      },
+    });
+  }
+
+  async function toContract(): Promise<void> {
+    clear();
+    world.hideAll();
+    const seed = Math.floor(Math.random() * 100000);
+    const contract = await ai.contract(lang(), seed);
+    contractScreen.show(ui, contract, () => {
+      if (quick) {
+        // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
+        state = quickMission(lang());
+        enterDungeon();
+        return;
+      }
+      state = dispatch(
+        { ...state, phase: 'contract' },
+        { type: 'start', hero: state.hero, companyId: contract.companyId, catalogIds: contract.spots },
+        Math.random,
+      );
+      enterDungeon();
+    });
+  }
+
+  function startQuick(): void {
+    quick = true;
+    void toContract();
+  }
+
+  function enterDungeon(): void {
+    clear();
+    hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills });
+    showRoomScene();
+    sync();
+    say('start');
+  }
+
+  function showRoomScene(): void {
+    const d = state.dungeon;
+    if (!d) return;
+    const spots = d.spots.filter((s) => s.room === d.room && s.found);
+    world.showRoom(d.room, state.hero, spots);
+  }
+
+  // ---- roll / decide ----------------------------------------------------------------
+
+  async function roll(): Promise<void> {
+    const d = state.dungeon;
+    if (busy || !d || !hudApi) return;
+    if (!d.spots.some((s) => s.room === d.room && !s.found)) {
+      hudApi.toast(t('dice.roomEmpty'));
+      return;
+    }
+    busy = true;
+    hudApi.setBusy(true);
+    // One random number feeds the core; the d20 shown is read from the same number.
+    const x = Math.random();
+    const rolled = rollD20(() => x);
+    const after = dispatch(state, { type: 'search' }, () => x);
+    const found = after.dungeon?.spots.find((s, i) => s.found && !d.spots[i].found) ?? null;
+
+    await dice.roll();
+    hudApi.showDice(rolled, rolled === 20 ? 'crit' : found ? '' : 'fail');
+    await sleep(900);
+    hudApi.clearDice();
+    dice.hide();
+
+    state = after;
+    busy = false;
+    hudApi.setBusy(false);
+    sync();
+    if (found) {
+      showRoomScene();
+      decide(found.uid, found.catalogId);
+    } else {
+      hudApi.toast(t('dice.nothing'));
+    }
+  }
+
+  function decide(uid: string, catalogId: string): void {
+    const lessonKey = CATALOG.find((c) => c.id === catalogId)?.lessonKey ?? '';
+    const gold = (CATALOG.find((c) => c.id === catalogId)?.difficulty ?? 10) * 10;
+    say('found');
+    const panel = auction.show(ui, {
+      lessonKey,
+      gold,
+      onReport: () => {
+        panel.hide();
+        const before = state.hero;
+        state = dispatch(state, { type: 'report', uid }, Math.random);
+        showRoomScene();
+        sync();
+        if (state.hero.level > before.level) hudApi?.toast(t('hud.level', { level: state.hero.level }));
+        const card = lessonCard.show(
+          ui,
+          lessonKey,
+          [t('spot.xp', { xp: 40 }), t('spot.trust', { trust: 10 })],
+          () => {
+            card.hide();
+            if (state.hero.skillPoints > 0) hudApi?.toast(t('hud.skillPoint'));
+            say('reported');
+          },
+        );
+      },
+      onSell: () => {
+        panel.hide();
+        state = dispatch(state, { type: 'sell', uid }, Math.random);
+        showRoomScene();
+        sync();
+        hudApi?.toast(t('spot.sold'));
+        say('sold');
+      },
+    });
+  }
+
+  // ---- rooms, vault door, boss, end -------------------------------------------------
+
+  function next(): void {
+    if (busy || !state.dungeon) return;
+    state = dispatch(state, { type: 'next' }, Math.random);
+    if (state.phase === 'boss') return toBoss();
+    const room = state.dungeon?.room;
+    if (quick && room === 'vault') {
+      // Quick Mission has no vault: pass straight through it.
+      state = dispatch(state, { type: 'next' }, Math.random);
+    }
+    showRoomScene();
+    sync();
+    hudApi?.toast(t('dice.tokensRefilled'));
+    if (!quick && room === 'vault') openCipher();
+  }
+
+  function openCipher(): void {
+    const door = cipherScreen.show(ui, Math.floor(Math.random() * 1000), lang(), (solved) => {
+      door.hide();
+      if (solved) {
+        state = { ...state, hero: addXp(state.hero, 20) };
+        hudApi?.toast(t('spot.xp', { xp: 20 }));
+        sync();
+      }
+    });
+  }
+
+  function toBoss(): void {
+    if (!state.dungeon) return;
+    hudApi?.hide();
+    hudApi = null;
+    clear();
+    world.showBoss(state.hero);
+    say('boss');
+    const dungeon = state.dungeon;
+    bossScreen.show(ui, dungeon, (algorithm) => {
+      state = dispatch(state, { type: 'defend', algorithm }, Math.random);
+      toEnd();
+    });
+  }
+
+  function toEnd(): void {
+    clear();
+    endScreen.show(ui, state, () => {
+      state = dispatch(state, { type: 'retry' }, Math.random);
+      if (quick) startQuick();
+      else void toContract();
+    });
+  }
+
+  function openSkills(): void {
+    if (tree) return;
+    tree = skillTree.show(ui, {
+      getHero: () => state.hero,
+      onLearn: (id) => {
+        try {
+          state = { ...state, hero: learn(state.hero, id) };
+        } catch {
+          return;
+        }
+        sync();
+        tree?.refresh();
+      },
+      onClose: () => {
+        tree?.hide();
+        tree = null;
+      },
+    });
+  }
+
+  const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
+
+  // ---- boot -------------------------------------------------------------------------
+
+  void loadFonts().catch(() => undefined);
+  const stage = createStage(canvas);
+  world = createWorld(stage);
+  dice = createDice(stage);
+  watchFrameTime(stage, ui);
+  toTitle();
+}
+
+export type { Handle };

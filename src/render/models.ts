@@ -2,13 +2,10 @@ import * as THREE from 'three';
 import { buildVoxelModel } from './voxel';
 import { HAIR_COLORS, OUTFIT_COLORS, PALETTE, SKIN_TONES } from './palette';
 
-// Local types until src/core/types.ts (Task 2) lands; they match the plan's names.
-export type HeroClass = 'guardian' | 'scout' | 'analyst';
-export interface HeroLook {
-  skin: number;
-  hair: number;
-  color: number;
-}
+import type { HeroLook } from '../core/hero';
+import type { HeroClass } from '../core/types';
+
+export type { HeroClass, HeroLook };
 
 export interface ModelDef {
   /** Front view, top row first. Extruded `depth` layers toward the back. */
@@ -247,7 +244,9 @@ export const ENEMY_MODELS: Record<
 
 /** Recolours the skin (s), hair (h) and outfit (c) voxels of a built hero. */
 export function applyLook(group: THREE.Group, look: HeroLook): void {
-  const pick = (list: number[], i: number): number => list[((i % list.length) + list.length) % list.length];
+  // A small number is an index into the palette; a large one is a raw 0xRRGGBB colour.
+  const pick = (list: number[], i: number): number =>
+    i > 0xffff ? i : list[((i % list.length) + list.length) % list.length];
   const slots: Record<string, number> = {
     s: pick(SKIN_TONES, look.skin),
     h: pick(HAIR_COLORS, look.hair),

@@ -42,7 +42,7 @@ export function buildVoxelModel(
       roughness: 0.75,
       metalness: 0.05,
       emissive: isGlow ? palette[key] : 0x000000,
-      emissiveIntensity: isGlow ? 0.85 : 0,
+      emissiveIntensity: isGlow ? 0.55 : 0,
     });
     const mesh = new THREE.InstancedMesh(SHARED_GEOMETRY, material, list.length);
     list.forEach(([x, y, z], i) => {
