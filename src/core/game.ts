@@ -32,8 +32,17 @@ function lessonFor(catalogId: string): string | null {
   return CATALOG.find((entry) => entry.id === catalogId)?.lessonKey ?? null
 }
 
-function nextRoom(room: RoomId): RoomId | null {
-  return ROOM_ORDER[ROOM_ORDER.indexOf(room) + 1] ?? null
+function nextRoom(dungeon: Dungeon): RoomId | null {
+  const start = ROOM_ORDER.indexOf(dungeon.room)
+
+  // Skip rooms this dungeon does not use, so a three-room mission never
+  // stops in an empty vault.
+  for (let i = start + 1; i < ROOM_ORDER.length; i += 1) {
+    const room = ROOM_ORDER[i]
+    if (dungeon.spots.some((spot) => spot.room === room)) return room
+  }
+
+  return null
 }
 
 export function dispatch(state: GameState, action: Action, rng: Rng): GameState {
@@ -60,7 +69,7 @@ export function dispatch(state: GameState, action: Action, rng: Rng): GameState 
     case 'next': {
       if (state.phase !== 'dungeon' || !state.dungeon) return state
 
-      const room = nextRoom(state.dungeon.room)
+      const room = nextRoom(state.dungeon)
       if (!room) return { ...state, phase: 'boss' }
 
       const entered = enterRoom(state.dungeon, state.hero, room)
