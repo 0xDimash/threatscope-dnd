@@ -177,6 +177,13 @@ describe('dispatch', () => {
     expect(currentRoom(result).room).toBe('server')
   })
 
+  it('skips rooms the dungeon does not use', () => {
+    const state = start(['weak_password', 'data_leak'])
+    const result = dispatch(state, { type: 'next' }, fixed(20))
+
+    expect(currentRoom(result).room).toBe('network')
+  })
+
   it('survives 200 random actions with a seeded rng', () => {
     const rng = mulberry32(42)
     const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]
