@@ -8,6 +8,7 @@ pnpm-debug.log*
 # Build output
 dist/
 dist-web/
+dist-electron/
 out/
 
 # Environment — never commit API keys or .env files

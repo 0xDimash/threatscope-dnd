@@ -22,6 +22,14 @@ npm run dev       # Electron app
 npm test
 ```
 
+## Build
+
+```bash
+npm run build:web   # static browser build in dist-web/
+npm run build       # renderer + Electron main
+npm run dist        # Windows portable .exe in out/
+```
+
 ## Team
 
 - **Pazun** — design, rendering, UI

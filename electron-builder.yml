@@ -1,0 +1,15 @@
+appId: com.threatscope.dnd
+productName: ThreatScope DnD
+directories:
+  output: out
+  buildResources: build
+files:
+  - dist-web/**/*
+  - dist-electron/**/*
+  - package.json
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+  artifactName: ThreatScopeDnD.exe
