@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadFonts, showGlyphCheck } from './i18n/fonts';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -32,3 +33,7 @@ renderer.setAnimationLoop((t) => {
   cube.rotation.x = t / 2500;
   renderer.render(scene, camera);
 });
+
+if (location.hash === '#glyphs') {
+  void loadFonts().then(showGlyphCheck);
+}
