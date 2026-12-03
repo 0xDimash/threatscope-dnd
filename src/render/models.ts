@@ -2,13 +2,10 @@ import * as THREE from 'three';
 import { buildVoxelModel } from './voxel';
 import { HAIR_COLORS, OUTFIT_COLORS, PALETTE, SKIN_TONES } from './palette';
 
-// Local types until src/core/types.ts (Task 2) lands; they match the plan's names.
-export type HeroClass = 'guardian' | 'scout' | 'analyst';
-export interface HeroLook {
-  skin: number;
-  hair: number;
-  color: number;
-}
+import type { HeroLook } from '../core/hero';
+import type { HeroClass } from '../core/types';
+
+export type { HeroClass, HeroLook };
 
 export interface ModelDef {
   /** Front view, top row first. Extruded `depth` layers toward the back. */

@@ -1,5 +1,6 @@
-// TODO: import Lang from core/types when Task 2 lands
-export type Lang = 'en' | 'kk' | 'ru';
+import type { Lang } from '../core/types';
+
+export type { Lang };
 
 const WORDS = [
   'shield',

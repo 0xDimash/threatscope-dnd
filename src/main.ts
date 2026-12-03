@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createAi } from './ai/roles';
 import { loadFonts, showGlyphCheck } from './i18n/fonts';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -41,6 +42,9 @@ if (location.hash === '#models') {
   void import('./render/modelsView').then((m) => m.showModels(canvas));
 } else if (location.hash === '#glyphs') {
   void loadFonts().then(showGlyphCheck);
-} else {
+} else if (location.hash === '#cube') {
   startPlaceholder();
+} else {
+  // Offline until the AI bridge (Task 10) provides a transport.
+  void import('./ui/game').then((m) => m.startGame(document.body, createAi(null)));
 }
