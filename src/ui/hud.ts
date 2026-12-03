@@ -1,7 +1,7 @@
 import type { GameState } from '../core/game';
 import { rankForLevel, XP_FOR_LEVEL } from '../core/progression';
 import { t } from '../i18n';
-import { button, el, layer } from './dom';
+import { button, el, iconStat, layer } from './dom';
 
 export interface HudHandlers {
   onRoll(): void;
@@ -53,25 +53,34 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
     const pct = hero.level >= 8 ? 100 : Math.max(0, Math.min(100, ((hero.xp - lo) / (hi - lo)) * 100));
     stats.replaceChildren();
     const line1 = el('div', 'stat');
-    line1.append(el('b', '', hero.name), el('span', '', `${t(`rank.${rankForLevel(hero.level)}`)} · ${t('hud.level', { level: hero.level })}`));
+    line1.append(el('b', '', hero.name), iconStat('star', t('hud.levelTip', { rank: t(`rank.${rankForLevel(hero.level)}`) }), hero.level));
     const bar = el('div', 'xpbar');
+    bar.title = t('hud.xp');
     const fill = el('i');
     fill.style.width = `${pct}%`;
     bar.appendChild(fill);
-    const line2 = el('div', 'stat');
+    const line2 = el('div', 'stat icons');
     line2.append(
-      el('span', '', `${t('hud.tokens')}: `), el('b', '', String(hero.tokens)),
-      el('span', '', ` ${t('hud.trust')}: `), el('b', '', String(hero.trust)),
-      el('span', '', ` ${t('hud.gold')}: `), el('b', '', String(hero.gold)),
-      el('span', '', ` ${t('hud.greed')}: `), el('b', '', String(hero.greed)),
+      iconStat('token', t('hud.tokens'), hero.tokens),
+      iconStat('trust', t('hud.trust'), hero.trust),
+      iconStat('gold', t('hud.gold'), hero.gold),
+      iconStat('greed', t('hud.greed'), hero.greed),
     );
     stats.append(line1, bar, line2);
 
     const d = s.dungeon;
     const inRoom = d.spots.filter((x) => x.room === d.room);
     place.replaceChildren(
-      el('div', 'stat', `${t('hud.room')}: ${t(`room.${d.room}`)}`),
-      el('div', 'stat', t('hud.found', { found: inRoom.filter((x) => x.found).length, total: inRoom.length })),
+      (() => {
+        const r = el('div', 'stat');
+        r.append(iconStat('door', t('hud.room')), el('b', '', t(`room.${d.room}`)));
+        return r;
+      })(),
+      (() => {
+        const f = el('div', 'stat');
+        f.append(iconStat('find', t('hud.foundTip'), `${inRoom.filter((x) => x.found).length}/${inRoom.length}`));
+        return f;
+      })(),
     );
     skillsBtn.classList.toggle('pulse', hero.skillPoints > 0);
     // the Lens is only available once the skill is learned (level 2)
@@ -88,7 +97,8 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
       apply();
     },
     say(text) {
-      oracle.replaceChildren(el('b', '', `${t('oracle.name')}: `), el('span', '', text));
+      const eye = iconStat('eye', t('oracle.name'));
+      oracle.replaceChildren(eye, el('span', '', text));
       oracle.style.visibility = 'visible';
     },
     toast(text) {

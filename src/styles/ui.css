@@ -167,3 +167,13 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 .lens-panel { width: min(94vw, 44em); }
 .lens-answer { min-height: 2.6em; margin: 0.2em 0; }
 .real-card { padding: 0.6em 0.9em; }
+
+.pixel-icon.mini { width: 1.5em; height: 1.5em; }
+.istat { display: inline-flex; align-items: center; gap: 0.25em; margin-right: 0.7em; }
+.istat b { color: var(--amber); }
+.stat.icons { gap: 0.2em; margin-top: 0.3em; }
+.oracle { display: flex; gap: 0.5em; align-items: center; }
+.panel-head { display: flex; align-items: center; gap: 0.8em; }
+.panel-head h2 { margin: 0; flex: 1; }
+.btn.close { min-width: 2.2em; padding: 0.1em 0.5em; font-size: 1.4em; line-height: 1; }
+.costs { display: flex; gap: 0.6em; align-items: center; flex-wrap: wrap; }
