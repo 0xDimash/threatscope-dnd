@@ -1,0 +1,13 @@
+{
+  "contracts": [
+    {
+      "companyId": "cache-ru-1",
+      "name": "ThreatScope Labs",
+      "story": "Небольшая компания с большими планами и очень старым сервером.",
+      "worry": "Команда растёт быстрее, чем её пароли.",
+      "spots": ["weak_password", "no_two_step", "old_software"]
+    }
+  ],
+  "oracle": [{ "text": "Журналы никогда не врут. Люди врут." }],
+  "boss": [{ "step": "phish", "line": "Твой слабый пароль — моя открытая дверь." }]
+}

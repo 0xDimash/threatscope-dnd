@@ -1,0 +1,13 @@
+{
+  "contracts": [
+    {
+      "companyId": "cache-kk-1",
+      "name": "ThreatScope Labs",
+      "story": "Шағын компания, үлкен жоспарлар және өте ескі сервер.",
+      "worry": "Команда құпия сөздерден жылдам өсіп келеді.",
+      "spots": ["weak_password", "no_two_step", "old_software"]
+    }
+  ],
+  "oracle": [{ "text": "Журналдар ешқашан өтірік айтпайды. Адамдар айтады." }],
+  "boss": [{ "step": "phish", "line": "Әлсіз құпия сөз — менің ашық есігім." }]
+}

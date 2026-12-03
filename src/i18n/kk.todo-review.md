@@ -1,0 +1,125 @@
+# Kazakh drafts: Pazun to review
+
+All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*, boss.algorithm, hero.class.*. Claude already fixed `intro.find.text` and `rank.dungeonMaster` (dungeon = зындан).
+
+- title.name: ThreatScope DnD
+- title.tagline: Жамандарды бұз. Әлсіз жерлерді түзе. Қаһарманыңды өсір.
+- title.start: Жаңа ойын
+- title.quick: Жылдам миссия
+- title.language: Тіл
+- intro.find.title: ТАБУ
+- intro.find.text: Компаниялар — қазына. Кір, зар үкі, әлсіз жерлерді тап.
+- intro.fix.title: ТҮЗЕУ
+- intro.fix.text: Компанияға хабарла. Жақсы хакерлер сенім, тәжірибе және дағды алады.
+- intro.level.title: ДЕҢГЕЙ ӨСІРУ
+- intro.level.text: Қаһарманыңды өсір. ЖИ дағдылары күшті, бірақ қарғыс әкеледі.
+- btn.next: Келесі
+- btn.back: Артқа
+- btn.play: Ойнау
+- btn.roll: Лақтыру
+- btn.report: Хабарлау
+- btn.sell: Сату
+- btn.skip: Өткізу
+- btn.retry: Қайта
+- btn.close: Жабу
+- btn.send: Жіберу
+- btn.cast: Қолдану
+- btn.learn: Үйрену
+- hero.greeting: Қош келдің, {name}!
+- hero.nameLabel: Қаһарман аты
+- hero.classLabel: Сынып таңда
+- hero.class.guardian: Қорғаушы
+- hero.class.guardian.desc: Түзеуге мықты
+- hero.class.scout: Барлаушы
+- hero.class.scout.desc: Табуға мықты
+- hero.class.analyst: Аналитик
+- hero.class.analyst.desc: ЖИ дағдыларына мықты
+- stat.focus: Фокус
+- stat.insight: Түсінік
+- stat.grit: Төзім
+- rank.apprentice: Шәкірт
+- rank.scout: Барлаушы
+- rank.warden: Күзетші
+- rank.dungeonMaster: Қазына шебері
+- room.reception: Қабылдау
+- room.server: Сервер бөлмесі
+- room.vault: Деректер қоймасы
+- room.network: Кеңсе желісі
+- hud.level: Деңгей {level}
+- hud.xp: Тәжірибе
+- hud.tokens: Токендер
+- hud.trust: Сенім
+- hud.gold: Алтын
+- hud.greed: Ашкөздік
+- hud.integrity: Компания қалқаны
+- dice.found: Әлсіз жер таптың!
+- dice.nothing: Мұнда ештеңе жоқ. Қайта көр.
+- dice.critSuccess: Керемет лақтыру!
+- dice.critFail: Ой, сәтсіз лақтыру.
+- contract.title: Компанияға сен керек
+- contract.accept: Қабылдау
+- spot.decide: Хабарлайсың ба әлде сатасың ба?
+- spot.reported: Хабарланды. Компания қауіпсіз.
+- spot.sold: Сатылды. Жаман хакер енді біледі.
+- boss.title: Жаман хакер шабуылдайды!
+- boss.algorithm: Қорғаныс құр: анықта, бөге, түзе, қалпына келтір
+- card.detect: Анықтау
+- card.block: Бөгеу
+- card.fix: Түзеу
+- card.recover: Қалпына келтіру
+- skill.log_reader_ai: ЖИ лог оқуышы
+- skill.ai_scout: ЖИ барлаушы
+- skill.phish_spotter_ai: ЖИ фишинг тапқыш
+- skill.threatscope_lens: ThreatScope Lens
+- skill.ai_copilot: ЖИ көмекші
+- skill.ai_auto_fixer: ЖИ авто-түзеткіш
+- skill.voice_helper: Дауыс көмекшісі
+- skill.ai_oracle: ЖИ оракул
+- skill.strong_passwords: Мықты құпиясөздер
+- skill.two_step_login: 2 қадамды кіру
+- skill.patch_master: Жамау шебері
+- skill.backup_shield: Сақтық қалқаны
+- skill.double_check: Қос тексеріс
+- skill.human_review: Адам тексерісі
+- skill.input_filter: Енгізу сүзгісі
+- skill.data_rules: Дерек ережелері
+- skill.call_back_rule: Қайта қоңырау ережесі
+- skills.title: Дағдылар
+- skills.spells: Сиқыр кітабы (ЖИ сиқыры)
+- skills.runes: Қорған рундары (жақсы әдеттер)
+- curse.hallucination: Галлюцинация
+- curse.hallucination.desc: ЖИ бір нәрсе ойлап тапты.
+- curse.overtrust: Тым сену
+- curse.overtrust.desc: Сен ЖИ-ға тым сендің, ол бір нәрсені бұзды.
+- curse.prompt_trick: Промпт айласы
+- curse.prompt_trick.desc: Жаман мәтін ЖИ-ды бұрды.
+- curse.data_leak: Дерек ағуы
+- curse.data_leak.desc: Құпия ЖИ-ға түсіп кетті.
+- curse.deepfake: Дипфейк
+- curse.deepfake.desc: Жалған дауыс сені алдады.
+- curse.cured: {rune} рунасымен емделді
+- cipher.title: Қойма есігі
+- cipher.prompt: Есікті ашу үшін сөзді шеш.
+- cipher.placeholder: Жауабың
+- cipher.open: Есік ашылды!
+- cipher.wrong: Дәл емес. Қайта көр.
+- lens.title: ThreatScope Lens
+- lens.placeholder: Линзадан сұра
+- lens.locked: Алдымен ThreatScope Lens дағдысын үйрен.
+- realworld.tag: Нақты әлем
+- realworld.lensText: ThreatScope қауіпсіздік логтарын оқиды, шабуылдарды 3D көрсетеді және қауіпті бағалайды.
+- realworld.nextStep: Келесі қадам: ЖИ түсіндірмелері
+- end.won: Компания қауіпсіз!
+- end.lost: Компания шабуылға ұшырады.
+- end.lesson: Не үйрендің
+- end.habits: Ертеңге 5 әдет
+- end.scope: Осы әдеттерді үйрендің. ThreatScope оларды тікелей көрсетеді.
+- settings.title: Баптаулар
+- settings.quality: Графика сапасы
+- settings.quality.high: Жоғары
+- settings.quality.low: Төмен
+- settings.offline: Офлайн режим
+- settings.lang: Тіл
+- quality.suggest: Тегіс ойнау үшін төменге ауыстырсын ба?
+- quality.yes: Иә, төмен
+- quality.no: Жоғары қалдыру
