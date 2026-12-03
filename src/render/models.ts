@@ -1,0 +1,263 @@
+import * as THREE from 'three';
+import { buildVoxelModel } from './voxel';
+import { HAIR_COLORS, OUTFIT_COLORS, PALETTE, SKIN_TONES } from './palette';
+
+// Local types until src/core/types.ts (Task 2) lands; they match the plan's names.
+export type HeroClass = 'guardian' | 'scout' | 'analyst';
+export interface HeroLook {
+  skin: number;
+  hair: number;
+  color: number;
+}
+
+export interface ModelDef {
+  /** Front view, top row first. Extruded `depth` layers toward the back. */
+  sprite: string[];
+  /** Optional replacement for the front layer only (eyes and details). */
+  face?: string[];
+  depth: number;
+  palette: Record<string, number>;
+  glow: string;
+}
+
+/** Turns a front sprite into grid[layer bottom to top][row front-last]. */
+export function toGrid(def: ModelDef): string[][] {
+  const width = def.sprite[0].length;
+  for (const r of [...def.sprite, ...(def.face ?? [])]) {
+    if (r.length !== width) throw new Error(`sprite row '${r}' is not ${width} wide`);
+  }
+  const rows = [...def.sprite].reverse(); // bottom to top
+  const faceRows = def.face ? [...def.face].reverse() : null;
+  return rows.map((row, y) => {
+    const layers: string[] = [];
+    for (let z = 0; z < def.depth; z++) {
+      const isFront = z === def.depth - 1;
+      layers.push(isFront && faceRows ? faceRows[y] : row);
+    }
+    return layers;
+  });
+}
+
+export function buildModel(def: ModelDef): THREE.Group {
+  return buildVoxelModel(toGrid(def), def.palette, def.glow);
+}
+
+const HERO_BASE = {
+  s: SKIN_TONES[0],
+  h: HAIR_COLORS[0],
+  c: OUTFIT_COLORS[0],
+  d: PALETTE.dark,
+  m: PALETTE.steel,
+  g: PALETTE.amber,
+  e: PALETTE.teal,
+  a: PALETTE.amber,
+  o: PALETTE.teal,
+  p: PALETTE.brown,
+};
+
+export const HERO_MODELS: Record<HeroClass, ModelDef> = {
+  guardian: {
+    depth: 3,
+    glow: 'e',
+    palette: HERO_BASE,
+    sprite: [
+      '..mmmmm..',
+      '.mmmmmmm.',
+      '.mmsssmm.',
+      '..msssm..',
+      '...sss...',
+      '.mmcccmm.',
+      'gggcccccs',
+      'gggcccccs',
+      '.ggcccc..',
+      '...ddd...',
+      '...d.d...',
+      '...d.d...',
+      '..mm.mm..',
+    ],
+    face: [
+      '..mmmmm..',
+      '.mmmmmmm.',
+      '.mmsssmm.',
+      '..mesem..',
+      '...sss...',
+      '.mmcccmm.',
+      'gggcccccs',
+      'gggcccccs',
+      '.ggcccc..',
+      '...ddd...',
+      '...d.d...',
+      '...d.d...',
+      '..mm.mm..',
+    ],
+  },
+  scout: {
+    depth: 3,
+    glow: 'ea',
+    palette: HERO_BASE,
+    sprite: [
+      '...ccc...',
+      '..ccccc..',
+      '..cssscc.',
+      '..csssc..',
+      '...sss...',
+      '..ccccc..',
+      '.sccccc.a',
+      '.sccccc.a',
+      '..ccccc.a',
+      '..ddddd..',
+      '..dd.dd..',
+      '..dd.dd..',
+      '..mm.mm..',
+    ],
+    face: [
+      '...ccc...',
+      '..ccccc..',
+      '..cssscc.',
+      '..cesec..',
+      '...sss...',
+      '..ccccc..',
+      '.sccccc.a',
+      '.sccccc.a',
+      '..ccccc.a',
+      '..ddddd..',
+      '..dd.dd..',
+      '..dd.dd..',
+      '..mm.mm..',
+    ],
+  },
+  analyst: {
+    depth: 3,
+    glow: 'eo',
+    palette: HERO_BASE,
+    sprite: [
+      '....c....',
+      '...ccc...',
+      '..ccccc.o',
+      '.cccccccp',
+      '..hsssh.p',
+      '...sss..p',
+      '..ccccc.p',
+      '.sccccc.p',
+      '..ccccc.p',
+      '..ccccc.p',
+      '..dd.dd.p',
+      '..dd.dd.p',
+      '..mm.mm.p',
+    ],
+    face: [
+      '....c....',
+      '...ccc...',
+      '..ccccc.o',
+      '.cccccccp',
+      '..heseh.p',
+      '...sss..p',
+      '..ccccc.p',
+      '.sccccc.p',
+      '..ccccc.p',
+      '..ccccc.p',
+      '..dd.dd.p',
+      '..dd.dd.p',
+      '..mm.mm.p',
+    ],
+  },
+};
+
+export const ENEMY_MODELS: Record<
+  'phishingBat' | 'ransomwareGolem' | 'passwordGoblin' | 'badHacker',
+  ModelDef
+> = {
+  phishingBat: {
+    depth: 2,
+    glow: 'x',
+    palette: { v: PALETTE.violet, d: PALETTE.dark, x: PALETTE.red, w: PALETTE.white },
+    sprite: [
+      'v.........v',
+      'vv.d...d.vv',
+      'vvvdddddvvv',
+      'vvvdxdxdvvv',
+      '.vvdddddvv.',
+      '..vvdwdvv..',
+      '...v.d.v...',
+    ],
+  },
+  ransomwareGolem: {
+    depth: 4,
+    glow: 'xa',
+    palette: { g: PALETTE.steel, x: PALETTE.red, a: PALETTE.amber, d: PALETTE.dark },
+    sprite: [
+      '..ggggg..',
+      '.gxgggxg.',
+      '.ggggggg.',
+      'ggggggggg',
+      'gggaaaggg',
+      'gggaaaggg',
+      'ggggggggg',
+      '.ggg.ggg.',
+      '.ggg.ggg.',
+      '.ddd.ddd.',
+    ],
+  },
+  passwordGoblin: {
+    depth: 3,
+    glow: 'xa',
+    palette: {
+      n: PALETTE.green,
+      x: PALETTE.red,
+      w: PALETTE.white,
+      b: PALETTE.brown,
+      a: PALETTE.amber,
+      d: PALETTE.dark,
+    },
+    sprite: [
+      'n..nnn..n',
+      'nnnnnnnnn',
+      '.nnxnxnn.',
+      '..nnnnn..',
+      '...nwn...',
+      '.bbbbbbb.',
+      'nbbbbbbaa',
+      '.bbbbbb.a',
+      '..dd.dd..',
+      '..dd.dd..',
+    ],
+  },
+  badHacker: {
+    depth: 4,
+    glow: 'xt',
+    palette: { v: PALETTE.violet, d: PALETTE.dark, x: PALETTE.red, t: PALETTE.teal },
+    sprite: [
+      '...vvvvv...',
+      '..vdddddv..',
+      '.vdddddddv.',
+      '.vddxdxddv.',
+      '.vdddddddv.',
+      '..vdddddv..',
+      'vvdddddddvv',
+      'vdddddddddv',
+      'vddtttttddv',
+      'vddtttttddv',
+      '.ddddddddd.',
+      '..ddd.ddd..',
+      '..ddd.ddd..',
+      '..vvv.vvv..',
+    ],
+  },
+};
+
+/** Recolours the skin (s), hair (h) and outfit (c) voxels of a built hero. */
+export function applyLook(group: THREE.Group, look: HeroLook): void {
+  const pick = (list: number[], i: number): number => list[((i % list.length) + list.length) % list.length];
+  const slots: Record<string, number> = {
+    s: pick(SKIN_TONES, look.skin),
+    h: pick(HAIR_COLORS, look.hair),
+    c: pick(OUTFIT_COLORS, look.color),
+  };
+  group.traverse((o) => {
+    if (!(o instanceof THREE.InstancedMesh)) return;
+    const color = slots[o.userData.key as string];
+    if (color === undefined) return;
+    const mat = o.material as THREE.MeshStandardMaterial;
+    mat.color.setHex(color);
+  });
+}
