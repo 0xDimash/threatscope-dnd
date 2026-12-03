@@ -1,6 +1,7 @@
 import type { Lang } from '../core/types';
 import { setLang, t } from '../i18n';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
+import { qualityButton } from './qualityControl';
 
 export interface TitleHandle {
   hide(): void;
@@ -60,6 +61,7 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
       pics,
       actions,
       el('p', 'muted', t('game.offlineNote')),
+      qualityButton(),
     );
     node.appendChild(panel);
   };

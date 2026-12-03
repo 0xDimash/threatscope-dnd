@@ -244,7 +244,9 @@ export const ENEMY_MODELS: Record<
 
 /** Recolours the skin (s), hair (h) and outfit (c) voxels of a built hero. */
 export function applyLook(group: THREE.Group, look: HeroLook): void {
-  const pick = (list: number[], i: number): number => list[((i % list.length) + list.length) % list.length];
+  // A small number is an index into the palette; a large one is a raw 0xRRGGBB colour.
+  const pick = (list: number[], i: number): number =>
+    i > 0xffff ? i : list[((i % list.length) + list.length) % list.length];
   const slots: Record<string, number> = {
     s: pick(SKIN_TONES, look.skin),
     h: pick(HAIR_COLORS, look.hair),

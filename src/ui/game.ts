@@ -3,12 +3,14 @@ import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
 import { rollD20 } from '../core/dice';
 import { createHero } from '../core/hero';
+import { quickMission } from '../core/quick';
 import { addXp } from '../core/progression';
 import { learn } from '../core/skills';
 import type { Lang } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
 import { loadFonts } from '../i18n/fonts';
 import { createDice, type Dice } from '../render/dice';
+import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
 import { createStage } from '../render/stage';
 import '../styles/ui.css';
@@ -25,9 +27,6 @@ import * as titleScreen from './title';
 import { el } from './dom';
 
 type Handle = { hide(): void };
-
-/** Quick Mission catalog picks: one weak spot in reception, server and network (no vault). */
-const QUICK_SPOTS = ['weak_password', 'old_software', 'open_data'];
 
 /**
  * Wires the whole flow: Title, language, hero builder, contract, 4 rooms, boss, end screen.
@@ -91,8 +90,13 @@ export function startGame(root: HTMLElement, ai: Ai): void {
     world.hideAll();
     const seed = Math.floor(Math.random() * 100000);
     const contract = await ai.contract(lang(), seed);
-    if (quick) contract.spots = QUICK_SPOTS;
     contractScreen.show(ui, contract, () => {
+      if (quick) {
+        // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
+        state = quickMission(lang());
+        enterDungeon();
+        return;
+      }
       state = dispatch(
         { ...state, phase: 'contract' },
         { type: 'start', hero: state.hero, companyId: contract.companyId, catalogIds: contract.spots },
@@ -104,8 +108,6 @@ export function startGame(root: HTMLElement, ai: Ai): void {
 
   function startQuick(): void {
     quick = true;
-    const base = createHero('Aru', 'scout', { skin: 0, hair: 1, color: 0 });
-    state = { ...state, hero: { ...base, xp: 70, skills: ['log_reader_ai', 'ai_scout'], skillPoints: 1 } };
     void toContract();
   }
 
@@ -274,6 +276,7 @@ export function startGame(root: HTMLElement, ai: Ai): void {
   const stage = createStage(canvas);
   world = createWorld(stage);
   dice = createDice(stage);
+  watchFrameTime(stage, ui);
   toTitle();
 }
 

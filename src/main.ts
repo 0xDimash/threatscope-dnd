@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAi } from './ai/roles';
+import { getBridge } from './bridge';
 import { loadFonts, showGlyphCheck } from './i18n/fonts';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -45,6 +46,9 @@ if (location.hash === '#models') {
 } else if (location.hash === '#cube') {
   startPlaceholder();
 } else {
-  // Offline until the AI bridge (Task 10) provides a transport.
-  void import('./ui/game').then((m) => m.startGame(document.body, createAi(null)));
+  // AI through the bridge when a key exists on the Electron side or the dev server; offline otherwise.
+  const bridge = getBridge();
+  void Promise.all([import('./ui/game'), bridge.hasKey().catch(() => false)]).then(([m, hasKey]) =>
+    m.startGame(document.body, createAi(hasKey ? (role, payload) => bridge.ai(role, payload) : null)),
+  );
 }
