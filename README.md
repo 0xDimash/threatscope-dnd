@@ -17,7 +17,7 @@ Built for **Dungeon Game Jam SU 2026**.
 
 ```bash
 npm install
-npm run dev:web   # browser build
+npm run dev:web   # browser build at http://localhost:5174
 npm run dev       # Electron app
 npm test
 ```
