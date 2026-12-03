@@ -1,0 +1,13 @@
+{
+  "contracts": [
+    {
+      "companyId": "cache-en-1",
+      "name": "ThreatScope Labs",
+      "story": "A small company with big plans and a very old server.",
+      "worry": "The team is growing faster than its passwords.",
+      "spots": ["weak_password", "no_two_step", "old_software"]
+    }
+  ],
+  "oracle": [{ "text": "The logs never lie. People do." }],
+  "boss": [{ "step": "phish", "line": "Your weak password is my front door." }]
+}
