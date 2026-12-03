@@ -1,0 +1,138 @@
+{
+  "log_reader_ai": {
+    "id": "log_reader_ai",
+    "kind": "spell",
+    "school": "seeing",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 1
+  },
+  "ai_scout": {
+    "id": "ai_scout",
+    "kind": "spell",
+    "school": "seeing",
+    "requires": ["log_reader_ai"],
+    "minLevel": 1,
+    "tokenCost": 1
+  },
+  "phish_spotter_ai": {
+    "id": "phish_spotter_ai",
+    "kind": "spell",
+    "school": "seeing",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 1
+  },
+  "threatscope_lens": {
+    "id": "threatscope_lens",
+    "kind": "spell",
+    "school": "seeing",
+    "requires": ["ai_scout"],
+    "minLevel": 2,
+    "tokenCost": 1
+  },
+  "ai_copilot": {
+    "id": "ai_copilot",
+    "kind": "spell",
+    "school": "doing",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 1
+  },
+  "ai_auto_fixer": {
+    "id": "ai_auto_fixer",
+    "kind": "spell",
+    "school": "doing",
+    "requires": ["ai_copilot"],
+    "minLevel": 1,
+    "tokenCost": 1
+  },
+  "voice_helper": {
+    "id": "voice_helper",
+    "kind": "spell",
+    "school": "asking",
+    "requires": [],
+    "minLevel": 3,
+    "tokenCost": 1
+  },
+  "ai_oracle": {
+    "id": "ai_oracle",
+    "kind": "spell",
+    "school": "asking",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 1
+  },
+  "strong_passwords": {
+    "id": "strong_passwords",
+    "kind": "rune",
+    "school": "guard",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "two_step_login": {
+    "id": "two_step_login",
+    "kind": "rune",
+    "school": "guard",
+    "requires": ["strong_passwords"],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "patch_master": {
+    "id": "patch_master",
+    "kind": "rune",
+    "school": "guard",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "backup_shield": {
+    "id": "backup_shield",
+    "kind": "rune",
+    "school": "guard",
+    "requires": ["patch_master"],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "double_check": {
+    "id": "double_check",
+    "kind": "rune",
+    "school": "guard",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "human_review": {
+    "id": "human_review",
+    "kind": "rune",
+    "school": "guard",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "input_filter": {
+    "id": "input_filter",
+    "kind": "rune",
+    "school": "guard",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "data_rules": {
+    "id": "data_rules",
+    "kind": "rune",
+    "school": "guard",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 0
+  },
+  "call_back_rule": {
+    "id": "call_back_rule",
+    "kind": "rune",
+    "school": "guard",
+    "requires": [],
+    "minLevel": 1,
+    "tokenCost": 0
+  }
+}
