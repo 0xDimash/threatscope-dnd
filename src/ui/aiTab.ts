@@ -1,3 +1,4 @@
+import qrcode from 'qrcode-generator';
 import { play } from '../audio/sound';
 import { streamText } from './aiRun';
 import { el, pixelIcon } from './dom';
@@ -65,7 +66,41 @@ const WHALE = [
   '..........',
 ];
 
+const SHIELD = [
+  '.bbbbbbbb.',
+  'bttttttttb',
+  'bttwwwwttb',
+  'btwttttwtb',
+  'btwtaatwtb',
+  'btwtaatwtb',
+  'bttwttwttb',
+  '.bttwwttb.',
+  '..bttttb..',
+  '...bbbb...',
+];
+
+const LINKS: { name: string; url: string; tag: string }[] = [
+  { name: 'ThreatScope', url: 'https://github.com/0xDimash/threatscope', tag: 'main project' },
+  { name: 'ThreatScope DnD', url: 'https://github.com/0xDimash/threatscope-dnd', tag: 'this game' },
+];
+
 const TOOLS: Tool[] = [
+  {
+    id: 'threatscope',
+    name: 'ThreatScope',
+    tag: 'main project',
+    color: '#2de2e6',
+    icon: SHIELD,
+    palette: { b: '#16408f', t: '#2de2e6', w: '#e8f1ff', a: '#ffb020' },
+    lines: [
+      '$ threatscope scan --ai',
+      '> mapping rooms and weak spots',
+      '> agent: risk model       [running]',
+      '> agent: explainer        [running]',
+      '> 4 rooms scanned, weakest found',
+      'done. this game is its little sibling',
+    ],
+  },
   {
     id: 'claude-code',
     name: 'Claude Code',
@@ -230,6 +265,39 @@ export function aiTab(): HTMLElement {
     team.classList.add('pop');
   });
 
-  root.append(bar, head, grid, agentRow, out, team);
+  // links and QR codes to the GitHub repos
+  const links = el('div', 'aiterm-links');
+  for (const l of LINKS) {
+    const qr = qrcode(0, 'M');
+    qr.addData(l.url);
+    qr.make();
+    const n = qr.getModuleCount();
+    const cell = 5;
+    const quiet = 2;
+    const canvas = el('canvas', 'aiterm-qr');
+    canvas.width = canvas.height = (n + quiet * 2) * cell;
+    const g = canvas.getContext('2d');
+    if (g) {
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.fillStyle = '#0a1230';
+      for (let y = 0; y < n; y += 1) {
+        for (let x = 0; x < n; x += 1) {
+          if (qr.isDark(y, x)) g.fillRect((x + quiet) * cell, (y + quiet) * cell, cell, cell);
+        }
+      }
+    }
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', `QR code: ${l.url}`);
+    const a = el('a', 'aiterm-link', l.url.replace('https://', ''));
+    a.href = l.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    const box = el('div', 'aiterm-linkbox');
+    box.append(canvas, el('b', '', l.name), el('span', 'aiterm-tag', l.tag), a);
+    links.appendChild(box);
+  }
+
+  root.append(bar, head, grid, agentRow, out, links, team);
   return root;
 }

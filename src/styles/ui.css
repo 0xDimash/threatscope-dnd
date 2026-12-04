@@ -730,3 +730,9 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .aiterm-spark { color: var(--amber); display: inline-block; }
 .aiterm-team.pop .aiterm-spark { animation: spin-pop 0.6s ease; }
 @media (prefers-reduced-motion: reduce) { .aiterm-card { animation: none; opacity: 1; } .aiterm .typing::after, .aiterm-line.typing::after, .aiterm-status, .aiterm-agent .live { animation: none; } .aiterm-card:hover .aiterm-icon, .aiterm-card.on .aiterm-icon { animation: none; } }
+
+.aiterm-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.aiterm-linkbox { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; background: rgba(8, 14, 34, 0.7); border: 1px solid var(--edge); border-radius: 10px; text-align: center; transition: transform 0.15s, border-color 0.15s, box-shadow 0.2s; }
+.aiterm-linkbox:hover { transform: translateY(-3px); border-color: var(--teal); box-shadow: 0 0 18px rgba(45, 226, 230, 0.35); }
+.aiterm-qr { width: 120px; height: 120px; image-rendering: pixelated; border-radius: 6px; }
+.aiterm-link { color: var(--teal); font-size: 0.72em; word-break: break-all; }
