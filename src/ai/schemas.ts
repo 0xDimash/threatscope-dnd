@@ -59,4 +59,6 @@ export interface LensFacts {
   rooms: Array<{ room: RoomId; found: number; unfound: number; risk: number }>
   arcs: Array<{ from: RoomId; to: RoomId }>
   decoy: RoomId | null
+  /** Rooms that inherited access from a sold weak account (Heir). */
+  heirs?: RoomId[]
 }

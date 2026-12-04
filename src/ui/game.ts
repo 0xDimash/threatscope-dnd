@@ -4,6 +4,7 @@ import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
 import { play, startHum } from '../audio/sound';
 import { rollD20 } from '../core/dice';
+import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
 import { addXp } from '../core/progression';
@@ -234,6 +235,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     const panel = auction.show(ui, {
       lessonKey,
       gold,
+      heir: ACCOUNT_SPOTS.has(catalogId),
       onReport: () => {
         panel.hide();
         const before = state.hero;

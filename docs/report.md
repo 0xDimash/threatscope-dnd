@@ -40,6 +40,9 @@ Where each word is a real mechanic (checked in the code on 2026-12-04):
 - **Auction**: `sell()` and `report()` in `src/core/auction.ts`, dispatched from `src/core/game.ts` (`'sell'` and `'report'` actions). Selling pays gold and Greed but marks the room as compromised for the boss; the offer panel is `src/ui/auction.ts`.
 - **Decryption**: `cipherPuzzle()` and `checkCipherAnswer()` in `src/ui/cipher.ts` (a Caesar shift the player undoes), shown at the Data Vault door by `src/ui/cipherScreen.ts`. Quick Mission skips the vault, so the cipher appears in New Game only.
 - **Ricochet**: every sold room becomes an entry point and the attack hops forward with 30/20/10 base damage (`resolveBoss()` in `src/core/boss.ts`). The same hops are drawn as arcs by `buildFacts()` in `src/core/lens.ts` and `src/render/arcs.ts`, visible in the ThreatScope Lens view. The boss result screen lists the hits as text; the arcs are not drawn there.
+- **Heir** (extra word): selling a weak account (`weak_password`, `shared_password`, `no_two_step`, `too_many_admins`) makes the next room an entry point of its own, with a fresh 30/20/10 chain. Code: `heirRooms()` and `chainStarts()` in `src/core/ricochet.ts`, used by `resolveBoss()` and `buildFacts()`. The auction panel warns about it and the Lens tags the room. Tests: `src/core/ricochet.test.ts`.
+
+  ![Lens with an Heir room](screenshots/11-heir-lens.png)
 
 ## 4. Gameplay walkthrough
 
@@ -64,7 +67,7 @@ Roles: contract generator, Oracle, Bad Hacker, Ask the Lens, spell flavor. Safet
 
 ## 6. Technology
 
-TypeScript, Three.js (all art built from cubes in code), Vite, Electron (portable Windows exe), Vitest (179 tests across 23 files as of 2026-12-04), zod, GitHub Actions on `windows-latest`. Three languages through `src/i18n/*.json` with a bundled Noto Sans that covers Kazakh letters.
+TypeScript, Three.js (all art built from cubes in code), Vite, Electron (portable Windows exe), Vitest (192 tests across 25 files as of 2026-12-04), zod, GitHub Actions on `windows-latest`. Three languages through `src/i18n/*.json` with a bundled Noto Sans that covers Kazakh letters.
 
 ## 7. Assets, tools, licenses
 
@@ -82,7 +85,7 @@ See `docs/ASSETS.md` (reused ThreatScope code, third-party libraries, Noto Sans 
 
 - Offline cache holds 12 contracts, 12 Oracle lines and 8 boss lines per language; live AI gives more variety.
 - Kazakh texts (UI and offline cache) are machine drafts and await native review; Russian awaits a native read too.
-- Witness/Alibi and Heir mechanics are not built.
+- Witness/Alibi mechanics are not built.
 - Sound is synthesized in code (no audio files); it was not listened to by the author of this report, only unit-tested.
 - Quick Mission skips the Data Vault, so the Decryption cipher appears in New Game only.
 - Ricochet arcs are drawn in the ThreatScope Lens view; the boss result screen lists the hits as text.

@@ -264,3 +264,8 @@ All 12 contracts (story, worry), 12 Oracle lines and 8 boss lines were drafted b
 ## Sound setting
 
 - settings.sound: Дыбыс (machine draft)
+
+## Heir (Мұрагер)
+
+- auction.heir: Әлсіз тіркелгі мұраға қалады: келесі бөлме де кіру нүктесіне айналады.
+- lens.heir: Мұрагер: қол жеткізу мұраға қалды
