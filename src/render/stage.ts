@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FOG_COLOR, createFog, createParticles, updateFx } from './fx';
+import { FOG_COLOR, FX_SIMPLE, createFog, createParticles, updateFx } from './fx';
 import { createPost, type Post } from './post';
 import { PALETTE } from './palette';
 import { getQuality, QUALITY, type Quality } from './quality';
@@ -63,6 +63,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
   };
   applyParticles(getQuality());
+  FX_SIMPLE.value = QUALITY[getQuality()].simpleFx ? 1 : 0;
 
   const post = createPost(renderer, scene, camera, QUALITY[getQuality()]);
 
@@ -70,6 +71,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     const q = (e as CustomEvent<Quality>).detail;
     renderer.setPixelRatio(pixelRatioFor(q));
     applyParticles(q);
+    FX_SIMPLE.value = QUALITY[q].simpleFx ? 1 : 0;
     resize();
   };
   window.addEventListener('quality-changed', onQuality);
