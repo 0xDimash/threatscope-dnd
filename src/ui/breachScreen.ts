@@ -62,11 +62,14 @@ export function show(root: HTMLElement, o: BreachOptions): { hide(): void } {
     o.onDone(done);
   };
 
-  void o.roll().then((roll) => {
-    if (finished) return;
-    done = scoreRoll(roll, o.bonus);
-    render(done);
-  });
+  void o
+    .roll()
+    .catch(() => 1 + Math.floor(Math.random() * 20))
+    .then((roll) => {
+      if (finished) return;
+      done = scoreRoll(roll, o.bonus);
+      render(done);
+    });
 
   return { hide };
 }
