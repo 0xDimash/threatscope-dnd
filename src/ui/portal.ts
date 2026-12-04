@@ -1,72 +1,90 @@
 import { el } from './dom';
 
 /**
- * The portal between screens. `portalIn()` swells a swirling disc from the middle until it covers
- * everything; the caller changes the screen behind it (and can play the dice on top of it), then
- * calls `open()` and the disc shrinks away to reveal the new screen.
+ * The portal between screens, as a camera move. `portalIn()` blooms a soft glow out of the middle
+ * of the scene while the camera pushes in; the glow settles into one calm colour that covers the
+ * screen. The caller changes the screen behind it (and can roll the dice on top). `open()` fades the
+ * colour away while the camera eases back out onto the new scene, as if it came through the portal.
  */
 const reduced = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-export const PORTAL_IN_MS = 650;
-export const PORTAL_OUT_MS = 750;
+export const PORTAL_IN_MS = 1000;
+export const PORTAL_OUT_MS = 1100;
+
+const SOFT = 'cubic-bezier(0.45, 0, 0.25, 1)';
 
 export interface Portal {
   /** Resolves when the screen is fully covered: change the scene now. */
   closed: Promise<void>;
-  /** Shrinks the portal away and resolves when it is gone. */
+  /** Fades the portal away and resolves when it is gone. */
   open(): Promise<void>;
 }
 
 export function portalIn(): Portal {
   const root = el('div', 'portal');
-  const disc = el('div', 'portal-disc');
-  const swirl = el('div', 'portal-swirl');
-  const swirl2 = el('div', 'portal-swirl two');
-  const core = el('div', 'portal-core');
-  disc.append(swirl, swirl2, core);
-  root.appendChild(disc);
+  const veil = el('div', 'portal-veil');
+  const bloom = el('div', 'portal-bloom');
+  root.append(veil, bloom);
   document.body.appendChild(root);
 
+  const camera = document.getElementById('game'); // the 3D view: the camera dolly is a zoom of it
   const calm = reduced();
+
   if (calm) {
-    root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'forwards' });
-    disc.style.transform = 'scale(1)';
+    root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' });
   } else {
-    disc.animate([{ transform: 'scale(0.02)' }, { transform: 'scale(1)' }], {
+    bloom.animate(
+      [
+        { transform: 'scale(0.05)', opacity: 0 },
+        { transform: 'scale(1.1)', opacity: 1, offset: 0.7 },
+        { transform: 'scale(1.6)', opacity: 1 },
+      ],
+      { duration: PORTAL_IN_MS, easing: SOFT, fill: 'forwards' },
+    );
+    veil.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], {
       duration: PORTAL_IN_MS,
-      easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)',
+      easing: SOFT,
       fill: 'forwards',
     });
-    swirl.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(900deg)' }], {
-      duration: 2600,
-      easing: 'linear',
-      iterations: Infinity,
-    });
-    swirl2.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-540deg)' }], {
-      duration: 2600,
-      easing: 'linear',
-      iterations: Infinity,
-    });
+    camera?.animate(
+      [
+        { transform: 'scale(1)', filter: 'blur(0px)' },
+        { transform: 'scale(1.35)', filter: 'blur(5px)' },
+      ],
+      { duration: PORTAL_IN_MS, easing: SOFT, fill: 'forwards' },
+    );
   }
 
-  const closed = new Promise<void>((resolve) => window.setTimeout(resolve, calm ? 180 : PORTAL_IN_MS));
+  const closed = new Promise<void>((resolve) => window.setTimeout(resolve, calm ? 200 : PORTAL_IN_MS));
 
   return {
     closed,
     open() {
       return new Promise<void>((resolve) => {
+        root.style.pointerEvents = 'none';
         const done = (): void => {
           root.remove();
+          camera?.getAnimations().forEach((a) => a.cancel());
           resolve();
         };
         if (calm) {
-          root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = done;
+          root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = done;
           return;
         }
-        root.style.pointerEvents = 'none';
-        disc.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.02)' }], {
+        // the camera comes out the other side and settles on the scene
+        camera?.getAnimations().forEach((a) => a.cancel());
+        camera?.animate(
+          [
+            { transform: 'scale(1.45) rotate(-1.5deg)', filter: 'blur(6px)' },
+            { transform: 'scale(1) rotate(0deg)', filter: 'blur(0px)' },
+          ],
+          { duration: PORTAL_OUT_MS + 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        );
+        bloom.animate([{ opacity: 1 }, { opacity: 0 }], { duration: PORTAL_OUT_MS * 0.7, easing: SOFT, fill: 'forwards' });
+        veil.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: PORTAL_OUT_MS,
-          easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)',
+          delay: 100,
+          easing: SOFT,
           fill: 'forwards',
         }).onfinish = done;
       });

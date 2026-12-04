@@ -784,23 +784,17 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .dice-memo.fail { border-color: var(--red); box-shadow: 0 0 18px rgba(255, 59, 78, 0.4); }
 .dice-memo.fail b { color: var(--red); text-shadow: 0 0 14px var(--red); }
 
-/* the portal between screens */
+/* the portal between screens: a soft glow, then one calm colour */
 .portal { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: auto; }
-.portal-disc {
-  position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 340vmax; height: 340vmax; border-radius: 50%; overflow: hidden;
-  background: #02040a;
-  box-shadow: 0 0 0 0.8vmax #e8f1ff, 0 0 4vmax 1.6vmax rgba(45, 226, 230, 0.9), 0 0 10vmax 4vmax rgba(139, 92, 246, 0.6);
-}
-.portal-swirl {
-  position: absolute; inset: 0; border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, #02040a 0deg, #0e6e73 5deg, #2de2e6 9deg, #02040a 15deg, #8b5cf6 21deg, #02040a 30deg);
-  -webkit-mask: radial-gradient(circle, transparent 0 0.8%, #000 2.5%);
-  mask: radial-gradient(circle, transparent 0 0.8%, #000 2.5%);
-}
-.portal-swirl.two {
+.portal-veil {
+  position: absolute; inset: 0; opacity: 0;
   background:
-    repeating-radial-gradient(circle, transparent 0 1.1%, rgba(232, 241, 255, 0.55) 1.25%, transparent 1.45%),
-    repeating-conic-gradient(from 7deg, transparent 0deg, rgba(45, 226, 230, 0.5) 6deg, transparent 12deg);
-  opacity: 0.8; mix-blend-mode: screen;
+    radial-gradient(circle at 50% 50%, rgba(45, 226, 230, 0.22), transparent 55%),
+    linear-gradient(180deg, #07242b, #060b1d);
 }
-.portal-core { position: absolute; left: 50%; top: 50%; width: 8%; height: 8%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, #fff, #2de2e6 40%, transparent 70%); filter: blur(0.6vmax); }
+.portal-bloom {
+  position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+  border-radius: 50%; opacity: 0; filter: blur(2.5vmax);
+  background: radial-gradient(circle, rgba(150, 240, 244, 0.5) 0, rgba(45, 226, 230, 0.32) 12%, rgba(139, 92, 246, 0.2) 26%, transparent 46%);
+}
+#game { will-change: transform, filter; }
