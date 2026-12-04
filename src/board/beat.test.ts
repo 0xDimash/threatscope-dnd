@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { GOOD_WINDOW, HOP, PERFECT_WINDOW, createHopGate, hopIndexAt, judge, phase } from './beat';
+import {
+  GOOD_WINDOW,
+  HOP,
+  PERFECT_WINDOW,
+  createHopGate,
+  hopDelay,
+  hopIndexAt,
+  judge,
+  phase,
+} from './beat';
 
 describe('judge', () => {
   it('judges a press on the downbeat as perfect', () => {
@@ -51,6 +60,17 @@ describe('createHopGate', () => {
     const next = gate.try(14.01, 10);
     expect(next).not.toBeNull();
     expect(next?.index).toBe(4);
+  });
+});
+
+describe('hopDelay', () => {
+  it('waits for the downbeat when the press is early', () => {
+    expect(hopDelay(-0.3)).toBeCloseTo(0.3, 5);
+  });
+
+  it('is a short hop when the press is on or after the beat', () => {
+    expect(hopDelay(0.2)).toBe(0.12);
+    expect(hopDelay(0)).toBe(0.12);
   });
 });
 

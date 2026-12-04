@@ -1,5 +1,5 @@
 import type { Music } from '../audio/music';
-import { HOP, phase } from '../board/beat';
+import { HOP, hopDelay, phase } from '../board/beat';
 import { generateBoard, MAX_MARKS, same, type Board, type Dir } from '../board/board';
 import { createBoardGame, type BoardGame } from '../board/game';
 import { MAX_HP } from '../board/rules';
@@ -146,8 +146,11 @@ export function createBoardMode(
     }, JUDGE_MS);
   };
 
-  /** Seconds until the next downbeat: every accepted hop lands on it. */
-  const hopDuration = (now: number): number => Math.max(0.1, HOP - phase(now, music.t0) * HOP);
+  /** Seconds until the next downbeat: every accepted hop lands on it, a late press moves at once. */
+  const hopDuration = (now: number): number => {
+    const p = phase(now, music.t0);
+    return hopDelay((p >= 0.5 ? p - 1 : p) * HOP);
+  };
 
   const syncHud = (now: number): void => {
     if (!game) return;

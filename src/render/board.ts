@@ -32,6 +32,11 @@ const TOKEN_PALETTE: Record<string, number> = {
   x: PALETTE.red,
 };
 const TOKEN_GLOW = 'x';
+/** Board floor is brighter than the dungeon so tiles and obstacles read at a glance. */
+const FLOOR_TINTS = [0x2a4a7a, 0x35609a];
+const OBSTACLE_COLOR = 0x9fb4e0;
+/** Extra ambient light that only lives under the board root, so it switches off with the board. */
+const BOARD_AMBIENT = 1.1;
 /** A small hooded figure, bottom layer first (one row deep). */
 const TOKEN_GRID: string[][] = [
   ['..d..'],
@@ -58,7 +63,7 @@ export function buildTiles(board: Board): THREE.Group {
   for (let y = 0; y < board.size; y++) {
     for (let x = 0; x < board.size; x++) rows[(x + y) % 2].push([x, y]);
   }
-  const tints = [PALETTE.dark, PALETTE.deepBlue];
+  const tints = FLOOR_TINTS;
   const matrix = new THREE.Matrix4();
   rows.forEach((cells, i) => {
     const material = new THREE.MeshStandardMaterial({ color: tints[i], roughness: 0.9, metalness: 0.05 });
@@ -73,7 +78,7 @@ export function buildTiles(board: Board): THREE.Group {
   });
 
   const obstacleGeometry = new THREE.BoxGeometry(TILE * 0.7, 0.6, TILE * 0.7);
-  const obstacleMaterial = new THREE.MeshStandardMaterial({ color: PALETTE.steel, roughness: 0.85 });
+  const obstacleMaterial = new THREE.MeshStandardMaterial({ color: OBSTACLE_COLOR, roughness: 0.85 });
   const obstacles = new THREE.InstancedMesh(obstacleGeometry, obstacleMaterial, board.obstacles.length);
   obstacles.name = 'board-obstacles';
   board.obstacles.forEach((c, i) => {
@@ -138,6 +143,8 @@ export function createBoardView(stage: Stage): BoardView {
   root.name = 'board';
   root.visible = false;
   stage.scene.add(root);
+  // A light inside a hidden group is skipped by the renderer, so this is board-only lighting.
+  root.add(new THREE.AmbientLight(0xffffff, BOARD_AMBIENT));
 
   const fog = stage.scene.fog;
   let fogFar = fog instanceof THREE.Fog ? fog.far : 0;
