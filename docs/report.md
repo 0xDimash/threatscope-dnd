@@ -64,7 +64,7 @@ Roles: contract generator, Oracle, Bad Hacker, Ask the Lens, spell flavor. Safet
 
 ## 6. Technology
 
-TypeScript, Three.js (all art built from cubes in code), Vite, Electron (portable Windows exe), Vitest (167 tests across 22 files as of 2026-12-04), zod, GitHub Actions on `windows-latest`. Three languages through `src/i18n/*.json` with a bundled Noto Sans that covers Kazakh letters.
+TypeScript, Three.js (all art built from cubes in code), Vite, Electron (portable Windows exe), Vitest (179 tests across 23 files as of 2026-12-04), zod, GitHub Actions on `windows-latest`. Three languages through `src/i18n/*.json` with a bundled Noto Sans that covers Kazakh letters.
 
 ## 7. Assets, tools, licenses
 
@@ -80,10 +80,14 @@ See `docs/ASSETS.md` (reused ThreatScope code, third-party libraries, Noto Sans 
 
 ## 10. Known limits
 
-- Offline cache has few contracts; live AI gives more variety `TODO: update after cache work`.
-- Kazakh texts await native review.
-- Witness/Alibi and Heir mechanics not built.
-- Exe is unsigned (SmartScreen warning, documented in README).
+- Offline cache holds 12 contracts, 12 Oracle lines and 8 boss lines per language; live AI gives more variety.
+- Kazakh texts (UI and offline cache) are machine drafts and await native review; Russian awaits a native read too.
+- Witness/Alibi and Heir mechanics are not built; there is no sound.
+- Quick Mission skips the Data Vault, so the Decryption cipher appears in New Game only.
+- Ricochet arcs are drawn in the ThreatScope Lens view; the boss result screen lists the hits as text.
+- The chosen language is not remembered between launches (English at start).
+- The end screen scrolls at 1280x720 when there are several lessons; the retry button stays pinned.
+- Exe is unsigned (SmartScreen warning, documented in README) and has not been tested on Windows yet.
 
 ## 11. Team and split of work
 
