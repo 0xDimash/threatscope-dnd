@@ -356,3 +356,35 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
   border: 2px solid var(--edge);
   vertical-align: 0.1em;
 }
+
+/* locked-room mini-tasks (Task 5b) */
+.task-msgs { display: flex; flex-direction: column; gap: 0.6em; }
+.task-msgs .btn { text-align: left; font-weight: 400; }
+.task-bar {
+  position: relative; height: 1.7em; background: #050a1e;
+  border: 3px solid var(--edge); margin: 0.6em 0; cursor: pointer;
+  overflow: hidden;
+}
+.task-zone {
+  position: absolute; top: 0; bottom: 0;
+  background: rgba(45, 226, 230, 0.35);
+  border-left: 2px solid var(--teal); border-right: 2px solid var(--teal);
+}
+.task-marker {
+  position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px;
+  background: var(--amber); box-shadow: 0 0 8px var(--amber);
+}
+.task-count { margin: 0.2em 0; font-size: 1.2em; font-weight: 700; color: var(--amber); }
+.task-arrows { display: flex; gap: 0.6em; justify-content: center; margin: 0.6em 0; }
+.task-arrow {
+  display: grid; place-items: center;
+  width: 2.4em; height: 2.4em;
+  border: 3px solid var(--edge); background: #0d1b44;
+  font-size: 1.4em; color: var(--muted);
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+.task-arrow.active {
+  color: var(--teal); border-color: var(--teal); background: #0e3b4f;
+  box-shadow: 0 0 14px rgba(45, 226, 230, 0.5);
+}
+.task-arrow.done { color: var(--amber); border-color: var(--amber); }
