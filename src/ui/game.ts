@@ -21,7 +21,7 @@ import { learn } from '../core/skills';
 import { ROOM_ORDER, type Lang, type RoomId } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
 import { loadFonts } from '../i18n/fonts';
-import { createDice, type Dice } from '../render/dice';
+import { rollOverlay } from './diceRoll';
 import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
 import { createCastle, type Castle } from '../render/castle';
@@ -137,7 +137,6 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
   let missions = 0;
   let talking = false;
   let lastGate: Vec2 | null = null;
-  let dice: Dice;
   let state: GameState = emptyState();
   let quick = false;
   /** The hero picked on the title screen, kept for the Quick Mission's ready-made state. */
@@ -388,11 +387,10 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
         const x = Math.random();
         const rolled = breachRoll(() => x, bonus);
         play('roll');
-        await dice.roll();
+        await rollOverlay(ui, rolled.roll, rolled.roll === 20 ? 'crit' : rolled.roll === 1 ? 'fail' : '');
         return rolled.roll;
       },
       onDone: (r) => {
-        dice.hide();
         const m = applyPlan(modsFor(r.tier), missionPlan);
         state = dispatch(
           state,
@@ -468,15 +466,13 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     const found = after.dungeon?.spots.find((s, i) => s.found && !d.spots[i].found) ?? null;
 
     play('roll');
-    await dice.roll();
-    hudApi.showDice(rolled, rolled === 20 ? 'crit' : found ? '' : 'fail');
+    const landed = rollOverlay(ui, rolled, rolled === 20 ? 'crit' : found ? '' : 'fail');
+    await landed;
     critRoll = rolled === 20;
     if (rolled === 20) speak('orc_crit_success');
     else if (rolled === 1) speak('orc_crit_fail');
     else if (!found) speak('orc_nothing');
-    await sleep(900);
-    hudApi.clearDice();
-    dice.hide();
+    await sleep(500);
 
     state = after;
     busy = false;
@@ -770,7 +766,6 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     onSettings: openSettings,
     isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
   });
-  dice = createDice(stage);
   watchFrameTime(stage, ui);
   toTitle();
 }

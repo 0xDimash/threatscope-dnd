@@ -205,6 +205,7 @@
   "hud.skillPoint": "У вас есть очко навыка!",
   "dice.rolling": "Бросаем...",
   "dice.result": "Вы выбросили {roll}",
+  "dice.rolled": "Выпало",
   "dice.roomEmpty": "Здесь больше нечего искать.",
   "dice.tokensRefilled": "Токены пополнены",
   "spot.title": "Найдено слабое место",

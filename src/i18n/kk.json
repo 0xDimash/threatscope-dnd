@@ -205,6 +205,7 @@
   "hud.skillPoint": "Сенде дағды ұпайы бар!",
   "dice.rolling": "Лақтырылуда...",
   "dice.result": "Сен {roll} лақтырдың",
+  "dice.rolled": "Түсті",
   "dice.roomEmpty": "Мұнда табатын ештеңе жоқ.",
   "dice.tokensRefilled": "Токендер толтырылды",
   "spot.title": "Әлсіз жер табылды",

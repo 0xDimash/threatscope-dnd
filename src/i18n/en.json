@@ -205,6 +205,7 @@
   "hud.skillPoint": "You have a skill point!",
   "dice.rolling": "Rolling...",
   "dice.result": "You rolled {roll}",
+  "dice.rolled": "Rolled",
   "dice.roomEmpty": "Nothing more to find here.",
   "dice.tokensRefilled": "Tokens refilled",
   "spot.title": "Weak spot found",
