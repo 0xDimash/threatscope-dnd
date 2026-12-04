@@ -398,3 +398,52 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 .breach-tier.bad { color: var(--red); }
 .breach-effects { color: var(--muted); }
 .hud-alert.hot b { color: var(--red); }
+
+/* day theme, toggled in Settings (night is the default) */
+:root[data-theme='day'] {
+  --bg: #d7ebf7;
+  --panel: rgba(249, 252, 255, 0.94);
+  --edge: #2f6f9f;
+  --teal: #0a7f8f;
+  --amber: #9a5b00;
+  --red: #b52236;
+  --violet: #6a3fc0;
+  --text: #10243a;
+  --muted: #4e6884;
+}
+:root[data-theme='day'] body { background: #d7ebf7; }
+:root[data-theme='day'] #ui .dim { background: rgba(214, 233, 246, 0.78); }
+:root[data-theme='day'] .panel {
+  box-shadow: 0 0 0 3px #b7d4e7, 0 0 24px rgba(20, 90, 140, 0.18);
+}
+:root[data-theme='day'] .btn {
+  background: #eaf5fc;
+  box-shadow: 0 4px 0 #9dbdd4;
+}
+:root[data-theme='day'] .btn:active { box-shadow: 0 1px 0 #9dbdd4; }
+:root[data-theme='day'] .btn.primary { background: #0a7f8f; border-color: #0a7f8f; color: #fff; }
+:root[data-theme='day'] .btn.danger { background: #b52236; color: #fff; }
+:root[data-theme='day'] .btn.gold { background: #9a5b00; color: #fff; }
+:root[data-theme='day'] .info-panel { background: #eaf5fc; }
+:root[data-theme='day'] .info-btn.open { background: #f4dca9; }
+:root[data-theme='day'] .three .pic,
+:root[data-theme='day'] .skill { background: rgba(230, 243, 252, 0.88); }
+:root[data-theme='day'] .classes .btn.active { background: #d7e9f6; }
+:root[data-theme='day'] .swatch { border-color: #9dbdd4; }
+:root[data-theme='day'] input[type='text'] { background: #f4fafe; }
+:root[data-theme='day'] .xpbar,
+:root[data-theme='day'] .bar,
+:root[data-theme='day'] .board-alarm,
+:root[data-theme='day'] .board-hp span { background: #dceef9; }
+:root[data-theme='day'] .hits li { border-bottom-color: #b7d4e7; }
+:root[data-theme='day'] .skill .curse { color: #a3243a; }
+:root[data-theme='day'] .tag { color: #5a3aa8; }
+:root[data-theme='day'] .title-name {
+  animation: none;
+  text-shadow: 0 2px 0 #b7d4e7, 0 0 18px rgba(10, 127, 143, 0.35);
+}
+:root[data-theme='day'] .title-tagline,
+:root[data-theme='day'] .dice-num,
+:root[data-theme='day'] .board-judge {
+  text-shadow: 0 2px 0 #b7d4e7, 0 0 18px rgba(10, 127, 143, 0.35);
+}

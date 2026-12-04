@@ -374,3 +374,9 @@ Machine drafts, need a native speaker.
 - breach.effects: Бөлмеге токен {tokens} · XP x{xp} · Дабыл +{alert}
 - breach.continue: Жалғастыру
 - hud.alert: Дабыл
+
+## Theme toggle
+
+- settings.theme: Тақырып
+- settings.theme.night: Түн
+- settings.theme.day: Күн

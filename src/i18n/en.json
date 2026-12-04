@@ -321,5 +321,8 @@
   "breach.tier.bad": "Noisy breach",
   "breach.effects": "Tokens per room {tokens} · XP x{xp} · Alert +{alert}",
   "breach.continue": "Continue",
-  "hud.alert": "Alert"
+  "hud.alert": "Alert",
+  "settings.theme": "Theme",
+  "settings.theme.night": "Night",
+  "settings.theme.day": "Day"
 }
