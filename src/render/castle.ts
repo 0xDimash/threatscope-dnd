@@ -149,12 +149,11 @@ const FOLLOW = 2.4;
 const LOOK_FOLLOW = 5;
 /** While walking the camera drifts back to straight behind the hero at this rate (per second). */
 const RECENTRE = 1.1;
-/** Walls the hero has passed stay in the scene but turn mostly see-through. */
-const FADED = 0.2;
 /** A wall starts fading this far before the hero reaches it, so it is clear by the time the camera swings through. */
 const FADE_LEAD = 0.3;
-/** A passed wall this close to the camera is hidden outright: up close even a faint cube is a big block. */
-const NEAR_CAM = 1.3;
+/** Opacity right after the hero enters; it then drops to zero over FADE_RANGE units of walking. */
+const FADE_START = 0.9;
+const FADE_RANGE = 1.3;
 
 /** Sets one opacity on every material under an object (instanced voxel meshes). */
 function setOpacity(obj: THREE.Object3D, opacity: number): void {
@@ -248,19 +247,21 @@ export function createCastle(stage: Stage): Castle {
     // The wall the hero came through fades out, so the camera can trail well behind him
     // without a wall in the way (and the portcullis behind him disappears).
     const inChamber = heroPos.z < ROOM_HALF_D;
-    const camZ = stage.camera.position.z;
-    /** Target opacity of a wall at depth `wz`: solid until passed, then faint, or gone when the camera is close. */
-    const wallTarget = (wz: number, passed: boolean): number =>
-      !passed ? 1 : Math.abs(camZ - wz) < NEAR_CAM ? 0 : FADED;
-    gateWall.forEach((o) => fadeTo(o, wallTarget(ROOM_HALF_D, heroPos.z < ROOM_HALF_D + FADE_LEAD), dt));
+    /** Opacity of a wall at depth `wz`: solid until the hero reaches it, 90% as he enters, then gradually less. */
+    const wallTarget = (wz: number): number => {
+      const d = wz - heroPos.z; // how far past the wall the hero is
+      if (d <= -FADE_LEAD) return 1;
+      return FADE_START * (1 - Math.min(1, (d + FADE_LEAD) / FADE_RANGE));
+    };
+    gateWall.forEach((o) => fadeTo(o, wallTarget(ROOM_HALF_D), dt));
     chambers.forEach((g, i) => {
-      const past = heroPos.z < chamberZ(i) - ROOM_HALF_D + FADE_LEAD;
+      const t = wallTarget(chamberZ(i) - ROOM_HALF_D);
       g.children.forEach((child) => {
-        if (child.name === 'backWall' || child.name === 'wallDecor') fadeTo(child, wallTarget(chamberZ(i) - ROOM_HALF_D, past), dt);
+        if (child.name === 'backWall' || child.name === 'wallDecor') fadeTo(child, t, dt);
       });
     });
-    // the portcullis behind the hero stays, but turns see-through like the wall it hangs in
-    portcullis.forEach((g, i) => fadeTo(g, wallTarget(chamberZ(i) + ROOM_HALF_D, heroPos.z < chamberZ(i) + ROOM_HALF_D + FADE_LEAD - 0.4), dt));
+    // the portcullis hangs in the wall in front of its chamber and fades with it
+    portcullis.forEach((g, i) => fadeTo(g, wallTarget(chamberZ(i) + ROOM_HALF_D), dt));
 
     // Follow camera: mostly straight behind the hero. It trails a little, and while the hero
     // walks it drifts back behind him after being dragged around with the mouse.
