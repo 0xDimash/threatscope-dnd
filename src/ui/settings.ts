@@ -6,6 +6,7 @@ import { getLang, setLang, t } from '../i18n';
 import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
 import { getTheme, setTheme } from '../render/theme';
+import { hasCareer, resetCareers } from '../core/career';
 import { aiTab } from './aiTab';
 import { button, el, layer } from './dom';
 import { type BoardMove, getBoardMove, getTouchMode, setBoardMove, getTouchScale, setTouchMode, setTouchScale, touchControlsOn, type TouchMode } from './touchControls';
@@ -85,6 +86,28 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     size.setAttribute('aria-label', t('settings.touchScale'));
     size.addEventListener('input', () => setTouchScale(Number(size.value)));
     return row(t('settings.touchScale'), size);
+  };
+
+  /** Saved progress: one button, asked twice, so it is never wiped by accident. */
+  let confirmReset = false;
+  const progressRow = (): HTMLElement => {
+    const b = button(
+      confirmReset ? t('settings.progress.sure') : t('settings.progress.reset'),
+      () => {
+        if (!hasCareer()) return;
+        if (!confirmReset) {
+          confirmReset = true;
+          render();
+          return;
+        }
+        resetCareers();
+        confirmReset = false;
+        render();
+      },
+      confirmReset ? 'danger' : '',
+    );
+    b.disabled = !hasCareer();
+    return row(t('settings.progress'), b, hasCareer() ? t('settings.progressNote') : t('settings.progress.none'));
   };
 
   const general = (): HTMLElement[] => [
@@ -169,6 +192,7 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
       t('settings.boardMoveNote'),
     ),
     ...(touchControlsOn() ? [touchSize()] : []),
+    progressRow(),
   ];
 
   const audio = (): HTMLElement[] => {

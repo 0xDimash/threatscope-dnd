@@ -11,6 +11,7 @@ import { chooseDrill } from '../boss/drills';
 import { getLevel } from '../board/level';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
+import { loadCareer, saveCareer } from '../core/career';
 import { quickMission } from '../core/quick';
 import type { Hero } from '../core/hero';
 import { addXp, rankForLevel } from '../core/progression';
@@ -181,7 +182,11 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     if (voice.isVoiceOn()) void voice.play(id, { queue });
     else if (fallback) say(fallback);
   };
-  const sync = (): void => hudApi?.update(state);
+  /** Every change of the hero is written down, so it carries over between missions and reloads. */
+  const sync = (): void => {
+    hudApi?.update(state);
+    if (chosenHero) saveCareer(state.hero);
+  };
 
   // ---- screens in order -------------------------------------------------------------
 
@@ -205,7 +210,8 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
       onClass: (c) => speak(`orc_class_${c}`),
       onPlay: (hero) => {
         chosenHero = hero;
-        state = { ...state, hero };
+        // the progress this class has earned before (level, XP, skills, tokens, gold) comes back
+        state = { ...state, hero: loadCareer(hero, quickMission(lang()).hero) };
         speak('orc_hero_ready');
         startQuick();
       },
@@ -237,12 +243,10 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     });
   }
 
-  /** The ready-made Quick Mission, played by the hero set up on the title screen. */
+  /** The ready-made Quick Mission, played by the hero set up on the title screen, with the progress it has earned. */
   function quickState(): GameState {
     const q = quickMission(lang());
-    const h = chosenHero;
-    if (!h) return q;
-    return { ...q, hero: { ...q.hero, name: h.name, cls: h.cls, look: h.look, stats: h.stats } };
+    return { ...q, hero: chosenHero ? state.hero : q.hero };
   }
 
   function startQuick(): void {
@@ -675,6 +679,7 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
 
   function toEnd(): void {
     clear();
+    if (chosenHero) saveCareer(state.hero);
     if (state.won) {
       const rank = rankForLevel(state.hero.level);
       speak('orc_end_won', true);
