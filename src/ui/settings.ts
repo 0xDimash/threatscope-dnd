@@ -8,7 +8,7 @@ import { getQuality, setQuality } from '../render/quality';
 import { getTheme, setTheme } from '../render/theme';
 import { aiTab } from './aiTab';
 import { button, el, layer } from './dom';
-import { getTouchMode, getTouchScale, setTouchMode, setTouchScale, touchControlsOn, type TouchMode } from './touchControls';
+import { type BoardMove, getBoardMove, getTouchMode, setBoardMove, getTouchScale, setTouchMode, setTouchScale, touchControlsOn, type TouchMode } from './touchControls';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
 export interface SettingsOptions {
@@ -150,6 +150,23 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         t('settings.touch'),
       ),
       t('settings.touchNote'),
+    ),
+    row(
+      t('settings.boardMove'),
+      segmented(
+        [
+          ['swipe', t('settings.boardMove.swipe')],
+          ['buttons', t('settings.boardMove.buttons')],
+          ['both', t('settings.boardMove.both')],
+        ] as [BoardMove, string][],
+        getBoardMove(),
+        (v) => {
+          setBoardMove(v);
+          render();
+        },
+        t('settings.boardMove'),
+      ),
+      t('settings.boardMoveNote'),
     ),
     ...(touchControlsOn() ? [touchSize()] : []),
   ];

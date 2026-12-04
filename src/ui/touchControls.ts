@@ -38,6 +38,32 @@ export function setTouchMode(mode: TouchMode): void {
   window.dispatchEvent(new Event(TOUCH_EVENT));
 }
 
+export type BoardMove = 'both' | 'swipe' | 'buttons';
+const MOVE_KEY = 'tsdnd.boardMove';
+
+/** How the hero moves on the board: swipe the view, tap the arrow buttons, or both. */
+export function getBoardMove(): BoardMove {
+  try {
+    const v = localStorage.getItem(MOVE_KEY);
+    return v === 'swipe' || v === 'buttons' ? v : 'both';
+  } catch {
+    return 'both';
+  }
+}
+
+export function setBoardMove(mode: BoardMove): void {
+  try {
+    localStorage.setItem(MOVE_KEY, mode);
+  } catch {
+    // not remembered
+  }
+  window.dispatchEvent(new Event(TOUCH_EVENT));
+}
+
+export const boardSwipeOn = (): boolean => getBoardMove() !== 'buttons';
+/** The arrow pad: needs touch controls on, and the player not choosing swipe only. */
+export const boardPadOn = (): boolean => touchControlsOn() && getBoardMove() !== 'swipe';
+
 export const TOUCH_EVENT = 'tsdnd:touchmode';
 
 /** Whether to show the on-screen stick and E button right now. */

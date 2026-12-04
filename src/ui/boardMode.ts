@@ -11,7 +11,7 @@ import type { HeroClass } from '../core/types';
 import { t } from '../i18n';
 import type { BoardView } from '../render/board';
 import type { Stage } from '../render/stage';
-import { TOUCH_EVENT, touchControlsOn } from './touchControls';
+import { boardPadOn, boardSwipeOn, TOUCH_EVENT, touchControlsOn } from './touchControls';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
 
 export interface BoardCallbacks {
@@ -305,10 +305,19 @@ export function createBoardMode(
   };
 
   const onPointerDown = (e: PointerEvent): void => {
-    if (!on || cb.isBlocked() || !e.isPrimary) return;
+    if (!on || cb.isBlocked() || !e.isPrimary || !boardSwipeOn()) return;
     swipeId = e.pointerId;
     swipeX = e.clientX;
     swipeY = e.clientY;
+  };
+
+  /** One swipe is one step, taken the moment the finger has travelled far enough (no need to lift it). */
+  const onPointerMove = (e: PointerEvent): void => {
+    if (e.pointerId !== swipeId || !on || cb.isBlocked()) return;
+    const dir = swipeDir(e.clientX - swipeX, e.clientY - swipeY);
+    if (!dir) return;
+    swipeId = null;
+    press(dir);
   };
 
   const onPointerUp = (e: PointerEvent): void => {
@@ -390,10 +399,10 @@ export function createBoardMode(
     acts.append(pauseBtn, talk);
     const syncPad = (): void => {
       if (!pad.isConnected) return;
-      pad.classList.toggle('shown', touchControlsOn());
+      pad.classList.toggle('shown', boardPadOn());
       acts.classList.toggle('shown', touchControlsOn());
     };
-    pad.classList.toggle('shown', touchControlsOn());
+    pad.classList.toggle('shown', boardPadOn());
     acts.classList.toggle('shown', touchControlsOn());
     window.addEventListener(TOUCH_EVENT, syncPad);
     padCleanup = () => window.removeEventListener(TOUCH_EVENT, syncPad);
@@ -418,6 +427,7 @@ export function createBoardMode(
   const stop = (): void => {
     on = false;
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerCancel);
     stage.renderer.domElement.removeEventListener('pointerdown', onPointerDown);
@@ -471,7 +481,9 @@ export function createBoardMode(
       buildUi();
 
       window.addEventListener('keydown', onKey);
+      window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
+      stage.renderer.domElement.style.touchAction = 'none'; // so a finger swipe is not taken for a scroll
       window.addEventListener('pointercancel', onPointerCancel);
       stage.renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
