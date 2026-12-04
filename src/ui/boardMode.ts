@@ -378,10 +378,10 @@ export function createBoardMode(
     promptShown = false;
 
     const bar = el('div', 'world-bar');
-    const gear = button('', cb.onSettings, 'icon');
+    const gear = button('', cb.onSettings, 'icon gear');
     gear.title = t('settings.title');
     gear.setAttribute('aria-label', t('settings.title'));
-    gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
+    gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 2));
     bar.append(button(t('skills.title'), cb.onSkills), gear);
 
     const pad = el('div', 'board-pad');

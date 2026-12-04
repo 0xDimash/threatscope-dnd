@@ -842,3 +842,7 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .ls-qrimg { width: 8.5rem; height: 8.5rem; image-rendering: pixelated; border: 1px solid #fff; flex: none; }
 .ls-qrtext { display: flex; flex-direction: column; gap: 0.3rem; }
 .ls a { color: #fff; }
+
+/* the settings gear: one small size everywhere (dungeon, village, board) */
+.btn.icon.gear { font-size: 1em; min-width: 0; width: 2.6em; height: 2.6em; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.btn.icon.gear .pixel-icon, .world-bar .btn.icon.gear .pixel-icon { width: 1.5em; height: 1.5em; }

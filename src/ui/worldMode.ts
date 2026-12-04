@@ -209,10 +209,10 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       box.append(arrow, label);
 
       const bar = el('div', 'world-bar');
-      const gear = button('', cb.onSettings, 'icon');
+      const gear = button('', cb.onSettings, 'icon gear');
       gear.title = t('settings.title');
       gear.setAttribute('aria-label', t('settings.title'));
-      gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
+      gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 2));
       bar.append(button(t('skills.title'), cb.onSkills), gear);
 
       hint = el('div', 'walk-hint', t('world.hint'));
