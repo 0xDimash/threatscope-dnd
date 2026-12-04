@@ -34,7 +34,7 @@ export function report(
   uid: string,
 ): { dungeon: Dungeon; hero: Hero; lessonKey: string } {
   const spot = findSpot(d, uid)
-  const withXp = addXp(h, 40)
+  const withXp = addXp(h, Math.round(40 * d.mods.xpMult))
   const hero = { ...withXp, trust: withXp.trust + 10 }
 
   return { dungeon: decide(d, spot, 'reported'), hero, lessonKey: lessonOf(spot) }

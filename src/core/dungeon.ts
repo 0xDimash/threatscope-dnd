@@ -26,6 +26,8 @@ export interface Dungeon {
   spots: WeakSpot[]
   integrity: number
   room: RoomId
+  alert: number
+  mods: { tokens: number; xpMult: number }
 }
 
 const NO_ROLL: CheckResult = { roll: 0, total: 0, success: false, crit: 'none' }
@@ -46,7 +48,14 @@ export function buildDungeon(companyId: string, catalogIds: string[]): Dungeon {
     })
   })
 
-  return { companyId, spots, integrity: 100, room: 'reception' }
+  return {
+    companyId,
+    spots,
+    integrity: 100,
+    room: 'reception',
+    alert: 0,
+    mods: { tokens: 3, xpMult: 1 },
+  }
 }
 
 function searchBonus(h: Hero): number {
@@ -98,7 +107,7 @@ export function enterRoom(d: Dungeon, h: Hero, room: RoomId): { dungeon: Dungeon
     dungeon: { ...d, room },
     hero: {
       ...h,
-      tokens: 3,
+      tokens: d.mods.tokens,
       look: { ...h.look },
       stats: { ...h.stats },
       skills: [...h.skills],

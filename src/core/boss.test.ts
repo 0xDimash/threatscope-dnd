@@ -38,6 +38,14 @@ describe('resolveBoss', () => {
     expect(result.victory).toBe(false)
   })
 
+  it('lowers integrity by five per alert point', () => {
+    const dungeon = { ...withSold(['weak_password'], []), alert: 3 }
+    const result = resolveBoss(dungeon, [])
+
+    expect(result.integrity).toBe(85)
+    expect(result.victory).toBe(true)
+  })
+
   it('four correct cards cancel the attack', () => {
     const dungeon = withSold(['old_software'], ['old_software'])
     const result = resolveBoss(dungeon, CANONICAL)

@@ -16,6 +16,13 @@ describe('CATALOG', () => {
 })
 
 describe('buildDungeon', () => {
+  it('starts with no alert and default mods', () => {
+    const dungeon = buildDungeon('c1', ['weak_password'])
+
+    expect(dungeon.alert).toBe(0)
+    expect(dungeon.mods).toEqual({ tokens: 3, xpMult: 1 })
+  })
+
   it('ignores unknown catalog ids', () => {
     const dungeon = buildDungeon('c1', ['weak_password', 'nope'])
 
@@ -88,5 +95,16 @@ describe('enterRoom', () => {
     expect(result.dungeon.room).toBe('server')
     expect(result.hero.tokens).toBe(3)
     expect(hero.tokens).toBe(0)
+  })
+
+  it('gives tokens from mods', () => {
+    const dungeon = {
+      ...buildDungeon('c1', ['weak_password']),
+      mods: { tokens: 5, xpMult: 1 },
+    }
+    const hero = { ...createHero('A', 'scout', look), tokens: 0 }
+    const result = enterRoom(dungeon, hero, 'server')
+
+    expect(result.hero.tokens).toBe(5)
   })
 })
