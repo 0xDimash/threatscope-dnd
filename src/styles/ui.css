@@ -447,3 +447,13 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 :root[data-theme='day'] .board-judge {
   text-shadow: 0 2px 0 #b7d4e7, 0 0 18px rgba(10, 127, 143, 0.35);
 }
+
+/* Voice subtitles */
+.voice-sub {
+  position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%);
+  max-width: min(80vw, 46em); padding: 0.5em 1em; text-align: center;
+  background: rgba(4, 7, 18, 0.82); color: #e8eefc; border: 1px solid rgba(45, 226, 230, 0.35);
+  border-radius: 8px; font-size: clamp(14px, 1.6vw, 20px); line-height: 1.35;
+  pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 50;
+}
+.voice-sub.show { opacity: 1; }

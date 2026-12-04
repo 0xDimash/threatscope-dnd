@@ -25,3 +25,6 @@ Thumbs.db
 # Electron build
 dist-electron/
 release/
+
+# voice bot local state and secrets
+tools/voice-bot/state.json

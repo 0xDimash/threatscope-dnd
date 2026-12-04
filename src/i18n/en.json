@@ -145,6 +145,8 @@
   "settings.offline": "Offline mode",
   "settings.lang": "Language",
   "settings.walk": "Walk mode",
+  "settings.voice": "Voice",
+  "settings.volume": "Voice volume",
   "settings.sound": "Sound",
   "settings.rounded": "Rounded voxels",
   "settings.roundedNote": "Takes effect when the next scene is built: start a new run.",

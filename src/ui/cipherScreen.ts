@@ -9,6 +9,7 @@ export function show(
   seed: number,
   lang: Lang,
   onDone: (solved: boolean) => void,
+  onWrong?: () => void,
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center dim');
   const puzzle = cipherPuzzle(seed);
@@ -27,6 +28,7 @@ export function show(
       window.setTimeout(() => onDone(true), 700);
     } else {
       msg.textContent = t('cipher.wrong');
+      onWrong?.();
     }
   };
   input.addEventListener('keydown', (e) => {

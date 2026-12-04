@@ -145,6 +145,8 @@
   "settings.offline": "Офлайн режим",
   "settings.lang": "Тіл",
   "settings.walk": "Жүру режимі",
+  "settings.voice": "Дауыс",
+  "settings.volume": "Дауыс деңгейі",
   "settings.sound": "Дыбыс",
   "settings.rounded": "Дөңгеленген воксельдер",
   "settings.roundedNote": "Келесі көрініс құрылғанда күшіне енеді: жаңа жүгірісті бастаңыз.",

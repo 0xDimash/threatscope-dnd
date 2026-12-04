@@ -9,8 +9,9 @@ import { alarmAfter, breachBonus, breachRoll, modsFor } from '../board/breach';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
-import { addXp } from '../core/progression';
-import { castSpell } from '../core/curses';
+import { addXp, rankForLevel } from '../core/progression';
+import { castSpell, CURE_RUNE, CURSE_OF } from '../core/curses';
+import * as voice from '../audio/voice';
 import { buildFacts } from '../core/lens';
 import { learn } from '../core/skills';
 import { ROOM_ORDER, type Lang, type RoomId } from '../core/types';
@@ -122,6 +123,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   /** The chambers walk mode visits, in order; mirrors the walk route. */
   let walkRoute: RoomId[] = [];
   let lensOpen = false;
+  let critRoll = false;
+  let lensIntroDone = false;
   let stage: Stage;
   let hudApi: hud.Hud | null = null;
   let tree: ReturnType<typeof skillTree.show> | null = null;
@@ -138,12 +141,19 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   const say = (event: string): void => {
     void ai().oracle(lang(), event).then((l) => hudApi?.say(l.text));
   };
+  /** Recorded voice line (default on, Settings can turn it off). With voice off, `fallback` falls back to the text Oracle. */
+  const speak = (id: string, queue = false, fallback?: string): void => {
+    if (voice.isVoiceOn()) void voice.play(id, { queue });
+    else if (fallback) say(fallback);
+  };
   const sync = (): void => hudApi?.update(state);
 
   // ---- screens in order -------------------------------------------------------------
 
   function toTitle(): void {
     clear();
+    voice.stop();
+    lensIntroDone = false;
     walk.stop();
     worldMode.stop();
     boardMode.stop();
@@ -159,16 +169,20 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       onNew: toHero,
       onQuick: startQuick,
       onSettings: openSettings,
+      onIntro: (k) => speak(`orc_intro_${k}`),
     });
   }
 
   function toHero(): void {
     clear();
+    speak('orc_welcome');
     heroBuilder.show(ui, {
       world,
       onBack: toTitle,
+      onClass: (c) => speak(`orc_class_${c}`),
       onPlay: (hero) => {
         state = { ...state, hero };
+        speak('orc_hero_ready');
         startRun();
       },
     });
@@ -179,7 +193,9 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     world.hideAll();
     const seed = Math.floor(Math.random() * 100000);
     const contract = await ai().contract(lang(), seed);
+    speak('orc_contract_new');
     contractScreen.show(ui, contract, () => {
+      speak('orc_contract_accept');
       if (quick) {
         // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
         state = quickMission(lang());
@@ -263,6 +279,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
           onAccept: () => {
             dialog.hide();
             talking = false;
+            speak('orc_contract_accept');
             if (quick) {
               // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
               state = quickMission(lang());
@@ -289,6 +306,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
         },
       );
       opened = true;
+      speak('orc_contract_new');
     } finally {
       thinking.hide();
       if (!opened) talking = false;
@@ -367,7 +385,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       showRoomScene();
     }
     sync();
-    say('start');
+    speak('orc_room_reception', true, 'start');
   }
 
   function showRoomScene(): void {
@@ -401,6 +419,10 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     play('roll');
     await dice.roll();
     hudApi.showDice(rolled, rolled === 20 ? 'crit' : found ? '' : 'fail');
+    critRoll = rolled === 20;
+    if (rolled === 20) speak('orc_crit_success');
+    else if (rolled === 1) speak('orc_crit_fail');
+    else if (!found) speak('orc_nothing');
     await sleep(900);
     hudApi.clearDice();
     dice.hide();
@@ -421,7 +443,9 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   function decide(uid: string, catalogId: string): void {
     const lessonKey = CATALOG.find((c) => c.id === catalogId)?.lessonKey ?? '';
     const gold = (CATALOG.find((c) => c.id === catalogId)?.difficulty ?? 10) * 10;
-    say('found');
+    speak(Math.random() < 0.7 ? 'orc_found' : 'orc_found_alt', critRoll, 'found');
+    speak('brk_offer', true);
+    critRoll = false;
     const panel = auction.show(ui, {
       lessonKey,
       gold,
@@ -433,7 +457,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
         showRoomScene();
         sync();
         play('report');
-        if (state.hero.level > before.level) {
+        const leveled = state.hero.level > before.level;
+        if (leveled) {
           play('levelup');
           hudApi?.toast(t('hud.level', { level: state.hero.level }));
         }
@@ -444,7 +469,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
           () => {
             card.hide();
             if (state.hero.skillPoints > 0) hudApi?.toast(t('hud.skillPoint'));
-            say('reported');
+            speak('orc_reported', false, 'reported');
+            if (leveled) speak('orc_levelup', true);
           },
         );
       },
@@ -455,7 +481,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
         sync();
         play('sell');
         hudApi?.toast(t('spot.sold'));
-        say('sold');
+        speak('brk_deal');
+        speak('orc_sold', true, 'sold');
       },
     });
   }
@@ -486,10 +513,18 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     };
     const kind = taskForRoom(room);
     if (kind === 'cipher') {
-      const door = cipherScreen.show(ui, seed, lang(), (solved) => {
-        door.hide();
-        done(solved, 0);
-      });
+      speak('orc_cipher_start', true);
+      const door = cipherScreen.show(
+        ui,
+        seed,
+        lang(),
+        (solved) => {
+          door.hide();
+          if (solved) speak('orc_cipher_open');
+          done(solved, 0);
+        },
+        () => speak('orc_cipher_wrong'),
+      );
     } else if (kind === 'phish') {
       showPhish(ui, seed, (r) => done(r.solved, r.fails));
     } else if (kind === 'timing') {
@@ -516,6 +551,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     showRoomScene();
     sync();
     hudApi?.toast(t('dice.tokensRefilled'));
+    if (room && !(quick && room === 'vault')) speak(`orc_room_${room}`);
   }
 
   function toBoss(): void {
@@ -525,20 +561,45 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     hudApi = null;
     clear();
     world.showBoss(state.hero);
-    say('boss');
     const dungeon = state.dungeon;
-    bossScreen.show(ui, dungeon, (algorithm) => {
-      state = dispatch(state, { type: 'defend', algorithm }, Math.random);
-      toEnd();
-    });
+    if (voice.isVoiceOn()) {
+      speak(dungeon.spots.some((s) => s.decision === 'sold') ? 'bh_intro_sold' : 'bh_intro');
+      speak('orc_boss_algorithm', true);
+    } else say('boss');
+    bossScreen.show(
+      ui,
+      dungeon,
+      (algorithm) => {
+        state = dispatch(state, { type: 'defend', algorithm }, Math.random);
+        toEnd();
+      },
+      (r) => {
+        if (r.victory && r.hits.length === 0) speak('orc_boss_no_hits');
+        else if (r.victory) {
+          speak('bh_defeated');
+          speak('orc_boss_won', true);
+        } else {
+          speak(r.hits.length > 1 ? 'bh_ricochet' : 'bh_hit');
+          speak('orc_boss_lost', true);
+        }
+      },
+    );
   }
 
   function toEnd(): void {
     clear();
+    if (state.won) {
+      const rank = rankForLevel(state.hero.level);
+      speak('orc_end_won', true);
+      speak(`orc_rank_${rank === 'dungeonMaster' ? 'dm' : rank}`, true);
+    }
+    speak('orc_habits_intro', true);
+    speak('orc_outro_threatscope', true);
     endScreen.show(
       ui,
       state,
       () => {
+        voice.stop();
         walk.stop();
         const won = state.won === true;
         const integrity = state.dungeon?.integrity ?? 100;
@@ -559,10 +620,16 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       const cast = castSpell(state.hero, 'threatscope_lens', Math.random);
       state = { ...state, hero: cast.hero };
     } catch {
+      speak('lens_no_tokens');
       hudApi.toast(t('lens.noTokens'));
       return;
     }
     lensOpen = true;
+    if (!lensIntroDone) {
+      lensIntroDone = true;
+      speak('orc_lens_unlock');
+      speak('lens_ready', true);
+    } else speak('lens_ready');
     hudApi.setBusy(true);
     hudApi.toast(t('lens.cost'));
     sync();
@@ -573,7 +640,10 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       ai: ai(),
       lang: lang(),
       getDungeon: () => state.dungeon ?? d,
-      onAnswer: (rooms) => highlightRooms(stage, rooms),
+      onAnswer: (rooms) => {
+        highlightRooms(stage, rooms);
+        speak(rooms.length ? 'lens_weakest_room' : 'lens_arcs');
+      },
       onClose: () => {
         panel.hide();
         hideLens(stage);
@@ -595,6 +665,9 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
         } catch {
           return;
         }
+        speak('orc_skill_learned');
+        if (CURSE_OF[id]) speak(`orc_curse_${CURSE_OF[id]}`, true);
+        else if (Object.values(CURE_RUNE).includes(id)) speak('orc_curse_cured', true);
         sync();
         tree?.refresh();
       },
