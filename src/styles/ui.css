@@ -748,21 +748,21 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 
 /* the d20 roll, on top of everything */
 .dice-stage { position: fixed; inset: 0; z-index: 30; pointer-events: none; display: grid; place-items: center; perspective: 900px; }
-.d20-holder { grid-area: 1 / 1; width: 0; height: 0; transform-style: preserve-3d; filter: drop-shadow(0 0 22px rgba(45, 226, 230, 0.55)); }
+.d20-holder { grid-area: 1 / 1; width: 0; height: 0; transform-style: preserve-3d; filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.45)); }
 .d20 { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
 .d20-face {
   position: absolute; transform-origin: 50% 66.667%; backface-visibility: hidden;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  background: #2de2e6;
+  background: #05070d;
 }
 .d20-face::before {
   content: ''; position: absolute; inset: 0;
   clip-path: polygon(50% 9%, 93% 93%, 7% 93%);
-  background: linear-gradient(160deg, #11878d, #0a4a52);
+  background: linear-gradient(160deg, #ffffff, #cfd5df);
 }
 .d20-face span {
   position: absolute; left: 50%; top: 64%; transform: translate(-50%, -50%);
-  font: 800 30px var(--font); color: #e8f1ff; text-shadow: 0 2px 0 #04202a;
+  font: 800 30px var(--font); color: #05070d; text-shadow: none;
 }
 .dice-pop {
   position: absolute; left: 50%; top: 50%; grid-area: 1 / 1; opacity: 0;

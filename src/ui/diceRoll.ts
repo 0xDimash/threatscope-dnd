@@ -106,7 +106,7 @@ function makeDice(): HTMLElement {
     face.style.left = `${-w / 2}px`;
     face.style.top = `${(-h * 2) / 3}px`;
     face.style.transform = css(f.frame, f.centre[0], f.centre[1], f.centre[2]);
-    face.style.filter = `brightness(${0.78 + ((i * 37) % 10) / 28})`; // a little facet shading
+    face.style.filter = `brightness(${0.86 + ((i * 37) % 10) / 70})`; // a little facet shading, still high contrast
     face.append(el('span', '', String(i + 1)));
     cube.appendChild(face);
   });
