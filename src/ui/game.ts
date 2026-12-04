@@ -9,12 +9,13 @@ import { addXp } from '../core/progression';
 import { castSpell } from '../core/curses';
 import { buildFacts } from '../core/lens';
 import { learn } from '../core/skills';
-import type { Lang } from '../core/types';
+import { ROOM_ORDER, type Lang } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
 import { loadFonts } from '../i18n/fonts';
 import { createDice, type Dice } from '../render/dice';
 import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
+import { createCastle, type Castle } from '../render/castle';
 import { hideLens, highlightRooms, showLens } from '../render/lens';
 import { createStage, type Stage } from '../render/stage';
 import '../styles/ui.css';
@@ -31,6 +32,7 @@ import * as settingsScreen from './settings';
 import * as skillTree from './skillTree';
 import * as titleScreen from './title';
 import { el } from './dom';
+import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
 
 type Handle = { hide(): void };
 
@@ -76,6 +78,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   root.appendChild(ui);
 
   let world: World;
+  let castle: Castle;
+  let walk: WalkMode;
   let dice: Dice;
   let state: GameState = emptyState();
   let quick = false;
@@ -103,6 +107,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function toTitle(): void {
     clear();
+    walk.stop();
     world.hideAll();
     state = emptyState();
     quick = false;
@@ -156,7 +161,15 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   function enterDungeon(): void {
     clear();
     hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills, onLens: openLens, onSettings: openSettings });
-    showRoomScene();
+    if (isWalkEnabled()) {
+      world.hideAll();
+      hudApi.setWalkMode(true);
+      // one chamber per room the core actually visits, in its order
+      const rooms = new Set(state.dungeon?.spots.map((s) => s.room));
+      walk.start(ROOM_ORDER.filter((r) => r === 'reception' || rooms.has(r)), state.hero);
+    } else {
+      showRoomScene();
+    }
     sync();
     say('start');
   }
@@ -164,6 +177,10 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   function showRoomScene(): void {
     const d = state.dungeon;
     if (!d) return;
+    if (castle.active) {
+      walk.refresh();
+      return;
+    }
     const spots = d.spots.filter((s) => s.room === d.room && s.found);
     world.showRoom(d.room, state.hero, spots);
   }
@@ -269,6 +286,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function toBoss(): void {
     if (!state.dungeon) return;
+    walk.stop();
     hudApi?.hide();
     hudApi = null;
     clear();
@@ -284,6 +302,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   function toEnd(): void {
     clear();
     endScreen.show(ui, state, () => {
+      walk.stop();
       state = dispatch(state, { type: 'retry' }, Math.random);
       if (quick) startQuick();
       else void toContract();
@@ -306,6 +325,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     hudApi.toast(t('lens.cost'));
     sync();
     world.hideAll();
+    castle.suspend(true);
     showLens(stage, buildFacts(d));
     const panel = lensPanel.show(ui, {
       ai: ai(),
@@ -315,6 +335,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       onClose: () => {
         panel.hide();
         hideLens(stage);
+        castle.suspend(false);
         lensOpen = false;
         hudApi?.setBusy(false);
         showRoomScene();
@@ -349,6 +370,12 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   void loadFonts().catch(() => undefined);
   stage = createStage(canvas);
   world = createWorld(stage);
+  castle = createCastle(stage);
+  walk = createWalkMode(ui, stage, castle, () => state, {
+    onSearch: () => void roll(),
+    onDoor: () => next(),
+    isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
+  });
   dice = createDice(stage);
   watchFrameTime(stage, ui);
   toTitle();

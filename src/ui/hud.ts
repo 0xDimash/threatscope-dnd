@@ -18,6 +18,7 @@ export interface Hud {
   showDice(roll: number, kind: '' | 'crit' | 'fail'): void;
   clearDice(): void;
   setBusy(busy: boolean): void;
+  setWalkMode(on: boolean): void;
   hide(): void;
 }
 
@@ -37,6 +38,7 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
   bottom.append(oracle, actions);
 
   let busy = false;
+  let walkMode = false;
   let last: GameState | null = null;
   const rollBtn = button(t('btn.roll'), h.onRoll, 'primary');
   const nextBtn = button(t('hud.nextRoom'), h.onNext);
@@ -94,6 +96,9 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
     rollBtn.disabled = busy;
     nextBtn.disabled = busy;
     nextBtn.textContent = d.room === 'network' ? t('hud.toBoss') : t('hud.nextRoom');
+    // Walk mode drives search and room changes from the keyboard.
+    rollBtn.style.display = walkMode ? 'none' : '';
+    nextBtn.style.display = walkMode ? 'none' : '';
   };
 
   return {
@@ -120,6 +125,10 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
     },
     setBusy(b) {
       busy = b;
+      apply();
+    },
+    setWalkMode(v) {
+      walkMode = v;
       apply();
     },
     hide,
