@@ -3,6 +3,8 @@ import { PALETTE } from './palette';
 
 /** Shared time uniform for every FX material. Call `updateFx(seconds)` once per frame. */
 export const FX_TIME = { value: 0 };
+/** 1 on Low graphics: cracks and rims draw flat, with no halo and no pulse. */
+export const FX_SIMPLE = { value: 0 };
 export function updateFx(seconds: number): void {
   FX_TIME.value = seconds;
 }
@@ -72,6 +74,7 @@ export function crackMaterial(): THREE.ShaderMaterial {
     side: THREE.DoubleSide,
     uniforms: {
       uTime: FX_TIME,
+      uSimple: FX_SIMPLE,
       uCore: { value: new THREE.Color(PALETTE.amber) },
       uEdge: { value: new THREE.Color(PALETTE.red) },
     },
@@ -81,6 +84,7 @@ export function crackMaterial(): THREE.ShaderMaterial {
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform float uSimple;
       uniform vec3 uCore;
       uniform vec3 uEdge;
       varying vec2 vUv;
@@ -89,7 +93,8 @@ export function crackMaterial(): THREE.ShaderMaterial {
         float x = vUv.x - 0.5 + (abs(fract(vUv.y * 4.0) - 0.5) - 0.25) * 0.35 * (0.4 + vUv.y);
         float line = 1.0 - smoothstep(0.0, 0.035, abs(x));
         float halo = 1.0 - smoothstep(0.0, 0.16, abs(x));
-        float pulse = 0.65 + 0.35 * sin(uTime * 3.0);
+        float pulse = mix(0.65 + 0.35 * sin(uTime * 3.0), 1.0, uSimple);
+        halo *= 1.0 - uSimple;
         float fade = smoothstep(0.0, 0.1, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
         vec3 col = mix(uEdge, uCore, line);
         gl_FragColor = vec4(col * (line * 1.6 + halo * 0.5) * pulse, (line + halo * 0.5) * fade);
