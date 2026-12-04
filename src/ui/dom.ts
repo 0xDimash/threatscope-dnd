@@ -89,6 +89,7 @@ export const ICONS = {
   greed: ['...v....', '..vv.v..', '..vvvv..', '.vvvvvv.', 'vvvwvvv.', 'vvvvvvvv', '.vvvvvv.', '..vvvv..'],
   star: ['...aa...', '...aa...', 'aaaaaaaa', '.aaaaaa.', '..aaaa..', '..aa.aa.', '.aa...aa', '........'],
   door: ['.bbbbbb.', 'bttttttb', 'bttttttb', 'bttttatb', 'bttttttb', 'bttttttb', 'bttttttb', 'bbbbbbbb'],
+  gear: ['...tt...', '.t.tt.t.', '..tttt..', 'tttwwttt', 'tttwwttt', '..tttt..', '.t.tt.t.', '...tt...'],
   eye: ['........', '..tttt..', '.tt..tt.', 'tt.ww.tt', 'tt.ww.tt', '.tt..tt.', '..tttt..', '........'],
 } as const;
 

@@ -235,5 +235,17 @@
   "hud.levelTip": "{rank}, деңгей",
   "skills.how": "Дағдыны дағды ұпайымен үйрен. Сиқырлар әр қолданғанда Токен жұмсайды.",
   "skills.learnCost": "Үйрену: 1 дағды ұпайы",
-  "skills.castCost": "Әр қолдану: {cost} Токен"
+  "skills.castCost": "Әр қолдану: {cost} Токен",
+  "settings.on": "Қосулы",
+  "settings.off": "Өшірулі",
+  "settings.offline.hint": "Сақталған контентпен ойна, интернетсіз.",
+  "settings.ai": "ЖИ",
+  "settings.key.placeholder": "ЖИ кілтін қой",
+  "settings.key.save": "Сақтау",
+  "settings.key.clear": "Жою",
+  "settings.key.test": "Тексеру",
+  "settings.key.ok": "ЖИ қосылған.",
+  "settings.key.none": "ЖИ кілті жоқ. Ойын сақталған контентті қолданады.",
+  "settings.key.offline": "Офлайн режим қосулы.",
+  "settings.key.web": "Браузер нұсқасы: серверде ANTHROPIC_API_KEY орнат."
 }

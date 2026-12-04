@@ -235,5 +235,17 @@
   "hud.levelTip": "{rank}, уровень",
   "skills.how": "Учи навыки за очки навыков. Заклинания тратят Токены при каждом применении.",
   "skills.learnCost": "Выучить: 1 очко навыков",
-  "skills.castCost": "Каждое применение: {cost} Токен"
+  "skills.castCost": "Каждое применение: {cost} Токен",
+  "settings.on": "Вкл",
+  "settings.off": "Выкл",
+  "settings.offline.hint": "Играть на сохранённом контенте, без интернета.",
+  "settings.ai": "ИИ",
+  "settings.key.placeholder": "Вставь ключ ИИ",
+  "settings.key.save": "Сохранить",
+  "settings.key.clear": "Удалить",
+  "settings.key.test": "Проверить",
+  "settings.key.ok": "ИИ подключён.",
+  "settings.key.none": "Нет ключа ИИ. Игра использует сохранённый контент.",
+  "settings.key.offline": "Офлайн-режим включён.",
+  "settings.key.web": "Браузерная версия: задай ANTHROPIC_API_KEY на сервере."
 }

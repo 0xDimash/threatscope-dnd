@@ -235,5 +235,17 @@
   "hud.levelTip": "{rank}, level",
   "skills.how": "Learn with Skill points. Spells also use Tokens each time you cast.",
   "skills.learnCost": "Learn: 1 skill point",
-  "skills.castCost": "Each cast: {cost} Token"
+  "skills.castCost": "Each cast: {cost} Token",
+  "settings.on": "On",
+  "settings.off": "Off",
+  "settings.offline.hint": "Play from saved content, no internet.",
+  "settings.ai": "AI",
+  "settings.key.placeholder": "Paste AI key",
+  "settings.key.save": "Save",
+  "settings.key.clear": "Remove",
+  "settings.key.test": "Test",
+  "settings.key.ok": "AI is connected.",
+  "settings.key.none": "No AI key. The game uses saved content.",
+  "settings.key.offline": "Offline mode is on.",
+  "settings.key.web": "Browser build: set ANTHROPIC_API_KEY on the server."
 }
