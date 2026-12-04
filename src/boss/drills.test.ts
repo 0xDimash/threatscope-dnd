@@ -4,6 +4,8 @@ import { buildDungeon, type Dungeon } from '../core/dungeon';
 import type { RoomId } from '../core/types';
 import {
   algorithmForScore,
+  chooseDrill,
+  drillSeed,
   pickDrill,
   scoreShield,
   scoreTimeline,
@@ -158,5 +160,29 @@ describe('shieldRound and scoreShield', () => {
     expect(scoreShield(round, ['reception', 'server', 'vault'])).toBe(4);
     expect(scoreShield(round, ['network'])).toBe(0);
     expect(scoreShield({ rooms: [], shields: 0 }, [])).toBe(4);
+  });
+});
+
+describe('chooseDrill', () => {
+  const dg = (spots: number, alert: number): Dungeon => ({
+    companyId: 'x',
+    spots: Array.from({ length: spots }, (_, i) => ({ uid: `u${i}`, catalogId: 'c', room: 'reception' as const, found: true, decision: 'reported' as const })),
+    integrity: 100,
+    room: 'reception',
+    alert,
+    mods: { tokens: 3, xpMult: 1 },
+  });
+
+  it('never returns shield when no room would be hit', () => {
+    for (let spots = 0; spots < 8; spots++) {
+      for (let alert = 0; alert < 8; alert++) {
+        const d = dg(spots, alert);
+        if (pickDrill(drillSeed(d)) === 'shield') expect(chooseDrill(d)).not.toBe('shield');
+      }
+    }
+  });
+
+  it('is the seeded pick otherwise', () => {
+    expect(chooseDrill(dg(4, 1))).toBe(pickDrill(drillSeed(dg(4, 1))));
   });
 });

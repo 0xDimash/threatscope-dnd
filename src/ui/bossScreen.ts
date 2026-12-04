@@ -6,7 +6,8 @@ import { play } from '../audio/sound';
 import { t } from '../i18n';
 import {
   algorithmForScore,
-  pickDrill,
+  chooseDrill,
+  drillSeed,
   scoreShield,
   scoreTimeline,
   scoreTriage,
@@ -34,8 +35,8 @@ export function show(
   onResult?: (r: BossResult) => void,
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center');
-  const seed = dungeon.spots.length + dungeon.alert + dungeon.integrity;
-  const kind: DrillKind = pickDrill(seed);
+  const seed = drillSeed(dungeon);
+  const kind: DrillKind = chooseDrill(dungeon);
   let finished = false;
   let algorithm: DefenseCard[] = [];
 

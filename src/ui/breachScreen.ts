@@ -51,7 +51,7 @@ export function show(root: HTMLElement, o: BreachOptions): { hide(): void } {
   const render = (r: { roll: number; total: number; tier: Tier }): void => {
     const m = modsFor(r.tier);
     result.replaceChildren(
-      el('div', 'breach-roll', `${r.roll} ${signed(o.bonus)} = ${r.total}`),
+      el('div', 'breach-roll', `${r.roll} ${o.bonus < 0 ? '-' : '+'} ${Math.abs(o.bonus)} = ${r.total}`),
       el('div', `breach-tier ${r.tier}`, t(`breach.tier.${r.tier}`)),
       el('div', 'breach-effects', t('breach.effects', { tokens: m.tokens, xp: m.xpMult, alert: m.alert })),
     );
