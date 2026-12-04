@@ -104,3 +104,13 @@ export function nearestPoint(pos: Vec2, points: Vec2[], reach: number): number {
   });
   return best;
 }
+
+/**
+ * Turns keyboard input (x: right, z: -1 for forward) into a world direction for a camera that
+ * sits behind the hero at angle `yaw` around the vertical axis (0 = straight behind, along +z).
+ */
+export function rotateDir(dir: Vec2, yaw: number): Vec2 {
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  return { x: dir.x * c + dir.z * s, z: -dir.x * s + dir.z * c };
+}

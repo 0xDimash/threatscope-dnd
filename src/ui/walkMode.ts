@@ -4,7 +4,7 @@ import type { HeroClass, RoomId } from '../core/types';
 import { t } from '../i18n';
 import type { Castle } from '../render/castle';
 import type { Stage } from '../render/stage';
-import { boundsFor, doorCrossed, nearestPoint, REACH, searchPoints, stepHero, type Vec2 } from '../render/walkLogic';
+import { boundsFor, doorCrossed, nearestPoint, REACH, rotateDir, searchPoints, stepHero, type Vec2 } from '../render/walkLogic';
 import { el } from './dom';
 
 export interface KeyState {
@@ -152,9 +152,11 @@ export function createWalkMode(
 
     const k = input.read();
     const b = boundsFor(index);
-    const next = stepHero(pos, k.dir, k.running, dt, b);
+    // keys are relative to the camera, which the player can orbit with the mouse
+    const dir = rotateDir(k.dir, castle.yaw);
+    const next = stepHero(pos, dir, k.running, dt, b);
     const moving = next.x !== pos.x || next.z !== pos.z;
-    if (k.dir.x !== 0 || k.dir.z !== 0) heading = Math.atan2(-k.dir.x, -k.dir.z);
+    if (k.dir.x !== 0 || k.dir.z !== 0) heading = Math.atan2(-dir.x, -dir.z);
 
     if (doorCrossed(pos, next, b)) {
       pos = next;
