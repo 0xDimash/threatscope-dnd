@@ -393,5 +393,10 @@
   "hud.alert": "Alert",
   "settings.theme": "Theme",
   "settings.theme.night": "Night",
-  "settings.theme.day": "Day"
+  "settings.theme.day": "Day",
+  "pause.title": "Paused",
+  "pause.hint": "The game is paused.",
+  "pause.resume": "Continue",
+  "pause.exit": "Exit to title",
+  "pause.quit": "Quit game"
 }

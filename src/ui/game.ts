@@ -39,6 +39,7 @@ import * as contractScreen from './contract';
 import * as endScreen from './endScreen';
 import * as heroBuilder from './heroBuilder';
 import * as npcDialog from './npcDialog';
+import * as pauseMenu from './pauseMenu';
 import * as hud from './hud';
 import * as lensPanel from './lensPanel';
 import * as lessonCard from './lessonCard';
@@ -74,6 +75,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   }
   const ai = (): Ai => (offline ? offlineAi : onlineAi);
   let settings: Handle | null = null;
+  let pause: Handle | null = null;
   function openSettings(): void {
     if (settings) return;
     const mine: Handle = settingsScreen.show(ui, {
@@ -93,6 +95,39 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       },
     });
     settings = mine;
+  }
+
+  /** Escape menu while a run is active. */
+  function openPause(): void {
+    if (pause) return;
+
+    const mine: Handle = pauseMenu.show(ui, {
+      onResume: () => {
+        if (pause === mine) pause = null;
+      },
+      onSettings: () => openSettings(),
+      onExit: () => {
+        if (pause === mine) pause = null;
+        toTitle();
+      },
+      onQuit: () => {
+        if (pause === mine) pause = null;
+        quitGame();
+      },
+    });
+    pause = mine;
+  }
+
+  /** Closes the Electron window; a browser tab that refuses goes back to the title instead. */
+  function quitGame(): void {
+    window.close();
+    window.setTimeout(() => {
+      try {
+        toTitle();
+      } catch {
+        // the page is already closing
+      }
+    }, 300);
   }
   document.getElementById('title')?.remove();
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -128,6 +163,13 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let critRoll = false;
   let lensIntroDone = false;
   let missionPlan: Plan = 'steady';
+  // Escape opens the pause menu only during a run, and only when no other screen owns the key.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.repeat || pause) return;
+    if (document.querySelector('.layer:not(.hud):not(.world-ui)')) return;
+    if (!worldRun && !boardRun && !state.dungeon) return;
+    openPause();
+  });
   let stage: Stage;
   let hudApi: hud.Hud | null = null;
   let tree: ReturnType<typeof skillTree.show> | null = null;
@@ -139,6 +181,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   const clear = (): void => {
     settings = null;
+    pause = null;
     ui.replaceChildren();
   };
   const say = (event: string): void => {

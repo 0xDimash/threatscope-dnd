@@ -393,5 +393,10 @@
   "hud.alert": "Дабыл",
   "settings.theme": "Тақырып",
   "settings.theme.night": "Түн",
-  "settings.theme.day": "Күн"
+  "settings.theme.day": "Күн",
+  "pause.title": "Кідірту",
+  "pause.hint": "Ойын кідіртілді.",
+  "pause.resume": "Жалғастыру",
+  "pause.exit": "Басты мәзірге шығу",
+  "pause.quit": "Ойыннан шығу"
 }

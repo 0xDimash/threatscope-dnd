@@ -418,6 +418,7 @@ Machine drafts, need a native speaker.
 - settings.theme.night: Түн
 - settings.theme.day: Күн
 
+<<<<<<< HEAD
 ## Boss defense drills (src/boss/drills.ts, src/ui/bossScreen.ts)
 
 Machine drafts, need a native speaker.
@@ -461,3 +462,12 @@ Machine drafts, need a native speaker.
 - drill.timeline.3.2: Шабуылдаушы осалдықты қолданады
 - drill.timeline.3.3: Дерек көшіріледі
 - drill.timeline.3.4: Команда сақтық көшірмені қалпына келтіреді
+=======
+## Escape pause menu
+
+- pause.title: Кідірту
+- pause.hint: Ойын кідіртілді.
+- pause.resume: Жалғастыру
+- pause.exit: Басты мәзірге шығу
+- pause.quit: Ойыннан шығу
+>>>>>>> origin/main

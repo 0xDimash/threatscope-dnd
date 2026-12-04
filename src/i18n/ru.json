@@ -393,5 +393,10 @@
   "hud.alert": "Тревога",
   "settings.theme": "Тема",
   "settings.theme.night": "Ночь",
-  "settings.theme.day": "День"
+  "settings.theme.day": "День",
+  "pause.title": "Пауза",
+  "pause.hint": "Игра на паузе.",
+  "pause.resume": "Продолжить",
+  "pause.exit": "Выйти в меню",
+  "pause.quit": "Закрыть игру"
 }
