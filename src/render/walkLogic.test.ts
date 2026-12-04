@@ -9,6 +9,7 @@ import {
   chamberZ,
   doorCrossed,
   nearestPoint,
+  rotateDir,
   searchPoints,
   stepHero,
   type Vec2,
@@ -109,5 +110,24 @@ describe('walkLogic', () => {
     expect(nearestPoint({ x: 0.4, z: 0 }, points, REACH)).toBe(0);
     expect(nearestPoint({ x: 0.4, z: 0 }, points, 0.1)).toBe(-1);
     expect(nearestPoint({ x: 1.9, z: 0.2 }, points, REACH)).toBe(1);
+  });
+});
+
+describe('rotateDir', () => {
+  it('leaves input unchanged when the camera is straight behind', () => {
+    const d = rotateDir({ x: 0.5, z: -1 }, 0);
+    expect(d.x).toBeCloseTo(0.5);
+    expect(d.z).toBeCloseTo(-1);
+  });
+
+  it('walks away from the camera when the camera is on the +x side', () => {
+    const d = rotateDir({ x: 0, z: -1 }, Math.PI / 2);
+    expect(d.x).toBeCloseTo(-1);
+    expect(d.z).toBeCloseTo(0);
+  });
+
+  it('keeps the length of the direction', () => {
+    const d = rotateDir({ x: 1, z: -1 }, 0.7);
+    expect(Math.hypot(d.x, d.z)).toBeCloseTo(Math.SQRT2);
   });
 });

@@ -130,13 +130,20 @@ export interface Castle {
   setSpots(index: number, found: SpotView[], unfound: number): void;
   /** Lowers a portcullis at chamber index's front line. */
   closeBehind(index: number): void;
+  /** Camera angle around the hero in radians; 0 is straight behind. Movement keys follow it. */
+  readonly yaw: number;
   /** Hide the castle and stop steering the camera (the Lens view uses the stage meanwhile). */
   suspend(on: boolean): void;
   readonly active: boolean;
 }
 
-const CAM_BACK = 3.0;
-const CAM_UP = 1.9;
+const CAM_DIST = 3.3;
+const PITCH_DEFAULT = 0.4;
+const PITCH_MIN = 0.12;
+const PITCH_MAX = 1.0;
+const YAW_MAX = 1.4;
+const DRAG_YAW = 0.006;
+const DRAG_PITCH = 0.005;
 
 export function createCastle(stage: Stage): Castle {
   const root = new THREE.Group();
@@ -166,6 +173,9 @@ export function createCastle(stage: Stage): Castle {
   const heroPos = new THREE.Vector3(0, 0, 5);
   let on = false;
   let suspended = false;
+  let yaw = 0;
+  let pitch = PITCH_DEFAULT;
+  let dragging = false;
 
   const desired = new THREE.Vector3();
   const lookAt = new THREE.Vector3(0, 0.9, 5);
@@ -190,19 +200,52 @@ export function createCastle(stage: Stage): Castle {
     if (!on || suspended) return;
     const cam = stage.camera;
     const back = cam.aspect < 1 ? Math.min(2, 1 / cam.aspect) : 1;
-    // fixed behind the hero along +z, so turning never swings the camera against the corridor
-    // ...and never farther back than the front of the chamber the hero is in, so the dividing
-    // walls and the dropped portcullis are never between the camera and the hero
+    // Orbit camera: behind the hero by default, dragged around with the mouse. It is kept inside
+    // the chamber the hero is in, so the dividing walls and the portcullis never block the view.
+    const dist = CAM_DIST * back;
+    const horiz = Math.cos(pitch) * dist;
     const inChamber = heroPos.z < ROOM_HALF_D;
     const idx = inChamber ? Math.floor((ROOM_HALF_D - heroPos.z) / CHAMBER_STEP) : -1;
-    const camMaxZ = inChamber ? chamberZ(idx) + ROOM_HALF_D - 0.15 : 7.8;
-    desired.set(heroPos.x * 0.7, CAM_UP * back, Math.min(heroPos.z + CAM_BACK * back, camMaxZ));
+    const minX = inChamber ? -1.7 : -3.4;
+    const maxX = -minX;
+    const minZ = inChamber ? chamberZ(idx) - ROOM_HALF_D + 0.2 : 1.7;
+    const maxZ = inChamber ? chamberZ(idx) + ROOM_HALF_D - 0.15 : 7.8;
+    desired.set(
+      Math.min(maxX, Math.max(minX, heroPos.x + Math.sin(yaw) * horiz)),
+      Math.max(0.5, Math.min(3.2, 0.9 + Math.sin(pitch) * dist)),
+      Math.min(maxZ, Math.max(minZ, heroPos.z + Math.cos(yaw) * horiz)),
+    );
     lookAt.set(heroPos.x, 0.9, heroPos.z);
     const k = 1 - Math.exp(-8 * dt);
     cam.position.lerp(desired, k);
     smoothLook.lerp(lookAt, k);
     cam.lookAt(smoothLook);
     light.position.set(heroPos.x, 2.0, heroPos.z + 0.4);
+  });
+
+  // Mouse: hold a button and drag to orbit the camera around the hero.
+  const canvas = stage.renderer.domElement;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!on || suspended) return;
+    dragging = true;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // not an active pointer (synthetic event): dragging still works without capture
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw - e.movementX * DRAG_YAW));
+    pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch + e.movementY * DRAG_PITCH));
+  });
+  const stopDrag = (): void => {
+    dragging = false;
+  };
+  canvas.addEventListener('pointerup', stopDrag);
+  canvas.addEventListener('pointercancel', stopDrag);
+  canvas.addEventListener('contextmenu', (e) => {
+    if (on) e.preventDefault();
   });
 
   return {
@@ -248,7 +291,9 @@ export function createCastle(stage: Stage): Castle {
       root.visible = true;
 
       // snap the chase camera and its look target instead of easing in from the old scene
-      desired.set(0, CAM_UP, 5 + CAM_BACK * (stage.camera.aspect < 1 ? Math.min(2, 1 / stage.camera.aspect) : 1));
+      yaw = 0;
+      pitch = PITCH_DEFAULT;
+      desired.set(0, 0.9 + Math.sin(pitch) * CAM_DIST, 5 + Math.cos(pitch) * CAM_DIST * (stage.camera.aspect < 1 ? Math.min(2, 1 / stage.camera.aspect) : 1));
       smoothLook.set(0, 0.9, 5);
       stage.camera.position.copy(desired);
       stage.camera.lookAt(smoothLook);
@@ -310,6 +355,10 @@ export function createCastle(stage: Stage): Castle {
       if (!chambers.has(index) || portcullis.has(index)) return;
       const g = placePortcullis(index);
       closing.push({ group: g, t: 0 });
+    },
+
+    get yaw() {
+      return yaw;
     },
 
     get active() {
