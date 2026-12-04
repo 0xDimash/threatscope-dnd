@@ -340,6 +340,42 @@ function poseDef(def: ModelDef, lift: 'left' | 'right' | null): ModelDef {
   };
 }
 
+/**
+ * Front and back movement of a step, on a grid made by `toGrid(poseDef(...))` (already padded one
+ * column per side). The lifted leg and the opposite hand swing forward (+z), the planted leg and
+ * the hand on the lifted side swing back. The grid gets one empty row of padding at the front and
+ * at the back so the swing keeps every voxel.
+ */
+export function swingGrid(grid: string[][], step: 'left' | 'right'): string[][] {
+  const width = grid[0][0].length;
+  const mid = Math.floor((width - 2) / 2) + 1;
+  const empty = '.'.repeat(width);
+  const sideOf = (x: number): 'left' | 'right' => (x < mid ? 'left' : 'right');
+
+  return grid.map((layer, y) => {
+    const out = [empty, ...layer.map(() => empty), empty].map((r) => [...r]);
+    const legLayer = y < LEG_ROWS;
+    const handLayer = y >= LEG_ROWS && y <= LEG_ROWS + 4;
+    layer.forEach((row, z) => {
+      [...row].forEach((ch, x) => {
+        if (ch === '.') return;
+        let dz = 0;
+        if (legLayer && LEG_KEYS.includes(ch) && x !== mid) dz = sideOf(x) === step ? 1 : -1;
+        else if (handLayer && ch === 's' && (x <= 2 || x >= width - 3)) dz = sideOf(x) === step ? -1 : 1;
+        const nz = z + 1 + dz;
+        if (out[nz][x] === '.') out[nz][x] = ch;
+      });
+    });
+    return out.map((r) => r.join(''));
+  });
+}
+
+/** The voxel model of one pose (null = standing). */
+export function buildPosed(def: ModelDef, step: 'left' | 'right' | null): THREE.Group {
+  const grid = toGrid(poseDef(def, step));
+  return buildVoxelModel(step ? swingGrid(grid, step) : grid, def.palette, def.glow);
+}
+
 export interface WalkRig {
   frames: Record<WalkFrameName, THREE.Group>;
   /** seconds spent walking since the last stop */
@@ -356,9 +392,9 @@ export function buildRiggedHero(cls: HeroClass): THREE.Group {
   const def = HERO_MODELS[cls];
   const root = new THREE.Group();
   const frames: Record<WalkFrameName, THREE.Group> = {
-    idle: buildModel(poseDef(def, null)),
-    stepL: buildModel(poseDef(def, 'left')),
-    stepR: buildModel(poseDef(def, 'right')),
+    idle: buildPosed(def, null),
+    stepL: buildPosed(def, 'left'),
+    stepR: buildPosed(def, 'right'),
   };
   for (const [name, g] of Object.entries(frames)) {
     g.visible = name === 'idle';

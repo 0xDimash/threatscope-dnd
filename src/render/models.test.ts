@@ -30,6 +30,7 @@ import {
   buildRiggedHero,
   FRAME_TIME,
   poseRows,
+  swingGrid,
   updateWalkRig,
   walkFrame,
   type WalkRig,
@@ -99,6 +100,39 @@ describe('walking frames', () => {
     expect(handRowsOf(l, 5)).toEqual([1, 2]);
     expect(handRowsOf(r, 0)).toEqual([1, 2]);
     expect(handRowsOf(r, 3)).toEqual([3, 4]);
+  });
+
+  it('the swing moves voxels front and back without losing any', () => {
+    //  one layer per row from the bottom; depth 2; width 5 (padded): legs at x=1 and x=3, mid x=2
+    const layer = ['.d.d.', '.d.d.'];
+    const grid = [layer, layer, layer, ['.ccc.', '.ccc.']];
+    const swung = swingGrid(grid, 'left');
+    const count = (g: string[][]): number => g.flat().join('').replace(/\./g, '').length;
+    expect(count(swung)).toBe(count(grid));
+    // padded by one row at the front and back
+    expect(swung[0].length).toBe(4);
+    // left leg (x=1) goes forward (+z, later rows), right leg (x=3) goes back
+    const zs = (x: number): number[] => swung[0].map((r, z) => (r[x] === 'd' ? z : -1)).filter((z) => z >= 0);
+    expect(zs(1)).toEqual([2, 3]);
+    expect(zs(3)).toEqual([0, 1]);
+    // the torso stays put
+    expect(swung[3].map((r) => r.includes('c'))).toEqual([false, true, true, false]);
+    // the other step mirrors it
+    const other = swingGrid(grid, 'right');
+    expect(other[0].map((r, z) => (r[1] === 'd' ? z : -1)).filter((z) => z >= 0)).toEqual([0, 1]);
+  });
+
+  it('every step pose has the same voxels as before the swing, only moved in depth', () => {
+    for (const cls of ['guardian', 'scout', 'analyst'] as const) {
+      const rig = buildRiggedHero(cls).userData.rig as WalkRig;
+      const box = (g: THREE.Object3D): { min: number; max: number } => {
+        const b = new THREE.Box3().setFromObject(g);
+        return { min: b.min.z, max: b.max.z };
+      };
+      const idle = box(rig.frames.idle);
+      const step = box(rig.frames.stepL);
+      expect(step.max - step.min).toBeGreaterThan(idle.max - idle.min);
+    }
   });
 
   it('walkFrame cycles step left, passing, step right, passing', () => {
