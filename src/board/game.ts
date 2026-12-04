@@ -1,4 +1,5 @@
 import { createHopGate, hopIndexAt } from './beat';
+import type { SyncGrid } from './sync';
 import { MAX_MARKS, move, near, patrolCell, same, type Board, type Cell, type Dir } from './board';
 import {
   applyJudgement,
@@ -45,9 +46,9 @@ export interface BoardGame {
 
 /**
  * `easy` drops the rhythm: every press hops at once with no judging, there are no patrols, and nothing
- * raises the alarm or costs hit points.
+ * raises the alarm or costs hit points. With `sync`, presses are judged against the player's own rhythm.
  */
-export function createBoardGame(board: Board, t0: number, rng: () => number, easy = false): BoardGame {
+export function createBoardGame(board: Board, t0: number, rng: () => number, easy = false, sync?: SyncGrid): BoardGame {
   const gate = createHopGate();
   let hero: Cell = { ...board.start };
   let run = newRun();
@@ -92,7 +93,7 @@ export function createBoardGame(board: Board, t0: number, rng: () => number, eas
     },
 
     press(dir, t) {
-      const hit = easy ? { judgement: 'good' as const } : gate.try(t, t0);
+      const hit = easy ? { judgement: 'good' as const } : sync ? sync.try(t) : gate.try(t, t0);
       if (hit === null) return { type: 'ignored' };
 
       if (hit.judgement === 'miss') {

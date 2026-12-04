@@ -3,12 +3,13 @@
  * with no beat to hit, no alarm and no patrols. Stored like the other switches (localStorage, in-memory fallback).
  */
 
-export type Level = 'normal' | 'easy';
+/** `sync` is the rhythm board with a beat that follows the player's own rhythm. */
+export type Level = 'normal' | 'easy' | 'sync';
 
 const KEY = 'tsdnd.level';
 
 export function parseLevel(v: unknown): Level {
-  return v === 'easy' ? 'easy' : 'normal';
+  return v === 'easy' || v === 'sync' ? v : 'normal';
 }
 
 let level: Level = 'normal';

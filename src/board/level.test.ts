@@ -4,6 +4,7 @@ import { getLevel, parseLevel, setLevel } from './level';
 describe('level', () => {
   it('parses easy, and anything else is normal', () => {
     expect(parseLevel('easy')).toBe('easy');
+    expect(parseLevel('sync')).toBe('sync');
     expect(parseLevel('normal')).toBe('normal');
     expect(parseLevel(null)).toBe('normal');
     expect(parseLevel('hard')).toBe('normal');

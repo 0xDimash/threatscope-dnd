@@ -140,6 +140,7 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         [
           ['easy', t('settings.level.easy')],
           ['normal', t('settings.level.normal')],
+          ['sync', t('settings.level.sync')],
         ],
         getLevel(),
         (v) => {
