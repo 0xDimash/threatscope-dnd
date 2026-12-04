@@ -23,3 +23,115 @@ describe('voxel model definitions', () => {
     });
   }
 });
+
+import * as THREE from 'three';
+import {
+  buildModel,
+  buildRiggedHero,
+  FRAME_TIME,
+  poseRows,
+  updateWalkRig,
+  walkFrame,
+  type WalkRig,
+} from './models';
+
+const voxels = (g: THREE.Object3D): number => {
+  let n = 0;
+  g.traverse((o) => {
+    if (o instanceof THREE.InstancedMesh) n += o.count;
+  });
+  return n;
+};
+
+describe('walking frames', () => {
+  for (const cls of ['guardian', 'scout', 'analyst'] as const) {
+    it(`${cls}: the standing pose is the plain model, step poses differ from it`, () => {
+      const g = buildRiggedHero(cls);
+      const rig = g.userData.rig as WalkRig;
+      const plain = voxels(buildModel(HERO_MODELS[cls]));
+      expect(voxels(rig.frames.idle)).toBe(plain);
+      expect(voxels(rig.frames.stepL)).toBeLessThan(plain);
+      expect(voxels(rig.frames.stepR)).toBeLessThan(plain);
+      expect(rig.frames.idle.visible).toBe(true);
+      expect(rig.frames.stepL.visible).toBe(false);
+    });
+
+    it(`${cls}: the two step poses lift different legs`, () => {
+      const rows = HERO_MODELS[cls].sprite;
+      expect(poseRows(rows, 'left')).not.toEqual(poseRows(rows, 'right'));
+      expect(poseRows(rows, 'left')).not.toEqual(rows);
+      expect(poseRows(rows, null)).toEqual(rows);
+    });
+  }
+
+  it('a step lifts one leg, swings the hands and leans the body, all by whole voxels', () => {
+    //            0123 4
+    const rows = ['.c.', 'sccs', 'ddd', 'd.d', 'd.d', 'm.m'].map((r) => r.padEnd(5, '.').slice(0, 5));
+    const base = ['..c..', '.s.s.', '.ddd.', '.d.d.', '.d.d.', '.m.m.'];
+    void base;
+    const left = poseRows(rows, 'left');
+    // padded by one column each side
+    expect(left.every((r) => r.length === 7)).toBe(true);
+    // leg: left leg is one voxel higher than the right
+    const col = (g: string[], x: number): string => g.map((r) => r[x]).join('');
+    const right = poseRows(rows, 'right');
+    expect(col(left, 1)).not.toEqual(col(right, 1));
+    // nothing is lost in the upper body except what the lifted leg absorbs
+    const count = (g: string[]): number => g.join('').replace(/\./g, '').length;
+    expect(count(left)).toBeLessThanOrEqual(count(rows));
+    expect(count(left)).toBeGreaterThan(count(rows) - 4);
+  });
+
+  it('the body leans toward the planted foot: left step shifts right, right step shifts left', () => {
+    const rows = ['.c.', '.c.', 'ccc', 'd.d', 'd.d', 'm.m'];
+    const topCol = (g: string[]): number => g[0].indexOf('c');
+    expect(topCol(poseRows(rows, 'left'))).toBe(3); // 1 pad + 1 + lean +1
+    expect(topCol(poseRows(rows, 'right'))).toBe(1); // 1 pad + 1 - 1
+  });
+
+  it('hands move one voxel in opposite directions', () => {
+    const rows = ['.cc.', '.cc.', 'sccs', 'sccs', '.cc.', 'dddd', 'd..d', 'd..d', 'm..m'];
+    const handRowsOf = (g: string[], x: number): number[] => g.map((r, y) => (r[x] === 's' ? y : -1)).filter((y) => y >= 0);
+    const l = poseRows(rows, 'left');
+    const r = poseRows(rows, 'right');
+    // left step leans one column right: the left hand sits at x=2, the right hand at x=5
+    expect(handRowsOf(l, 2)).toEqual([3, 4]);
+    expect(handRowsOf(l, 5)).toEqual([1, 2]);
+    expect(handRowsOf(r, 0)).toEqual([1, 2]);
+    expect(handRowsOf(r, 3)).toEqual([3, 4]);
+  });
+
+  it('walkFrame cycles step left, passing, step right, passing', () => {
+    const names = [0, 1, 2, 3, 4].map((i) => walkFrame(i * FRAME_TIME + 0.01).frame);
+    expect(names).toEqual(['stepL', 'idle', 'stepR', 'idle', 'stepL']);
+    expect(walkFrame(1 * FRAME_TIME + 0.01).lift).toBe(1);
+    expect(walkFrame(0.01).lift).toBe(0);
+  });
+
+  it('walking swaps the visible pose and stopping goes back to standing', () => {
+    const g = buildRiggedHero('scout');
+    const rig = g.userData.rig as WalkRig;
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      updateWalkRig(g, 0.05, true);
+      seen.add(rig.current);
+      expect(g.children.filter((c) => c.visible).length).toBe(1);
+    }
+    expect(seen).toEqual(new Set(['stepL', 'idle', 'stepR']));
+    updateWalkRig(g, 0.05, false);
+    expect(rig.current).toBe('idle');
+    expect(rig.frames.idle.visible).toBe(true);
+    expect(g.children[0].position.y).toBe(0);
+  });
+
+  it('applyLook still recolours every pose', async () => {
+    const { applyLook } = await import('./models');
+    const g = buildRiggedHero('guardian');
+    applyLook(g, { skin: 0xff0000, hair: 0, color: 0x00ff00 } as never);
+    const colors = new Set<number>();
+    g.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh && o.userData.key === 's') colors.add((o.material as THREE.MeshStandardMaterial).color.getHex());
+    });
+    expect([...colors]).toEqual([0xff0000]);
+  });
+});
