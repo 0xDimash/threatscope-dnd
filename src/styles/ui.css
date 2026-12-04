@@ -672,3 +672,19 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 :root[data-theme='day'] .set-row { border-bottom-color: #cfe0ec; }
 @media (prefers-reduced-motion: reduce) { .set-body { animation: none; } }
 @media (max-width: 520px) { .settings-panel { height: 92vh; } .seg { width: 100%; } .seg-btn { flex: 1; } }
+
+/* AI limit reached pop-up */
+.limit-layer { z-index: 20; }
+.limit-panel { width: min(92vw, 30em); text-align: center; align-items: stretch; animation: title-rise 0.25s ease-out both; border-color: var(--amber); box-shadow: 0 0 0 3px #04060f, 0 0 34px rgba(255, 176, 32, 0.35); }
+.limit-panel .limit-title { color: var(--amber); font-size: 1.8em; margin: 0; }
+.limit-meter { display: flex; align-items: center; gap: 0.7em; justify-content: center; font-size: 0.9em; color: var(--muted); }
+.limit-meter-bar { flex: 0 1 12em; height: 0.8em; border: 2px solid var(--edge); background: var(--bg); position: relative; }
+.limit-meter-bar::after { content: ''; position: absolute; inset: 0; width: 0; background: var(--red); }
+.limit-buy { font-size: 1.4em; min-height: 2.6em; width: 100%; animation: title-pulse 2.4s ease-in-out infinite; }
+.limit-later { align-self: center; background: transparent; border-color: transparent; box-shadow: none; text-decoration: underline; font-weight: 500; color: var(--muted); }
+.limit-note { min-height: 1.4em; margin: 0; color: var(--amber); font-size: 0.85em; }
+:root[data-theme='day'] .limit-buy { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .limit-buy, .limit-panel { animation: none; } }
+
+.limit-note.bad { color: var(--red); font-weight: 700; }
+.limit-panel input[type='password'] { width: 100%; }

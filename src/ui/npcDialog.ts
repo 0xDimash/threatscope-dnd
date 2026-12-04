@@ -1,6 +1,7 @@
 import type { Plan, Risk } from '../board/briefing';
 import { t } from '../i18n';
 import { aiRun, streamText } from './aiRun';
+import * as limitPopup from './limitPopup';
 import { button, el, layer } from './dom';
 
 export interface NpcDialogView {
@@ -104,6 +105,10 @@ export function show(
     const send = async (): Promise<void> => {
       const question = input.value.trim();
       if (asking || !question) return;
+      if (!limitPopup.takeMessage()) {
+        limitPopup.show(root);
+        return;
+      }
       asking = true;
       input.disabled = true;
       askBtn.disabled = true;

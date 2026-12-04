@@ -5,6 +5,7 @@ import type { Dungeon } from '../core/dungeon';
 import type { Lang, RoomId } from '../core/types';
 import { t } from '../i18n';
 import { aiRun, streamText } from './aiRun';
+import * as limitPopup from './limitPopup';
 import { button, el, layer } from './dom';
 
 export interface LensPanelOptions {
@@ -44,6 +45,10 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
   let run: ReturnType<typeof aiRun> | null = null;
   const send = async (): Promise<void> => {
     if (asking) return;
+    if (!limitPopup.takeMessage()) {
+      limitPopup.show(root);
+      return;
+    }
     asking = true;
     answer.textContent = t('lens.thinking');
     answer.classList.add('muted');
