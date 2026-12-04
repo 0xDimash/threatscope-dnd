@@ -268,5 +268,21 @@
   "npc.quick": "Шағын жұмыс: үш бөлме, үш әлсіз жер.",
   "end.backToVillage": "Ауылға оралу",
   "npc.ask": "Сұрау",
-  "npc.askPlaceholder": "Мирадан бірдеңе сұра..."
+  "npc.askPlaceholder": "Мирадан бірдеңе сұра...",
+  "board.hint": "Көрсеткілер немесе WASD — секіру, E — сөйлесу. Сенсорда түртіп сырғыз. Соққыға дәл түс.",
+  "board.perfect": "Керемет",
+  "board.good": "Жақсы",
+  "board.miss": "Мүлт",
+  "board.alarm": "Дабыл",
+  "board.hp": "Өмір",
+  "board.save": "Тұзақ сынағы {roll} қарсы {dc}: {result}",
+  "board.markFound": "Әлсіз жер {n}/{total}",
+  "board.gateLocked": "Барлық әлсіз жер табылмайынша қақпа жабық.",
+  "board.down": "Құладың. Басына қайт.",
+  "board.back": "Тақтаға оралдың. Жаңа келісім үшін Мирамен сөйлес.",
+  "board.compass": "Мақсат {n} шаршы",
+  "board.pad.up": "Жоғары",
+  "board.pad.down": "Төмен",
+  "board.pad.left": "Солға",
+  "board.pad.right": "Оңға"
 }

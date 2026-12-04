@@ -268,5 +268,21 @@
   "npc.quick": "A small job: three rooms, three weak spots.",
   "end.backToVillage": "Back to the village",
   "npc.ask": "Ask",
-  "npc.askPlaceholder": "Ask Mira something..."
+  "npc.askPlaceholder": "Ask Mira something...",
+  "board.hint": "Arrow keys or WASD to hop, E to talk. Tap or swipe on touch. Land on the beat.",
+  "board.perfect": "Perfect",
+  "board.good": "Good",
+  "board.miss": "Miss",
+  "board.alarm": "Alarm",
+  "board.hp": "HP",
+  "board.save": "Trap save {roll} vs {dc}: {result}",
+  "board.markFound": "Weak spot {n}/{total}",
+  "board.gateLocked": "The gate is sealed until every weak spot is found.",
+  "board.down": "You fell. Back to the start.",
+  "board.back": "Back on the board. Talk to Mira for a new contract.",
+  "board.compass": "Goal {n} squares",
+  "board.pad.up": "Up",
+  "board.pad.down": "Down",
+  "board.pad.left": "Left",
+  "board.pad.right": "Right"
 }

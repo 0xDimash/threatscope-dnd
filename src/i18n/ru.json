@@ -268,5 +268,21 @@
   "npc.quick": "Небольшая работа: три комнаты, три слабых места.",
   "end.backToVillage": "Вернуться в деревню",
   "npc.ask": "Спросить",
-  "npc.askPlaceholder": "Спроси Миру о чём-нибудь..."
+  "npc.askPlaceholder": "Спроси Миру о чём-нибудь...",
+  "board.hint": "Стрелки или WASD — прыжок, E — говорить. На сенсоре тапни и проведи. Попадай в бит.",
+  "board.perfect": "Идеально",
+  "board.good": "Хорошо",
+  "board.miss": "Мимо",
+  "board.alarm": "Тревога",
+  "board.hp": "Здоровье",
+  "board.save": "Спасбросок {roll} против {dc}: {result}",
+  "board.markFound": "Слабое место {n}/{total}",
+  "board.gateLocked": "Ворота заперты, пока не найдены все слабые места.",
+  "board.down": "Ты упал. Вернись к началу.",
+  "board.back": "Ты снова на доске. Поговори с Мирой о новом контракте.",
+  "board.compass": "Цель: {n} клеток",
+  "board.pad.up": "Вверх",
+  "board.pad.down": "Вниз",
+  "board.pad.left": "Влево",
+  "board.pad.right": "Вправо"
 }
