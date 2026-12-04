@@ -22,6 +22,7 @@ import { ROOM_ORDER, type Lang, type RoomId } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
 import { loadFonts } from '../i18n/fonts';
 import { rollOverlay } from './diceRoll';
+import { throughPortal, portalIn } from './portal';
 import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
 import { createCastle, type Castle } from '../render/castle';
@@ -361,45 +362,70 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     }
   }
 
+  /** Change the screen behind the portal; calls that come while it is working are ignored. */
+  let warping = false;
+  async function warp(change: () => void): Promise<void> {
+    if (warping) return;
+    warping = true;
+    try {
+      await throughPortal(change);
+    } finally {
+      warping = false;
+    }
+  }
+
   /** The hero walks into the gate: only this mission's dungeon gets built. */
   function enterGate(): void {
+    if (warping) return;
     play('doorBoom'); // the gate swings shut behind the hero
     if (boardRun) {
       const stats = boardMode.stats();
       const bonus = breachBonus(stats) + planBonus(missionPlan);
       const lines = breachScreen.bonusLines(stats, t, missionPlan);
-      boardMode.stop();
-      openBreach(bonus, lines);
+      void openBreach(bonus, lines);
       return;
     }
-    // stop() clears the mission, so remember where the gate was for the way back
-    lastGate = worldMode.gate;
-    worldMode.stop();
-    enterDungeon();
+    void warp(() => {
+      // stop() clears the mission, so remember where the gate was for the way back
+      lastGate = worldMode.gate;
+      worldMode.stop();
+      enterDungeon();
+    });
   }
 
-  /** The board's result: bonus lines, one 3D d20, then the tier's tokens, XP and Alert. */
-  function openBreach(bonus: number, lines: string[]): void {
-    breachScreen.show(ui, {
-      bonus,
-      bonusLines: lines,
-      roll: async () => {
-        const x = Math.random();
-        const rolled = breachRoll(() => x, bonus);
-        play('roll');
-        await rollOverlay(ui, rolled.roll, rolled.roll === 20 ? 'crit' : rolled.roll === 1 ? 'fail' : '');
-        return rolled.roll;
-      },
-      onDone: (r) => {
-        const m = applyPlan(modsFor(r.tier), missionPlan);
-        state = dispatch(
-          state,
-          { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
-          Math.random,
-        );
-        enterDungeon();
-      },
-    });
+  /**
+   * The board's result. We dive into a portal; while it swallows the screen the d20 rolls over it,
+   * then the result screen is built behind it and the portal opens onto it.
+   */
+  async function openBreach(bonus: number, lines: string[]): Promise<void> {
+    if (warping) return;
+    warping = true;
+    const portal = portalIn();
+    try {
+      await portal.closed;
+      boardMode.stop();
+      const x = Math.random();
+      const rolled = breachRoll(() => x, bonus);
+      play('roll');
+      await rollOverlay(ui, rolled.roll, rolled.roll === 20 ? 'crit' : rolled.roll === 1 ? 'fail' : '');
+      breachScreen.show(ui, {
+        bonus,
+        bonusLines: lines,
+        roll: async () => rolled.roll,
+        onDone: (r) => {
+          const m = applyPlan(modsFor(r.tier), missionPlan);
+          state = dispatch(
+            state,
+            { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
+            Math.random,
+          );
+          void warp(() => enterDungeon());
+        },
+      });
+    } finally {
+      await portal.open();
+      warping = false;
+    }
   }
 
   /** After the end screen: back outside the gate, the mission gone, the village far behind. */
@@ -582,24 +608,26 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
   }
 
   function next(): void {
-    if (busy || !state.dungeon) return;
+    if (busy || warping || !state.dungeon) return;
     const current = state.dungeon.room;
     if (!isUnlocked(current)) {
       openRoomTask(current);
       return;
     }
-    state = dispatch(state, { type: 'next' }, Math.random);
-    if (state.phase === 'boss') return toBoss();
-    play('doorBoom'); // the door closes behind us as we step into the next room
-    const room = state.dungeon?.room;
-    if (quick && room === 'vault') {
-      // Quick Mission has no vault: pass straight through it.
+    void warp(() => {
       state = dispatch(state, { type: 'next' }, Math.random);
-    }
-    showRoomScene();
-    sync();
-    hudApi?.toast(t('dice.tokensRefilled'));
-    if (room && !(quick && room === 'vault')) speak(`orc_room_${room}`);
+      if (state.phase === 'boss') return toBoss();
+      play('doorBoom'); // the door closes behind us as we step into the next room
+      const room = state.dungeon?.room;
+      if (quick && room === 'vault') {
+        // Quick Mission has no vault: pass straight through it.
+        state = dispatch(state, { type: 'next' }, Math.random);
+      }
+      showRoomScene();
+      sync();
+      hudApi?.toast(t('dice.tokensRefilled'));
+      if (room && !(quick && room === 'vault')) speak(`orc_room_${room}`);
+    });
   }
 
   function toBoss(): void {

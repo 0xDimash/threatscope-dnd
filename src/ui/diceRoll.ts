@@ -116,7 +116,7 @@ function makeDice(): HTMLElement {
 export type RollKind = '' | 'crit' | 'fail';
 
 /** Shows the roll. Resolves when the dice has landed and the number is on its way to the side. */
-export function rollOverlay(root: HTMLElement, value: number, kind: RollKind = ''): Promise<void> {
+export function rollOverlay(_root: HTMLElement | null, value: number, kind: RollKind = ''): Promise<void> {
   // one memo at a time
   document.querySelectorAll('.dice-memo, .dice-stage').forEach((n) => n.remove());
   const faceIndex = Math.min(20, Math.max(1, Math.round(value))) - 1;
@@ -131,7 +131,7 @@ export function rollOverlay(root: HTMLElement, value: number, kind: RollKind = '
   holder.appendChild(cube);
   const pop = el('div', `dice-pop ${kind}`.trim(), String(value));
   stage.append(holder, pop);
-  root.append(stage, memo);
+  document.body.append(stage, memo);
 
   const land = faces![faceIndex].frame;
   // the face that shows `value` ends up facing the viewer, upright: that is the transpose
