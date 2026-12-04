@@ -17,6 +17,30 @@ export function isTouchDevice(): boolean {
 }
 
 const DEADZONE = 0.25;
+const SCALE_KEY = 'tsdnd.touchScale';
+
+/** Button/stick size multiplier, 0.8–1.8, only meaningful on touch devices. */
+export function getTouchScale(): number {
+  try {
+    const v = parseFloat(localStorage.getItem(SCALE_KEY) ?? '');
+    return Number.isFinite(v) ? Math.min(1.8, Math.max(0.8, v)) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/** Persist the scale and resize any touch overlay that is currently on screen. */
+export function setTouchScale(n: number): void {
+  const scale = Math.min(1.8, Math.max(0.8, n));
+  try {
+    localStorage.setItem(SCALE_KEY, String(scale));
+  } catch {
+    // not remembered
+  }
+  document
+    .querySelectorAll<HTMLElement>('.touch-ui')
+    .forEach((e) => (e.style.fontSize = `${scale}em`));
+}
 
 /**
  * Walk-mode overlay for touch screens: a virtual stick on the left and an E
@@ -26,6 +50,7 @@ const DEADZONE = 0.25;
  */
 export function createTouchControls(root: HTMLElement): TouchControls {
   const wrap = el('div', 'touch-ui');
+  wrap.style.fontSize = `${getTouchScale()}em`;
   const stick = el('div', 'tc-stick');
   const knob = el('div', 'tc-knob');
   stick.append(knob);

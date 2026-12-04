@@ -131,10 +131,14 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     }
 
     const k = input.read();
+    let touchTap = false;
     if (touch) {
       const tc = touch.read();
       if (tc.dir.x !== 0 || tc.dir.z !== 0) k.dir = tc.dir;
-      if (tc.interact) k.interact = true;
+      if (tc.interact) {
+        k.interact = true;
+        touchTap = true;
+      }
     }
     const orbit = Number(cameraKeys.has('KeyQ')) - Number(cameraKeys.has('KeyR'));
     if (orbit !== 0) wilds.orbit(orbit * ORBIT_SPEED * dt);
@@ -154,6 +158,8 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     wilds.moveHero(pos, heading, out.moving);
 
     setPrompt(out.nearNpc);
+    // touch has no physical keydown, so the E button talks here; keyboard uses onTalkKey
+    if (touchTap && out.nearNpc) cb.onTalk();
     updateCompass();
     if (!on) return;
     if (out.atGate && !gateFired) {

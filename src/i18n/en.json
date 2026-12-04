@@ -148,6 +148,7 @@
   "settings.walk": "Walk mode",
   "settings.voice": "Voice",
   "settings.volume": "Voice volume",
+  "settings.touchScale": "Button size",
   "settings.sound": "Sound",
   "settings.rounded": "Rounded voxels",
   "settings.roundedNote": "Takes effect when the next scene is built: start a new run.",

@@ -7,6 +7,7 @@ import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
 import { getTheme, setTheme } from '../render/theme';
 import { button, el, layer } from './dom';
+import { getTouchScale, isTouchDevice, setTouchScale } from './touchControls';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
 export interface SettingsOptions {
@@ -60,6 +61,18 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         render();
       }, '', '2'),
     );
+
+    if (isTouchDevice()) {
+      const size = el('input');
+      size.type = 'range';
+      size.min = '0.8';
+      size.max = '1.8';
+      size.step = '0.1';
+      size.value = String(getTouchScale());
+      size.setAttribute('aria-label', t('settings.touchScale'));
+      size.addEventListener('input', () => setTouchScale(Number(size.value)));
+      panel.append(el('p', 'tag', t('settings.touchScale')), size);
+    }
 
     panel.appendChild(
       button(`${t('settings.sound')}: ${t(isMuted() ? 'settings.off' : 'settings.on')}`, () => {
