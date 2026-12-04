@@ -2,6 +2,7 @@ import type { Bridge } from '../bridge';
 import { t } from '../i18n';
 import { button, el, layer } from './dom';
 import { qualityButton } from './qualityControl';
+import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
 export interface SettingsOptions {
   bridge: Bridge;
@@ -42,6 +43,13 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     panel.appendChild(head);
 
     panel.appendChild(qualityButton());
+
+    const walk = button('', () => {
+      setWalkEnabled(!isWalkEnabled());
+      render();
+    });
+    walk.textContent = `${t('settings.walk')}: ${t(isWalkEnabled() ? 'settings.on' : 'settings.off')}`;
+    panel.appendChild(walk);
 
     const off = button('', () => {
       offline = !offline;

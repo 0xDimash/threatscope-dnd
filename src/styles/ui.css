@@ -177,3 +177,21 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 .panel-head h2 { margin: 0; flex: 1; }
 .btn.close { min-width: 2.2em; padding: 0.1em 0.5em; font-size: 1.4em; line-height: 1; }
 .costs { display: flex; gap: 0.6em; align-items: center; flex-wrap: wrap; }
+
+/* walk mode */
+.walk-prompt {
+  position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%);
+  display: flex; gap: 0.5em; align-items: center;
+  background: var(--panel); border: 3px solid var(--amber); padding: 0.3em 0.8em;
+  pointer-events: none;
+}
+.walk-prompt .key {
+  border: 2px solid var(--text); padding: 0 0.35em;
+  font-weight: 800; color: var(--amber);
+}
+.walk-hint {
+  position: absolute; left: 50%; top: 14%; transform: translateX(-50%);
+  background: var(--panel); border: 3px solid var(--edge); padding: 0.5em 1em;
+  pointer-events: none;
+}
+

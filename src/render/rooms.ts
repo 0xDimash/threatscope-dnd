@@ -6,6 +6,7 @@ import { applyLook, buildModel, ENEMY_MODELS, HERO_MODELS, type ModelDef } from 
 import { PALETTE } from './palette';
 import type { Stage } from './stage';
 import { buildVoxelModel, VOXEL } from './voxel';
+import { DOOR_HALF } from './walkLogic';
 
 const ACCENT: Record<RoomId, number> = {
   reception: PALETTE.teal,
@@ -17,6 +18,10 @@ const ACCENT: Record<RoomId, number> = {
 const FLOOR_W = 40;
 const FLOOR_D = 30;
 const WALL_H = 22;
+/** Doorway gap: 2 * DOOR_HALF wide (7 voxel columns), columns 16-22, rows 0-14. */
+const DOOR_COLS = Math.round((2 * DOOR_HALF) / VOXEL);
+const DOOR_FROM = 16;
+const DOOR_TOP = 15;
 
 /** A darker version of a colour, for trim that should not bloom. */
 function dim(color: number): number {
@@ -56,20 +61,24 @@ function floor(accent: number, room: RoomId): THREE.Group {
   );
 }
 
-/** Castle wall: stone bricks, mortar lines and a notched top (crenellations). */
-function backWall(accent: number): THREE.Group {
-  const layers: string[][] = [];
-  for (let y = 0; y < WALL_H; y++) {
-    let row = '';
-    for (let x = 0; x < FLOOR_W; x++) {
-      if (y === WALL_H - 1) row += x % 6 < 3 ? 'c' : '.';
-      else if (y === WALL_H - 2) row += 'c';
-      else if (y % 3 === 0) row += 'm';
-      else if ((x + (Math.floor(y / 3) % 2) * 3) % 6 === 0) row += 'm';
-      else row += hash(Math.floor((x + (Math.floor(y / 3) % 2) * 3) / 6), Math.floor(y / 3)) > 0.5 ? 'a' : 'b';
-    }
-    layers.push([row]);
+/** One row of the castle wall; a doorway leaves a gap in the low rows. */
+export function wallRow(y: number, doorway: boolean): string {
+  let row = '';
+  for (let x = 0; x < FLOOR_W; x++) {
+    if (doorway && y < DOOR_TOP && x >= DOOR_FROM && x < DOOR_FROM + DOOR_COLS) row += '.';
+    else if (y === WALL_H - 1) row += x % 6 < 3 ? 'c' : '.';
+    else if (y === WALL_H - 2) row += 'c';
+    else if (y % 3 === 0) row += 'm';
+    else if ((x + (Math.floor(y / 3) % 2) * 3) % 6 === 0) row += 'm';
+    else row += hash(Math.floor((x + (Math.floor(y / 3) % 2) * 3) / 6), Math.floor(y / 3)) > 0.5 ? 'a' : 'b';
   }
+  return row;
+}
+
+/** Castle wall: stone bricks, mortar lines and a notched top (crenellations). */
+function backWall(accent: number, doorway: boolean): THREE.Group {
+  const layers: string[][] = [];
+  for (let y = 0; y < WALL_H; y++) layers.push([wallRow(y, doorway)]);
   return buildVoxelModel(layers, { a: 0x2d3a68, b: 0x25315c, m: 0x161d3a, c: dim(accent) }, '');
 }
 
@@ -187,29 +196,31 @@ function place(g: THREE.Object3D, x: number, y: number, z: number, scale = 1): T
   return g;
 }
 
-function buildRoom(room: RoomId): THREE.Group {
+export function buildRoom(room: RoomId, opts?: { walk?: boolean }): THREE.Group {
+  const walk = opts?.walk === true;
   const g = new THREE.Group();
   const accent = ACCENT[room];
   g.add(place(floor(accent, room), 0, 0, 0));
-  g.add(place(backWall(accent), 0, 0, -FLOOR_D * VOXEL * 0.5 - 0.05));
+  g.add(place(backWall(accent, walk), 0, 0, -FLOOR_D * VOXEL * 0.5 - 0.05));
   const backZ = -1.1;
   const wallZ = -FLOOR_D * VOXEL * 0.5 + 0.02;
   // wall decorations: banners and torches
   [-1.7, 1.7].forEach((x) => g.add(place(buildModel(bannerDef(accent)), x, 1.0, wallZ)));
   [-1.2, 1.2].forEach((x) => g.add(place(buildModel(torchDef()), x, 1.35, wallZ)));
   if (room === 'reception') {
-    g.add(place(buildModel(gateDef()), -0.2, 0, backZ - 0.2));
+    // walk mode leaves the centre line clear for the doorway
+    if (!walk) g.add(place(buildModel(gateDef()), -0.2, 0, backZ - 0.2));
     g.add(place(buildModel(deskDef()), 0.9, 0, backZ));
   } else if (room === 'server') {
     [-1.5, -0.8, 0.8, 1.5].forEach((x) => g.add(place(buildModel(rackDef()), x, 0, backZ)));
   } else if (room === 'vault') {
-    g.add(place(buildModel(vaultDoorDef()), 0, 0.3, backZ + 0.2));
+    if (!walk) g.add(place(buildModel(vaultDoorDef()), 0, 0.3, backZ + 0.2));
     g.add(place(buildModel(chestDef()), -1.45, 0, backZ + 0.1));
     g.add(place(buildModel(chestDef()), 1.45, 0, backZ + 0.1));
     g.add(place(buildModel(coinsDef()), 1.0, 0, backZ + 0.3));
   } else {
     [-1.3, 1.3].forEach((x) => g.add(place(buildModel(pylonDef()), x, 0, backZ)));
-    g.add(place(buildModel(pylonDef()), 0, 0, backZ - 0.2));
+    if (!walk) g.add(place(buildModel(pylonDef()), 0, 0, backZ - 0.2));
   }
   return g;
 }

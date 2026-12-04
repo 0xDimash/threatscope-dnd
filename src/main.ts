@@ -45,6 +45,14 @@ if (location.hash === '#models') {
   void loadFonts().then(showGlyphCheck);
 } else if (location.hash === '#cube') {
   startPlaceholder();
+} else if (location.hash === '#walk') {
+  void Promise.all([import('./render/stage'), import('./render/castle')]).then(([s, c]) => {
+    const stage = s.createStage(canvas);
+    c.createCastle(stage).show(['reception', 'server', 'vault', 'network'], {
+      cls: 'scout',
+      look: { skin: 0, hair: 0, color: 0 },
+    });
+  });
 } else {
   // AI through the bridge when a key exists on the Electron side or the dev server; offline otherwise.
   const bridge = getBridge();

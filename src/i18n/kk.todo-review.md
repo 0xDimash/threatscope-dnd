@@ -252,3 +252,7 @@ All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*,
 - settings.key.none: ЖИ кілті жоқ. Ойын сақталған контентті қолданады.
 - settings.key.offline: Офлайн режим қосулы.
 - settings.key.web: Браузер нұсқасы: серверде ANTHROPIC_API_KEY орнат.
+- settings.walk: Жүру режимі
+- walk.search: Іздеу
+- walk.hint: WASD — жүру, Shift — жүгіру, E — әрекет
+- walk.gate: Зынданға кіру
