@@ -404,5 +404,8 @@
   "settings.level.normal": "Normal (rhythm)",
   "settings.level.easy": "Easy (just walk)",
   "settings.levelNote": "Easy has no rhythm: walk one square per press, with no alarm and no patrols. Applies to the next board.",
-  "board.hintEasy": "Arrow keys or WASD to walk, E to talk. Tap or swipe on touch. No rhythm: take your time."
+  "board.hintEasy": "Arrow keys or WASD to walk, E to talk. Tap or swipe on touch. No rhythm: take your time.",
+  "loading.engine": "Waking the engine...",
+  "loading.world": "Building the world...",
+  "loading.ready": "Almost ready..."
 }
