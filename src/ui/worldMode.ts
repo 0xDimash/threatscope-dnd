@@ -27,10 +27,20 @@ export interface WorldMode {
 }
 
 const VILLAGE: Vec2 = { x: 0, z: 0 };
+/** Keyboard camera orbit speed, radians per second, held on Q (left) and R (right). */
+const ORBIT_SPEED = 2.2;
 
 /** Drives the hero through the open world: keys, tick, hero and the HUD overlays. */
 export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, cb: WorldCallbacks): WorldMode {
   const input = createInput(window);
+  const cameraKeys = new Set<string>();
+  const onCameraKeyDown = (e: KeyboardEvent): void => {
+    if (e.code === 'KeyQ' || e.code === 'KeyR') cameraKeys.add(e.code);
+  };
+  const onCameraKeyUp = (e: KeyboardEvent): void => {
+    cameraKeys.delete(e.code);
+  };
+  const clearCameraKeys = (): void => cameraKeys.clear();
   let on = false;
   let seed = 0;
   let gate: Vec2 | null = null;
@@ -89,6 +99,8 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     }
 
     const k = input.read();
+    const orbit = Number(cameraKeys.has('KeyQ')) - Number(cameraKeys.has('KeyR'));
+    if (orbit !== 0) wilds.orbit(orbit * ORBIT_SPEED * dt);
     const out = worldTick({
       pos,
       heading,
@@ -116,6 +128,10 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
   return {
     start(o) {
       input.clear();
+      clearCameraKeys();
+      window.addEventListener('keydown', onCameraKeyDown);
+      window.addEventListener('keyup', onCameraKeyUp);
+      window.addEventListener('blur', clearCameraKeys);
       seed = o.seed;
       pos = o.at ? { ...o.at } : { ...SPAWN };
       heading = 0;
@@ -153,6 +169,10 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       if (!on) return;
       on = false;
       input.clear();
+      window.removeEventListener('keydown', onCameraKeyDown);
+      window.removeEventListener('keyup', onCameraKeyUp);
+      window.removeEventListener('blur', clearCameraKeys);
+      clearCameraKeys();
       clearUi();
       wilds.hide();
     },

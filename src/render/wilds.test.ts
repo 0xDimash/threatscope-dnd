@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { chunkOf, NPC_POS } from '../world/gen';
+import { chunkOf, NPC_POS, SPAWN } from '../world/gen';
 import type { Stage } from './stage';
 import { createWilds } from './wilds';
 
@@ -123,6 +123,42 @@ describe('createWilds', () => {
     expect(at(NPC_POS.x, NPC_POS.z)?.r).toBe(0.4);
     expect(at(-4, -3)).toBeTruthy();
     expect(at(4.5, -4.5)).toBeTruthy();
+  });
+
+  it('keeps the camera yaw the player chose while the hero walks', () => {
+    const { stage, frames } = makeStage();
+    const wilds = createWilds(stage);
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+    wilds.orbit(0.9);
+
+    wilds.moveHero({ x: 0, z: -2 }, 0, true);
+    runFrames(frames, 120);
+
+    expect(wilds.yaw).toBeCloseTo(0.9, 9);
+  });
+
+  it('orbits by key and wraps at PI instead of clamping', () => {
+    const { stage } = makeStage();
+    const wilds = createWilds(stage);
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+
+    wilds.orbit(2.2);
+    expect(wilds.yaw).toBeCloseTo(2.2, 9); // beyond the old 1.4 clamp
+
+    wilds.orbit(1.2); // 3.4 wraps to 3.4 - 2PI
+    expect(wilds.yaw).toBeCloseTo(2.2 + 1.2 - Math.PI * 2, 9);
+    expect(wilds.yaw).toBeGreaterThan(-Math.PI);
+    expect(wilds.yaw).toBeLessThanOrEqual(Math.PI);
+  });
+
+  it('turns the NPC toward the village spawn', () => {
+    const { stage, scene, frames } = makeStage();
+    const wilds = createWilds(stage);
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+    runFrames(frames, 1);
+
+    const npc = namedIn(scene, 'wilds-npc')[0];
+    expect(npc.rotation.y).toBeCloseTo(Math.atan2(SPAWN.x - NPC_POS.x, SPAWN.z - NPC_POS.z), 9);
   });
 
   it('never adds the same object to the scene twice across a long walk', () => {

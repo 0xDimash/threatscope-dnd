@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { HeroLook } from '../core/hero';
 import type { HeroClass } from '../core/types';
-import { chunkContent, chunkKey, chunkOf, GATE_KEEP_OUT, NPC_POS, type ChunkContent } from '../world/gen';
+import { chunkContent, chunkKey, chunkOf, GATE_KEEP_OUT, NPC_POS, SPAWN, type ChunkContent } from '../world/gen';
 import { chunkPlan, MAX_BUILDS_PER_FRAME } from '../world/streaming';
 import { applyLook, buildModel, buildRiggedHero, NPC_MODEL, updateWalkRig } from './models';
 import { getQuality } from './quality';
@@ -15,18 +15,23 @@ const CAM_DIST = 3.3;
 const PITCH_DEFAULT = 0.4;
 const PITCH_MIN = 0.12;
 const PITCH_MAX = 1.0;
-const YAW_MAX = 1.4;
 const DRAG_YAW = 0.006;
 const DRAG_PITCH = 0.005;
 const FOLLOW = 2.4;
 const LOOK_FOLLOW = 5;
-/** While walking the camera drifts back to straight behind the hero (per second). */
-const RECENTRE = 1.1;
+/** Pitch drifts back to the default while walking (per second). */
+const PITCH_RECENTRE = 1.1;
 /** Fog closes in around the wilds so the streaming edge stays hidden. */
 const WILD_FOG_FAR = 22;
 const NPC_RADIUS = 0.4;
 /** The chunks around the hero are built by `show`; the rest stream in at MAX_BUILDS_PER_FRAME. */
 const INITIAL_RADIUS = 1;
+
+/** Keeps an angle in -PI..PI so the camera can orbit all the way round. */
+const wrapPi = (a: number): number => {
+  const turn = Math.PI * 2;
+  return ((((a + Math.PI) % turn) + turn) % turn) - Math.PI;
+};
 
 export interface Wilds {
   show(opts: { seed: number; hero: { cls: HeroClass; look: HeroLook }; at: Vec2 }): void;
@@ -38,6 +43,8 @@ export interface Wilds {
   blockers(): readonly Blocker[];
   /** Camera yaw, 0 = straight behind (keys follow it). */
   readonly yaw: number;
+  /** Turns the camera around the hero, in radians; wrapped to -PI..PI. */
+  orbit(deltaYaw: number): void;
   readonly active: boolean;
 }
 
@@ -60,8 +67,8 @@ export function createWilds(stage: Stage): Wilds {
   const npc = buildModel(NPC_MODEL);
   npc.name = 'wilds-npc';
   npc.position.set(NPC_POS.x, 0, NPC_POS.z);
-  // the model faces +z by default; turn it toward the village centre at the origin
-  npc.rotation.y = Math.atan2(-NPC_POS.x, -NPC_POS.z);
+  // the model faces +z by default; turn it toward the village spawn
+  npc.rotation.y = Math.atan2(SPAWN.x - NPC_POS.x, SPAWN.z - NPC_POS.z);
   root.add(npc);
 
   let heroGroup: THREE.Group | null = null;
@@ -132,12 +139,11 @@ export function createWilds(stage: Stage): Wilds {
       if (addChunk(c.cx, c.cz)) budget--;
     }
 
-    // Chase camera: mostly straight behind the hero, easing back while walking.
+    // Chase camera: the player's yaw is kept; pitch eases back to the default while walking.
     const cam = stage.camera;
     const back = cam.aspect < 1 ? Math.min(2, 1 / cam.aspect) : 1;
     if (walkingNow && !dragging) {
-      const r = 1 - Math.exp(-RECENTRE * dt);
-      yaw -= yaw * r;
+      const r = 1 - Math.exp(-PITCH_RECENTRE * dt);
       pitch += (PITCH_DEFAULT - pitch) * r;
     }
     const dist = CAM_DIST * back;
@@ -165,7 +171,7 @@ export function createWilds(stage: Stage): Wilds {
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!dragging || !on) return;
-    yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw - e.movementX * DRAG_YAW));
+    yaw = wrapPi(yaw - e.movementX * DRAG_YAW);
     pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch + e.movementY * DRAG_PITCH));
   });
   const stopDrag = (): void => {
@@ -266,6 +272,10 @@ export function createWilds(stage: Stage): Wilds {
 
     get yaw() {
       return yaw;
+    },
+
+    orbit(deltaYaw) {
+      yaw = wrapPi(yaw + deltaYaw);
     },
 
     get active() {
