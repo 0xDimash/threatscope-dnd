@@ -257,6 +257,24 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 .npc-ask { margin-top: 0.6em; }
 .npc-reply { min-height: 2.4em; margin: 0.2em 0; }
 
+/* Mira's briefing and plan */
+.npc-brief {
+  margin: 0.6em 0;
+  padding: 0.4em 0;
+  border-top: 2px solid var(--edge);
+  border-bottom: 2px solid var(--edge);
+}
+.npc-brief-stats { gap: 1em; align-items: baseline; }
+.npc-brief-stats .risk.low { color: var(--teal); }
+.npc-brief-stats .risk.medium { color: var(--amber); }
+.npc-brief-stats .risk.high { color: var(--red); }
+.npc-answer { min-height: 2.4em; margin: 0.2em 0; }
+.npc-plans { gap: 0.6em; align-items: center; }
+.npc-plans .btn { min-height: 2.2em; padding: 0.25em 0.8em; }
+.npc-plans .btn.active { border-color: var(--amber); color: var(--amber); background: #3a2a08; }
+.npc-plan-hint { margin: 0.2em 0 0; min-height: 1.3em; }
+:root[data-theme='day'] .npc-plans .btn.active { background: #f4dca9; }
+
 /* world overlays must not swallow a camera-drag start; beats '#ui .layer > *' */
 #ui .world-ui > .world-compass,
 #ui .world-ui > .walk-prompt,

@@ -6,6 +6,8 @@ import { CATALOG } from '../core/dungeon';
 import { play, startHum } from '../audio/sound';
 import { rollD20 } from '../core/dice';
 import { alarmAfter, breachBonus, breachRoll, modsFor } from '../board/breach';
+import { applyPlan, briefedBefore, markBriefed, planBonus, riskOf, type Plan } from '../board/briefing';
+import { generateBoard } from '../board/board';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
@@ -125,6 +127,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let lensOpen = false;
   let critRoll = false;
   let lensIntroDone = false;
+  let missionPlan: Plan = 'steady';
   let stage: Stage;
   let hudApi: hud.Hud | null = null;
   let tree: ReturnType<typeof skillTree.show> | null = null;
@@ -219,6 +222,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   /** Starts a run: the rhythm board, the old village, or, with walk mode off, the contract screen. */
   function startRun(): void {
     unlocked = new Set<RoomId>();
+    missionPlan = 'steady';
     const mode = runMode(isWalkEnabled());
     worldRun = mode !== 'rooms';
     boardRun = mode === 'board';
@@ -272,11 +276,27 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
         .npc(lang(), Math.floor(Math.random() * 100000))
         .catch(() => fallbackNpc(lang(), 0));
       if (!worldRun || !talking) return;
+      const spots = quick ? [] : offer.contract.spots;
+      const marks = quick ? 3 : Math.min(5, Math.max(3, spots.length));
+      const patrols = generateBoard(worldSeed + missions).patrols.length;
+      const risk = riskOf(marks, patrols);
+      const lessonKey = quick ? undefined : CATALOG.find((c) => c.id === spots[0])?.lessonKey;
+      const lessonTitle = lessonKey ? t(`${lessonKey}.title`) : null;
+      const firstTime = !briefedBefore();
+      const aiUsable = !offline && (await getBridge().hasKey().catch(() => false));
+      if (!worldRun || !talking) return;
       const dialog = npcDialog.show(
         ui,
-        { greeting: offer.greeting, ...(quick ? { note: t('npc.quick') } : { company: offer.contract }) },
         {
-          onAccept: () => {
+          greeting: offer.greeting,
+          ...(quick ? { note: t('npc.quick') } : { company: offer.contract }),
+          brief: { marks, risk, lessonTitle, firstTime },
+        },
+        {
+          ...(aiUsable ? { onAsk: (q: string) => ai().npcChat(lang(), q).then((l) => l.text) } : {}),
+          onAccept: (plan) => {
+            missionPlan = plan;
+            markBriefed();
             dialog.hide();
             talking = false;
             speak('orc_contract_accept');
@@ -292,13 +312,12 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
             }
             missions += 1;
             if (boardRun) {
-              const marks = Math.min(5, Math.max(3, state.dungeon?.spots.length ?? 3));
-              boardMode.setMission(marks);
+              const missionMarks = Math.min(5, Math.max(3, state.dungeon?.spots.length ?? 3));
+              boardMode.setMission(missionMarks);
             } else {
               worldMode.setMission(gatePlacement(worldSeed + missions, NPC_POS));
             }
           },
-          onAsk: (q) => ai().npcChat(lang(), q).then((l) => l.text),
           onLeave: () => {
             dialog.hide();
             talking = false;
@@ -317,8 +336,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   function enterGate(): void {
     if (boardRun) {
       const stats = boardMode.stats();
-      const bonus = breachBonus(stats);
-      const lines = breachScreen.bonusLines(stats, t);
+      const bonus = breachBonus(stats) + planBonus(missionPlan);
+      const lines = breachScreen.bonusLines(stats, t, missionPlan);
       boardMode.stop();
       openBreach(bonus, lines);
       return;
@@ -343,7 +362,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       },
       onDone: (r) => {
         dice.hide();
-        const m = modsFor(r.tier);
+        const m = applyPlan(modsFor(r.tier), missionPlan);
         state = dispatch(
           state,
           { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
@@ -357,6 +376,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   /** After the end screen: back outside the gate, the mission gone, the village far behind. */
   function backToWorld(alarm?: number): void {
     unlocked = new Set<RoomId>();
+    missionPlan = 'steady';
     if (boardRun) {
       enterBoard(worldSeed + missions, alarm);
       worldToast(t('board.back'));
