@@ -1,6 +1,7 @@
 import type { Bridge } from '../bridge';
 import { t } from '../i18n';
 import { button, el, layer } from './dom';
+import { getVolume, isVoiceOn, play, setVoiceOn, setVolume } from '../audio/voice';
 import { qualityButton } from './qualityControl';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
@@ -43,6 +44,24 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     panel.appendChild(head);
 
     panel.appendChild(qualityButton());
+
+    const voiceBtn = button('', () => {
+      setVoiceOn(!isVoiceOn());
+      render();
+    });
+    voiceBtn.textContent = `${t('settings.voice')}: ${t(isVoiceOn() ? 'settings.on' : 'settings.off')}`;
+    panel.appendChild(voiceBtn);
+    if (isVoiceOn()) {
+      const vol = el('input');
+      vol.type = 'range';
+      vol.min = '0';
+      vol.max = '100';
+      vol.value = String(Math.round(getVolume() * 100));
+      vol.setAttribute('aria-label', t('settings.volume'));
+      vol.addEventListener('input', () => setVolume(Number(vol.value) / 100));
+      vol.addEventListener('change', () => void play('orc_found'));
+      panel.append(el('p', 'tag', t('settings.volume')), vol);
+    }
 
     const walk = button('', () => {
       setWalkEnabled(!isWalkEnabled());

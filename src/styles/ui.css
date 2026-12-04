@@ -21,7 +21,7 @@
   line-height: 1.35;
 }
 #ui * { box-sizing: border-box; }
-#ui .layer { position: absolute; inset: 0; display: flex; pointer-events: none; }
+#ui .layer { position: absolute; inset: 0; display: flex; pointer-events: none; z-index: 6; }
 #ui .layer > * { pointer-events: auto; }
 #ui .center { align-items: center; justify-content: center; }
 #ui .dim { background: rgba(4, 7, 18, 0.7); pointer-events: auto; }
@@ -195,3 +195,51 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
   pointer-events: none;
 }
 
+/* touch controls (phones and tablets, walk mode only) */
+.touch-ui { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.tc-stick {
+  position: absolute; left: calc(4vw + env(safe-area-inset-left));
+  bottom: calc(4vh + env(safe-area-inset-bottom));
+  width: 8.5em; height: 8.5em; border-radius: 50%;
+  background: rgba(8, 14, 34, 0.45); border: 3px solid var(--edge);
+  pointer-events: auto; touch-action: none;
+}
+.tc-knob {
+  position: absolute; left: 50%; top: 50%; width: 42%; height: 42%;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: rgba(45, 226, 230, 0.35); border: 3px solid var(--teal);
+}
+.tc-act {
+  position: absolute; right: calc(4vw + env(safe-area-inset-right));
+  bottom: calc(15vh + env(safe-area-inset-bottom));
+  width: 5em; height: 5em; border-radius: 50%;
+  font: 800 1.15em var(--font); color: var(--amber);
+  background: rgba(13, 27, 68, 0.8); border: 3px solid var(--amber);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.tc-act:active { background: #6b4a10; }
+
+/* phone-sized screens: stack the grids, give panels the full width */
+@media (max-width: 700px) {
+  #ui { font-size: 16px; }
+  .panel { padding: 0.9em 1em; max-height: 84dvh; }
+  .three, .classes { grid-template-columns: 1fr; }
+  .three .pic { display: flex; align-items: center; gap: 0.8em; text-align: left; }
+  .three .pic h3 { margin: 0; }
+  .builder { padding: 2vh 3vw; }
+  .builder .panel, .oracle { width: auto; max-width: 94vw; }
+  .hud { padding: 1vh 2vw; }
+  .hud-top { gap: 0.5em; }
+  .walk-hint { width: 90vw; text-align: center; font-size: 0.9em; }
+}
+
+
+/* Voice subtitles */
+.voice-sub {
+  position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%);
+  max-width: min(80vw, 46em); padding: 0.5em 1em; text-align: center;
+  background: rgba(4, 7, 18, 0.82); color: #e8eefc; border: 1px solid rgba(45, 226, 230, 0.35);
+  border-radius: 8px; font-size: clamp(14px, 1.6vw, 20px); line-height: 1.35;
+  pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 50;
+}
+.voice-sub.show { opacity: 1; }

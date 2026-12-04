@@ -1,4 +1,4 @@
-import type { DefenseCard } from '../core/boss';
+import type { BossResult, DefenseCard } from '../core/boss';
 import { resolveBoss } from '../core/boss';
 import type { Dungeon } from '../core/dungeon';
 import { t } from '../i18n';
@@ -14,6 +14,7 @@ export function show(
   root: HTMLElement,
   dungeon: Dungeon,
   onDone: (algorithm: DefenseCard[]) => void,
+  onResult?: (r: BossResult) => void,
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center');
   const chosen: DefenseCard[] = [];
@@ -57,6 +58,7 @@ export function show(
 
   const renderResult = (): void => {
     const r = resolveBoss(dungeon, chosen);
+    onResult?.(r);
     node.replaceChildren();
     const panel = el('div', 'panel col');
     panel.appendChild(el('h2', '', r.victory ? t('boss.won') : t('boss.lost')));

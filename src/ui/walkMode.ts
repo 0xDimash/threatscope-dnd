@@ -6,6 +6,7 @@ import type { Castle } from '../render/castle';
 import type { Stage } from '../render/stage';
 import { boundsFor, doorCrossed, nearestPoint, REACH, rotateDir, searchPoints, stepHero, type Vec2 } from '../render/walkLogic';
 import { el } from './dom';
+import { createTouchControls, isTouchDevice, type TouchControls } from './touchControls';
 
 export interface KeyState {
   dir: Vec2;
@@ -98,6 +99,7 @@ export function createWalkMode(
   cb: WalkCallbacks,
 ): WalkMode {
   const input = createInput(window);
+  let touch: TouchControls | null = null;
   let on = false;
   let route: RoomId[] = [];
   let index = -1;
@@ -146,11 +148,17 @@ export function createWalkMode(
     if (cb.isBlocked()) {
       // a key held while a panel opens must not keep the hero walking
       input.clear();
+      touch?.read(); // drop a stale stick position or E tap
       setPrompt(false);
       return;
     }
 
     const k = input.read();
+    if (touch) {
+      const tc = touch.read();
+      if (tc.dir.x !== 0 || tc.dir.z !== 0) k.dir = tc.dir;
+      if (tc.interact) k.interact = true;
+    }
     const b = boundsFor(index);
     // keys are relative to the camera, which the player can orbit with the mouse
     const dir = rotateDir(k.dir, castle.yaw);
@@ -198,6 +206,7 @@ export function createWalkMode(
       pos = { x: 0, z: 5 };
       heading = 0;
       on = true;
+      touch = isTouchDevice() ? createTouchControls(root) : null;
       prompt?.remove();
       prompt = el('div', 'walk-prompt');
       prompt.append(el('span', 'key', 'E'), el('span', '', t('walk.search')));
@@ -205,7 +214,7 @@ export function createWalkMode(
       promptShown = false;
       root.appendChild(prompt);
       clearHint();
-      hint = el('div', 'walk-hint', t('walk.hint'));
+      hint = el('div', 'walk-hint', t(touch ? 'walk.hintTouch' : 'walk.hint'));
       root.appendChild(hint);
       hintTimer = window.setTimeout(clearHint, 6000);
       castle.show(route, hero);
@@ -215,6 +224,8 @@ export function createWalkMode(
       if (!on) return;
       on = false;
       input.clear();
+      touch?.dispose();
+      touch = null;
       clearHint();
       prompt?.remove();
       prompt = null;
