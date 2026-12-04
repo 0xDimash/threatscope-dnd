@@ -1,8 +1,9 @@
 import type { Bridge } from '../bridge';
+import type { Lang } from '../core/types';
 import { isMuted, setMuted } from '../audio/sound';
 import * as voice from '../audio/voice';
 import { getLevel, setLevel } from '../board/level';
-import { t } from '../i18n';
+import { getLang, setLang, t } from '../i18n';
 import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
 import { getTheme, setTheme } from '../render/theme';
@@ -14,21 +15,69 @@ export interface SettingsOptions {
   bridge: Bridge;
   offline: boolean;
   onOffline(offline: boolean): void;
+  /** The text language was changed here: the screen behind should redraw. */
+  onLang?(lang: Lang): void;
   onClose(): void;
 }
 
 /** True when the key lives in the Electron main process (the preload exposes window.bridge). */
 const inElectron = (): boolean => typeof window !== 'undefined' && !!window.bridge;
 
+type Tab = 'general' | 'audio' | 'graphics' | 'ai';
+const TABS: Tab[] = ['general', 'audio', 'graphics', 'ai'];
+
+/** One setting: label (and an optional note) on the left, the control on the right. */
+function row(label: string, control: HTMLElement, note?: string): HTMLElement {
+  const r = el('div', 'set-row');
+  const text = el('div', 'set-text');
+  text.appendChild(el('span', 'set-label', label));
+  if (note) text.appendChild(el('small', 'set-note', note));
+  r.append(text, control);
+  return r;
+}
+
+/** An on/off switch. */
+function toggle(on: boolean, label: string, onChange: (v: boolean) => void): HTMLButtonElement {
+  const b = el('button', `switch${on ? ' on' : ''}`);
+  b.type = 'button';
+  b.setAttribute('role', 'switch');
+  b.setAttribute('aria-checked', String(on));
+  b.setAttribute('aria-label', label);
+  b.append(el('i', 'knob'), el('span', 'switch-text', t(on ? 'settings.on' : 'settings.off')));
+  b.addEventListener('click', () => onChange(!on));
+  return b;
+}
+
+/** A row of choices, one active. */
+function segmented<T extends string>(
+  options: [T, string][],
+  current: T,
+  onPick: (v: T) => void,
+  label: string,
+): HTMLElement {
+  const g = el('div', 'seg');
+  g.setAttribute('role', 'group');
+  g.setAttribute('aria-label', label);
+  for (const [value, text] of options) {
+    const b = el('button', `seg-btn${value === current ? ' active' : ''}`, text);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(value === current));
+    b.addEventListener('click', () => onPick(value));
+    g.appendChild(b);
+  }
+  return g;
+}
+
 /**
- * Settings: graphics quality, offline mode, and the AI key.
+ * Settings, in tabs: General (language, theme, level), Audio, Graphics, AI.
  * The key is typed here, sent to the bridge and never shown or stored in the page.
  */
 export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
   const { node, hide: remove } = layer(root, 'center dim');
   let offline = o.offline;
+  let tab: Tab = 'general';
 
-  const status = el('p', 'tag');
+  const status = el('p', 'tag set-status');
   const setStatus = (key: string): void => {
     status.textContent = t(key);
   };
@@ -39,29 +88,143 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     setStatus(has ? 'settings.key.ok' : 'settings.key.none');
   };
 
-  const render = (): void => {
-    node.replaceChildren();
-    const panel = el('div', 'panel col');
-    const head = el('div', 'panel-head');
-    const x = button('×', o.onClose, 'close', 'Escape');
-    x.setAttribute('aria-label', t('btn.close'));
-    head.append(el('h2', '', t('settings.title')), x);
-    panel.appendChild(head);
+  const LANGS: [Lang, string][] = [
+    ['en', t('lang.en')],
+    ['kk', t('lang.kk')],
+    ['ru', t('lang.ru')],
+  ];
 
-    panel.appendChild(
-      button(`${t('settings.quality')}: ${t(`settings.quality.${getQuality()}`)}`, () => {
-        setQuality(getQuality() === 'high' ? 'low' : 'high');
+  const general = (): HTMLElement[] => [
+    row(
+      t('settings.textLang'),
+      segmented(LANGS, getLang(), (l) => {
+        setLang(l);
+        o.onLang?.(l);
         render();
-      }, '', '1'),
-    );
-
-    panel.appendChild(
-      button(`${t('settings.walk')}: ${t(isWalkEnabled() ? 'settings.on' : 'settings.off')}`, () => {
-        setWalkEnabled(!isWalkEnabled());
+      }, t('settings.textLang')),
+    ),
+    row(
+      t('settings.theme'),
+      segmented(
+        [
+          ['night', t('settings.theme.night')],
+          ['day', t('settings.theme.day')],
+        ],
+        getTheme(),
+        (v) => {
+          setTheme(v);
+          render();
+        },
+        t('settings.theme'),
+      ),
+    ),
+    row(
+      t('settings.level'),
+      segmented(
+        [
+          ['normal', t('settings.level.normal')],
+          ['easy', t('settings.level.easy')],
+        ],
+        getLevel(),
+        (v) => {
+          setLevel(v);
+          render();
+        },
+        t('settings.level'),
+      ),
+      t('settings.levelNote'),
+    ),
+    row(
+      t('settings.walk'),
+      toggle(isWalkEnabled(), t('settings.walk'), (v) => {
+        setWalkEnabled(v);
         render();
-      }, '', '2'),
-    );
+      }),
+    ),
+  ];
 
+  const audio = (): HTMLElement[] => {
+    const out: HTMLElement[] = [
+      row(
+        t('settings.sound'),
+        toggle(!isMuted(), t('settings.sound'), (v) => {
+          setMuted(!v);
+          render();
+        }),
+      ),
+      row(
+        t('settings.voice'),
+        toggle(voice.isVoiceOn(), t('settings.voice'), (v) => {
+          voice.setVoiceOn(v);
+          render();
+        }),
+      ),
+    ];
+    if (voice.isVoiceOn()) {
+      const vol = el('input');
+      vol.type = 'range';
+      vol.min = '0';
+      vol.max = '100';
+      vol.value = String(Math.round(voice.getVolume() * 100));
+      vol.setAttribute('aria-label', t('settings.volume'));
+      const pct = el('b', 'set-pct', `${vol.value}%`);
+      vol.addEventListener('input', () => {
+        voice.setVolume(Number(vol.value) / 100);
+        pct.textContent = `${vol.value}%`;
+      });
+      vol.addEventListener('change', () => void voice.play('orc_found'));
+      const wrap = el('div', 'set-slider');
+      wrap.append(vol, pct);
+      out.push(
+        row(t('settings.volume'), wrap),
+        row(
+          t('settings.voiceLang'),
+          segmented<voice.VoiceLang>(
+            [
+              ['auto', t('settings.voiceLang.auto')],
+              ...LANGS,
+            ],
+            voice.getVoiceLang(),
+            (v) => {
+              voice.setVoiceLang(v);
+              render();
+              void voice.play('orc_found');
+            },
+            t('settings.voiceLang'),
+          ),
+          t('settings.voiceLang.hint'),
+        ),
+      );
+    }
+    return out;
+  };
+
+  const graphics = (): HTMLElement[] => {
+    const out: HTMLElement[] = [
+      row(
+        t('settings.quality'),
+        segmented(
+          [
+            ['high', t('settings.quality.high')],
+            ['low', t('settings.quality.low')],
+          ],
+          getQuality(),
+          (v) => {
+            setQuality(v);
+            render();
+          },
+          t('settings.quality'),
+        ),
+      ),
+      row(
+        t('settings.rounded'),
+        toggle(getRoundedVoxels(), t('settings.rounded'), (v) => {
+          setRoundedVoxels(v);
+          render();
+        }),
+        t('settings.roundedNote'),
+      ),
+    ];
     if (isTouchDevice()) {
       const size = el('input');
       size.type = 'range';
@@ -71,70 +234,31 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
       size.value = String(getTouchScale());
       size.setAttribute('aria-label', t('settings.touchScale'));
       size.addEventListener('input', () => setTouchScale(Number(size.value)));
-      panel.append(el('p', 'tag', t('settings.touchScale')), size);
+      out.push(row(t('settings.touchScale'), size));
     }
+    return out;
+  };
 
-    panel.appendChild(
-      button(`${t('settings.sound')}: ${t(isMuted() ? 'settings.off' : 'settings.on')}`, () => {
-        setMuted(!isMuted());
-        render();
-      }, '', '3'),
-    );
-
-    panel.appendChild(
-      button(`${t('settings.voice')}: ${t(voice.isVoiceOn() ? 'settings.on' : 'settings.off')}`, () => {
-        voice.setVoiceOn(!voice.isVoiceOn());
-        render();
-      }),
-    );
-    if (voice.isVoiceOn()) {
-      const vol = el('input');
-      vol.type = 'range';
-      vol.min = '0';
-      vol.max = '100';
-      vol.value = String(Math.round(voice.getVolume() * 100));
-      vol.setAttribute('aria-label', t('settings.volume'));
-      vol.addEventListener('input', () => voice.setVolume(Number(vol.value) / 100));
-      vol.addEventListener('change', () => void voice.play('orc_found'));
-      panel.append(el('p', 'tag', t('settings.volume')), vol);
-    }
-
-    const off = button(`${t('settings.offline')}: ${t(offline ? 'settings.on' : 'settings.off')}`, () => {
-      offline = !offline;
-      o.onOffline(offline);
-      render();
-    }, '', '4');
-    panel.append(off, el('p', 'tag', t('settings.offline.hint')));
-
-    panel.appendChild(
-      button(`${t('settings.theme')}: ${t(`settings.theme.${getTheme()}`)}`, () => {
-        setTheme(getTheme() === 'night' ? 'day' : 'night');
-        render();
-      }, '', '5'),
-    );
-    panel.appendChild(
-      button(`${t('settings.rounded')}: ${t(getRoundedVoxels() ? 'settings.on' : 'settings.off')}`, () => {
-        setRoundedVoxels(!getRoundedVoxels());
-        render();
-      }, '', '6'),
-    );
-    panel.appendChild(el('p', 'muted', t('settings.roundedNote')));
-    panel.appendChild(
-      button(`${t('settings.level')}: ${t(`settings.level.${getLevel()}`)}`, () => {
-        setLevel(getLevel() === 'normal' ? 'easy' : 'normal');
-        render();
-      }, '', '7'),
-    );
-    panel.appendChild(el('p', 'muted', t('settings.levelNote')));
-
-    panel.append(el('h3', '', t('settings.ai')), status);
+  const ai = (): HTMLElement[] => {
+    const out: HTMLElement[] = [
+      row(
+        t('settings.offline'),
+        toggle(offline, t('settings.offline'), (v) => {
+          offline = v;
+          o.onOffline(offline);
+          render();
+        }),
+        t('settings.offline.hint'),
+      ),
+      status,
+    ];
     if (inElectron()) {
       const input = el('input');
       input.type = 'password';
       input.autocomplete = 'off';
       input.placeholder = t('settings.key.placeholder');
-      const row = el('div', 'row');
-      row.append(
+      const keyRow = el('div', 'row');
+      keyRow.append(
         button(t('settings.key.save'), () => {
           const key = input.value.trim();
           input.value = '';
@@ -144,12 +268,43 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         button(t('settings.key.clear'), () => void o.bridge.clearKey().then(refresh)),
         button(t('settings.key.test'), () => void refresh()),
       );
-      panel.append(input, row);
+      out.push(input, keyRow);
     } else {
-      panel.appendChild(el('p', 'tag', t('settings.key.web')));
+      out.push(el('p', 'muted', t('settings.key.web')));
     }
+    return out;
+  };
+
+  const BODY: Record<Tab, () => HTMLElement[]> = { general, audio, graphics, ai };
+
+  const render = (): void => {
+    node.replaceChildren();
+    const panel = el('div', 'panel col settings-panel');
+    const head = el('div', 'panel-head');
+    const x = button('\u00d7', o.onClose, 'close', 'Escape');
+    x.setAttribute('aria-label', t('btn.close'));
+    head.append(el('h2', '', t('settings.title')), x);
+
+    const tabs = el('div', 'set-tabs');
+    tabs.setAttribute('role', 'tablist');
+    TABS.forEach((id, i) => {
+      const b = el('button', `set-tab${id === tab ? ' active' : ''}`, t(id === 'ai' ? 'settings.ai' : `settings.tab.${id}`));
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(id === tab));
+      b.dataset.key = String(i + 1); // keys 1 to 4 switch tabs
+      b.addEventListener('click', () => {
+        tab = id;
+        render();
+      });
+      tabs.appendChild(b);
+    });
+
+    const body = el('div', 'set-body');
+    body.append(...BODY[tab]());
+    panel.append(head, tabs, body);
     node.appendChild(panel);
-    void refresh();
+    if (tab === 'ai') void refresh();
   };
   render();
 

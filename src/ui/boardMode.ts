@@ -1,4 +1,5 @@
 import type { Music } from '../audio/music';
+import { play } from '../audio/sound';
 import { HOP, hopDelay, phase } from '../board/beat';
 import { getLevel } from '../board/level';
 import type { BoardStats } from '../board/breach';
@@ -226,6 +227,7 @@ export function createBoardMode(
     if (!game) return;
 
     const now = music.now();
+    const wasOpen = game.gateOpen;
     const out = game.press(dir, now);
     if (out.type === 'ignored') return;
 
@@ -233,6 +235,7 @@ export function createBoardMode(
 
     if (out.type === 'hop') {
       view.hopTo(out.to, hopDuration(now));
+      play('step');
       if (!easy) {
         view.flash(out.judgement);
         showJudge(out.judgement === 'perfect' ? t('board.perfect') : t('board.good'), out.judgement);
@@ -244,6 +247,7 @@ export function createBoardMode(
         showJudge(t('board.markFound', { n, total: game.marks }), easy ? 'good' : out.judgement);
       }
       if (game.gateOpen) view.setGateOpen(true);
+      if (game.gateOpen && !wasOpen) play('gateOpen');
 
       if (out.atGate && !gateFired) {
         gateFired = true;
@@ -251,9 +255,11 @@ export function createBoardMode(
         if (!on) return;
       } else if (game.marks > 0 && !game.gateOpen && same(out.to, game.board.gate)) {
         showJudge(t('board.gateLocked'), 'miss');
+        play('gateLocked');
       }
     } else {
       view.stumble();
+      play('bump');
       view.flash('miss');
       const detail = out.save
         ? t('board.save', {

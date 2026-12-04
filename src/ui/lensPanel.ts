@@ -4,6 +4,7 @@ import { askLens } from '../core/lens';
 import type { Dungeon } from '../core/dungeon';
 import type { Lang, RoomId } from '../core/types';
 import { t } from '../i18n';
+import { aiRun, streamText } from './aiRun';
 import { button, el, layer } from './dom';
 
 export interface LensPanelOptions {
@@ -40,18 +41,25 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
   );
 
   let asking = false;
+  let run: ReturnType<typeof aiRun> | null = null;
   const send = async (): Promise<void> => {
     if (asking) return;
     asking = true;
     answer.textContent = t('lens.thinking');
+    answer.classList.add('muted');
+    run?.stop();
+    run?.strip.remove();
+    run = aiRun(['ag.lens.scan', 'ag.lens.arcs', 'ag.lens.write'], { hold: true });
+    answer.before(run.strip);
     let result: LensAnswer;
     try {
       result = await askLens(o.ai, o.lang, o.getDungeon(), input.value);
     } catch {
       result = { text: t('lens.locked'), highlightRooms: [] };
     }
-    answer.textContent = localizeRooms(result.text);
+    run.finish();
     answer.classList.remove('muted');
+    streamText(answer, localizeRooms(result.text));
     o.onAnswer(result.highlightRooms);
     asking = false;
   };
@@ -72,5 +80,5 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
   panel.append(el('h2', '', t('lens.title')), row, answer, real, actions);
   node.appendChild(panel);
   window.setTimeout(() => input.focus(), 50);
-  return { hide };
+  return { hide: () => (run?.stop(), hide()) };
 }

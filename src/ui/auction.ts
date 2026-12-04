@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { aiRun } from './aiRun';
 import { button, el, layer } from './dom';
 
 export interface AuctionOptions {
@@ -16,15 +17,16 @@ export function show(root: HTMLElement, o: AuctionOptions): { hide(): void } {
   const panel = el('div', 'panel col');
   const real = el('p', '');
   real.append(el('span', 'tag', `${t('realworld.tag')}: ${t(`${o.lessonKey}.real`)}`));
-  panel.append(
-    el('h2', '', t('spot.title')),
-    el('h3', '', t(`${o.lessonKey}.title`)),
-    el('p', '', t(o.lessonKey)),
-    real,
+  const spot = el('div', 'col');
+  spot.append(el('h3', '', t(`${o.lessonKey}.title`)), el('p', '', t(o.lessonKey)), real);
+  const deal = el('div', 'col');
+  deal.append(
     el('h3', '', t('auction.title')),
     el('p', 'muted', `${t('auction.offer', { gold: o.gold })}. ${t('auction.warn')}`),
   );
-  if (o.heir) panel.appendChild(el('p', 'tag', t('auction.heir')));
+  if (o.heir) deal.appendChild(el('p', 'tag', t('auction.heir')));
+  const run = aiRun(['ag.auction.broker', 'ag.auction.risk', 'ag.auction.ethics'], { parts: [spot, deal] });
+  panel.append(el('h2', '', t('spot.title')), run.strip, spot, deal);
   const row = el('div', 'row');
   row.append(
     button(t('auction.report'), o.onReport, 'primary grow', 'R'),
@@ -32,5 +34,5 @@ export function show(root: HTMLElement, o: AuctionOptions): { hide(): void } {
   );
   panel.appendChild(row);
   node.appendChild(panel);
-  return { hide };
+  return { hide: () => (run.stop(), hide()) };
 }

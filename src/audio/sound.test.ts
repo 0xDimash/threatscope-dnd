@@ -29,7 +29,34 @@ describe('sound', () => {
         expect(n.gain).toBeLessThanOrEqual(0.3);
       }
     }
-    expect(Object.keys(SOUNDS).sort()).toEqual(['find', 'hit', 'levelup', 'report', 'roll', 'sell']);
+    expect(Object.keys(SOUNDS).sort()).toEqual([
+      'bossDoor',
+      'bump',
+      'doorBoom',
+      'find',
+      'gateLocked',
+      'gateOpen',
+      'hit',
+      'levelup',
+      'report',
+      'roll',
+      'sell',
+      'step',
+    ]);
+  });
+
+  it('noise bursts are sane and belong to real sounds', async () => {
+    const { NOISE, SOUNDS } = await import('./sound');
+    for (const [name, bursts] of Object.entries(NOISE)) {
+      expect(Object.keys(SOUNDS)).toContain(name);
+      for (const b of bursts ?? []) {
+        expect(b.dur).toBeGreaterThan(0);
+        expect(b.gain).toBeGreaterThan(0);
+        expect(b.gain).toBeLessThanOrEqual(0.7);
+        expect(b.from).toBeGreaterThan(20);
+        expect(b.to).toBeGreaterThan(20);
+      }
+    }
   });
 
   it('parseMuted accepts only "1"', async () => {
@@ -84,6 +111,10 @@ describe('sound', () => {
       }
       createGain() {
         return node();
+      }
+      createDynamicsCompressor() {
+        const p = () => ({ value: 0 });
+        return { ...node(), context: this, threshold: p(), knee: p(), ratio: p(), attack: p(), release: p() };
       }
     }
     vi.stubGlobal('window', { AudioContext: FakeCtx });

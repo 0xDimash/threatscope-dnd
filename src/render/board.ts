@@ -13,6 +13,7 @@ import {
 import { PALETTE } from './palette';
 import type { Stage } from './stage';
 import { buildVoxelModel, disposeVoxelModel } from './voxel';
+import { createScanFx, type ScanFx } from './scanFx';
 import { buildGate } from './wildsProps';
 
 export const TILE = 1;
@@ -157,6 +158,7 @@ export function createBoardView(stage: Stage): BoardView {
   let heroCell: Cell | null = null;
   let marks: MarkTile[] = [];
   let patrols: PatrolToken[] = [];
+  let scan: ScanFx | null = null;
 
   let on = false;
   let lastT = 0;
@@ -259,6 +261,7 @@ export function createBoardView(stage: Stage): BoardView {
       }
       hero.position.set(x + shake, y, z);
       updateWalkRig(hero, dt, y > 0);
+      scan?.update(t, x, z);
 
       for (const token of patrols) {
         const p = token.duration > 0 ? Math.min(1, (t - token.start) / token.duration) : 1;
@@ -298,6 +301,12 @@ export function createBoardView(stage: Stage): BoardView {
 
       tiles = buildTiles(board);
       root.add(tiles);
+      const size = board.size;
+      scan = createScanFx(
+        board.obstacles.map((c) => cellToWorld(c, size)),
+        (tiles.getObjectByName('board-obstacles') as THREE.InstancedMesh | undefined) ?? null,
+      );
+      root.add(scan.root);
 
       hero = buildRiggedHero(o.hero.cls);
       hero.name = 'board-hero';
@@ -336,6 +345,8 @@ export function createBoardView(stage: Stage): BoardView {
     hide() {
       on = false;
       root.visible = false;
+      scan?.dispose();
+      scan = null;
       disposeTiles();
       disposeHero();
       if (npc) {

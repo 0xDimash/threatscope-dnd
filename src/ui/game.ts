@@ -13,6 +13,7 @@ import { getLevel } from '../board/level';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
+import type { Hero } from '../core/hero';
 import { addXp, rankForLevel } from '../core/progression';
 import { castSpell, CURE_RUNE, CURSE_OF } from '../core/curses';
 import * as voice from '../audio/voice';
@@ -39,7 +40,6 @@ import * as breachScreen from './breachScreen';
 import * as cipherScreen from './cipherScreen';
 import * as contractScreen from './contract';
 import * as endScreen from './endScreen';
-import * as heroBuilder from './heroBuilder';
 import * as npcDialog from './npcDialog';
 import * as pauseMenu from './pauseMenu';
 import * as hud from './hud';
@@ -78,6 +78,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   const ai = (): Ai => (offline ? offlineAi : onlineAi);
   let settings: Handle | null = null;
   let pause: Handle | null = null;
+  let titleHandle: titleScreen.TitleHandle | null = null;
   function openSettings(): void {
     if (settings) return;
     const mine: Handle = settingsScreen.show(ui, {
@@ -91,6 +92,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
           // not remembered
         }
       },
+      onLang: () => titleHandle?.refresh(),
       onClose: () => {
         mine.hide();
         if (settings === mine) settings = null;
@@ -156,6 +158,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let dice: Dice;
   let state: GameState = emptyState();
   let quick = false;
+  /** The hero picked on the title screen, kept for the Quick Mission's ready-made state. */
+  let chosenHero: Hero | null = null;
   let busy = false;
   /** Rooms whose door task has been solved in this mission. */
   let unlocked = new Set<RoomId>();
@@ -182,6 +186,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   }
 
   const clear = (): void => {
+    titleHandle = null;
     settings = null;
     pause = null;
     ui.replaceChildren();
@@ -211,28 +216,19 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     world.hideAll();
     state = emptyState();
     quick = false;
-    titleScreen.show(ui, {
+    titleHandle = titleScreen.show(ui, {
       lang: lang(),
       onLang: (l) => setLang(l),
-      onNew: toHero,
-      onQuick: startQuick,
-      onSettings: openSettings,
-      onIntro: (k) => speak(`orc_intro_${k}`),
-    });
-  }
-
-  function toHero(): void {
-    clear();
-    speak('orc_welcome');
-    heroBuilder.show(ui, {
       world,
-      onBack: toTitle,
       onClass: (c) => speak(`orc_class_${c}`),
       onPlay: (hero) => {
+        chosenHero = hero;
         state = { ...state, hero };
         speak('orc_hero_ready');
-        startRun();
+        startQuick();
       },
+      onSettings: openSettings,
+      onIntro: (k) => speak(`orc_intro_${k}`),
     });
   }
 
@@ -246,7 +242,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       speak('orc_contract_accept');
       if (quick) {
         // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
-        state = quickMission(lang());
+        state = quickState();
         enterDungeon();
         return;
       }
@@ -257,6 +253,14 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       );
       enterDungeon();
     });
+  }
+
+  /** The ready-made Quick Mission, played by the hero set up on the title screen. */
+  function quickState(): GameState {
+    const q = quickMission(lang());
+    const h = chosenHero;
+    if (!h) return q;
+    return { ...q, hero: { ...q.hero, name: h.name, cls: h.cls, look: h.look, stats: h.stats } };
   }
 
   function startQuick(): void {
@@ -348,7 +352,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
             speak('orc_contract_accept');
             if (quick) {
               // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
-              state = quickMission(lang());
+              state = quickState();
             } else {
               state = dispatch(
                 { ...state, phase: 'contract' },
@@ -380,6 +384,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   /** The hero walks into the gate: only this mission's dungeon gets built. */
   function enterGate(): void {
+    play('doorBoom'); // the gate swings shut behind the hero
     if (boardRun) {
       const stats = boardMode.stats();
       const bonus = breachBonus(stats) + planBonus(missionPlan);
@@ -609,6 +614,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     }
     state = dispatch(state, { type: 'next' }, Math.random);
     if (state.phase === 'boss') return toBoss();
+    play('doorBoom'); // the door closes behind us as we step into the next room
     const room = state.dungeon?.room;
     if (quick && room === 'vault') {
       // Quick Mission has no vault: pass straight through it.
@@ -622,6 +628,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function toBoss(): void {
     if (!state.dungeon) return;
+    play('bossDoor');
     walk.stop();
     hudApi?.hide();
     hudApi = null;
