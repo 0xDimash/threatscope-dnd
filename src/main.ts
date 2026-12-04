@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { createAi } from './ai/roles';
-import { getBridge } from './bridge';
 import { loadFonts, showGlyphCheck } from './i18n/fonts';
 import { initTheme } from './render/theme';
 import { t } from './i18n';
@@ -59,8 +58,6 @@ if (location.hash === '#models') {
     });
   });
 } else {
-  // AI through the bridge when a key exists on the Electron side or the dev server; offline otherwise.
-  const bridge = getBridge();
   const loading = createLoading();
   loading.progress(0.1, t('loading.engine'));
   const game = import('./ui/game').then((m) => {
@@ -68,10 +65,10 @@ if (location.hash === '#models') {
     return m;
   });
   const fonts = loadFonts().catch(() => undefined);
-  void Promise.all([game, bridge.hasKey().catch(() => false), fonts])
-    .then(([m, hasKey]) => {
+  void Promise.all([game, fonts])
+    .then(([m]) => {
       loading.progress(0.85, t('loading.ready'));
-      m.startGame(document.body, createAi(hasKey ? (role, payload) => bridge.ai(role, payload) : null));
+      m.startGame(document.body, createAi(null));
       return loading.done();
     })
     .catch(() => loading.done());

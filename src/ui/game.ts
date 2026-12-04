@@ -1,6 +1,5 @@
 import { fallbackNpc } from '../ai/fallback';
 import { createAi, type Ai } from '../ai/roles';
-import { getBridge } from '../bridge';
 import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
 import { play, startHum } from '../audio/sound';
@@ -62,36 +61,19 @@ type Handle = { hide(): void };
  * Wires the whole flow: Title, language, hero builder, contract, 4 rooms, boss, end screen.
  * The core decides every number; the screens and the 3D scene only show it.
  */
-export function startGame(root: HTMLElement, onlineAi: Ai): void {
+export function startGame(root: HTMLElement, _ai?: Ai): void {
   // browsers only allow sound after a click or key press
   const wake = (): void => startHum();
   window.addEventListener('pointerdown', wake, { once: true });
   window.addEventListener('keydown', wake, { once: true });
-  const OFFLINE_KEY = 'tsdnd.offline';
   const offlineAi = createAi(null);
-  let offline = false;
-  try {
-    offline = localStorage.getItem(OFFLINE_KEY) === '1';
-  } catch {
-    // storage unavailable: online (if a key exists)
-  }
-  const ai = (): Ai => (offline ? offlineAi : onlineAi);
+  const ai = (): Ai => offlineAi;
   let settings: Handle | null = null;
   let pause: Handle | null = null;
   let titleHandle: titleScreen.TitleHandle | null = null;
   function openSettings(): void {
     if (settings) return;
     const mine: Handle = settingsScreen.show(ui, {
-      bridge: getBridge(),
-      offline,
-      onOffline: (v) => {
-        offline = v;
-        try {
-          localStorage.setItem(OFFLINE_KEY, v ? '1' : '0');
-        } catch {
-          // not remembered
-        }
-      },
       onLang: () => titleHandle?.refresh(),
       onClose: () => {
         mine.hide();
@@ -333,7 +315,6 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       const lessonKey = quick ? undefined : CATALOG.find((c) => c.id === spots[0])?.lessonKey;
       const lessonTitle = lessonKey ? t(`${lessonKey}.title`) : null;
       const firstTime = !briefedBefore();
-      const aiUsable = !offline && (await getBridge().hasKey().catch(() => false));
       if (!worldRun || !talking) return;
       const dialog = npcDialog.show(
         ui,
@@ -343,7 +324,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
           brief: { marks, risk, lessonTitle, firstTime },
         },
         {
-          ...(aiUsable ? { onAsk: (q: string) => ai().npcChat(lang(), q).then((l) => l.text) } : {}),
+          onAsk: (q: string) => ai().npcChat(lang(), q).then((l) => l.text),
           onAccept: (plan) => {
             missionPlan = plan;
             markBriefed();

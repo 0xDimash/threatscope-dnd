@@ -1,21 +1,5 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
-import { callModel } from './ai';
-import { clearKey, getKey, setKey } from './settings';
-
-function registerBridge(): void {
-  ipcMain.handle('bridge:ai', (_event, role: string, payload: unknown) =>
-    callModel(role, payload, getKey()),
-  );
-  ipcMain.handle('bridge:hasKey', () => getKey() !== null);
-  ipcMain.handle('bridge:setKey', (_event, key: unknown) => {
-    if (typeof key === 'string') setKey(key);
-  });
-  ipcMain.handle('bridge:clearKey', () => {
-    clearKey();
-  });
-}
-
 function createWindow(): void {
   const win = new BrowserWindow({
     width: 1280,
@@ -23,7 +7,6 @@ function createWindow(): void {
     backgroundColor: '#070b16',
     title: 'ThreatScope DnD',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
     },
@@ -39,7 +22,6 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  registerBridge();
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());

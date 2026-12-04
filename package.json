@@ -13,7 +13,7 @@
     "gen:cache": "esbuild scripts/gen-cache.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/gen-cache.cjs --log-level=warning && node node_modules/.cache/gen-cache.cjs",
     "typecheck": "tsc --noEmit",
     "build:web": "vite build",
-    "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist-electron --out-extension:.js=.cjs",
+    "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist-electron --out-extension:.js=.cjs",
     "build": "npm run build:web && npm run build:electron",
     "dist": "npm run build && electron-builder --win portable --x64 --publish never"
   },

@@ -1,4 +1,3 @@
-import type { Bridge } from '../bridge';
 import type { Lang } from '../core/types';
 import { isMuted, setMuted } from '../audio/sound';
 import * as voice from '../audio/voice';
@@ -12,19 +11,13 @@ import { getTouchScale, isTouchDevice, setTouchScale } from './touchControls';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
 export interface SettingsOptions {
-  bridge: Bridge;
-  offline: boolean;
-  onOffline(offline: boolean): void;
   /** The text language was changed here: the screen behind should redraw. */
   onLang?(lang: Lang): void;
   onClose(): void;
 }
 
-/** True when the key lives in the Electron main process (the preload exposes window.bridge). */
-const inElectron = (): boolean => typeof window !== 'undefined' && !!window.bridge;
-
-type Tab = 'general' | 'audio' | 'graphics' | 'ai';
-const TABS: Tab[] = ['general', 'audio', 'graphics', 'ai'];
+type Tab = 'general' | 'audio' | 'graphics';
+const TABS: Tab[] = ['general', 'audio', 'graphics'];
 
 /** One setting: label (and an optional note) on the left, the control on the right. */
 function row(label: string, control: HTMLElement, note?: string): HTMLElement {
@@ -69,24 +62,11 @@ function segmented<T extends string>(
 }
 
 /**
- * Settings, in tabs: General (language, theme, level), Audio, Graphics, AI.
- * The key is typed here, sent to the bridge and never shown or stored in the page.
+ * Settings, in tabs: General (language, theme, level), Audio, Graphics.
  */
 export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
   const { node, hide: remove } = layer(root, 'center dim');
-  let offline = o.offline;
   let tab: Tab = 'general';
-
-  const status = el('p', 'tag set-status');
-  const setStatus = (key: string): void => {
-    status.textContent = t(key);
-  };
-
-  const refresh = async (): Promise<void> => {
-    if (offline) return setStatus('settings.key.offline');
-    const has = await o.bridge.hasKey().catch(() => false);
-    setStatus(has ? 'settings.key.ok' : 'settings.key.none');
-  };
 
   const LANGS: [Lang, string][] = [
     ['en', t('lang.en')],
@@ -239,43 +219,7 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     return out;
   };
 
-  const ai = (): HTMLElement[] => {
-    const out: HTMLElement[] = [
-      row(
-        t('settings.offline'),
-        toggle(offline, t('settings.offline'), (v) => {
-          offline = v;
-          o.onOffline(offline);
-          render();
-        }),
-        t('settings.offline.hint'),
-      ),
-      status,
-    ];
-    if (inElectron()) {
-      const input = el('input');
-      input.type = 'password';
-      input.autocomplete = 'off';
-      input.placeholder = t('settings.key.placeholder');
-      const keyRow = el('div', 'row');
-      keyRow.append(
-        button(t('settings.key.save'), () => {
-          const key = input.value.trim();
-          input.value = '';
-          if (!key) return;
-          void o.bridge.setKey(key).then(refresh);
-        }, 'primary'),
-        button(t('settings.key.clear'), () => void o.bridge.clearKey().then(refresh)),
-        button(t('settings.key.test'), () => void refresh()),
-      );
-      out.push(input, keyRow);
-    } else {
-      out.push(el('p', 'muted', t('settings.key.web')));
-    }
-    return out;
-  };
-
-  const BODY: Record<Tab, () => HTMLElement[]> = { general, audio, graphics, ai };
+  const BODY: Record<Tab, () => HTMLElement[]> = { general, audio, graphics };
 
   const render = (): void => {
     node.replaceChildren();
@@ -288,11 +232,11 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     const tabs = el('div', 'set-tabs');
     tabs.setAttribute('role', 'tablist');
     TABS.forEach((id, i) => {
-      const b = el('button', `set-tab${id === tab ? ' active' : ''}`, t(id === 'ai' ? 'settings.ai' : `settings.tab.${id}`));
+      const b = el('button', `set-tab${id === tab ? ' active' : ''}`, t(`settings.tab.${id}`));
       b.type = 'button';
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(id === tab));
-      b.dataset.key = String(i + 1); // keys 1 to 4 switch tabs
+      b.dataset.key = String(i + 1); // keys 1 to 3 switch tabs
       b.addEventListener('click', () => {
         tab = id;
         render();
@@ -304,7 +248,6 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     body.append(...BODY[tab]());
     panel.append(head, tabs, body);
     node.appendChild(panel);
-    if (tab === 'ai') void refresh();
   };
   render();
 

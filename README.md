@@ -42,9 +42,9 @@ All companies are fictional. The game teaches what is wrong and how to fix it, n
 | Decryption (Дешифровка) | cipher puzzle at the Data Vault door |
 | Ricochet (Рикошет) | boss attack bounces between linked rooms, drawn as arcs |
 
-## AI is optional
+## No keys needed
 
-The game is fully playable offline from a built-in cache. To turn live AI on, open **Settings** and paste your own API key. The key is stored in the Electron user config on your machine, never in the repo or the build, and it never reaches the game page. Roles that call the AI: contract generator, Oracle, Bad Hacker, Ask the Lens, spell flavor. Every call is schema-checked, has a 6 second timeout and one retry, then falls back to the cache. Models used: `claude-sonnet-5-5` for narration and `claude-haiku-5-5` for fast roles.
+The game is fully playable offline from a built-in cache of contracts, Oracle lines, boss lines and answers in three languages. It needs no API key and no internet. The AI chat boxes answer from that cache.
 
 ## Develop
 
@@ -56,8 +56,6 @@ npm test          # unit tests (Vitest)
 npm run typecheck
 npm run dist      # portable Windows exe in release/ (run on Windows)
 ```
-
-For live AI in the browser build, start it with `ANTHROPIC_API_KEY` set; a small dev proxy holds the key on the server side. Without it, the browser build plays offline.
 
 CI (`.github/workflows/build-win.yml`) runs typecheck, tests and the Windows build on every push and pull request, and uploads the exe.
 
