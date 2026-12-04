@@ -104,6 +104,12 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
         f.append(iconStat('find', t('hud.foundTip'), `${inRoom.filter((x) => x.found).length}/${inRoom.length}`));
         return f;
       })(),
+      (() => {
+        const a = el('div', 'stat hud-alert');
+        a.classList.toggle('hot', d.alert > 0);
+        a.append(el('span', '', t('hud.alert')), el('b', '', String(d.alert)));
+        return a;
+      })(),
     );
     skillsBtn.classList.toggle('pulse', hero.skillPoints > 0);
     // the Lens is only available once the skill is learned (level 2)

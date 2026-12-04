@@ -310,5 +310,16 @@
   "board.pad.up": "Вверх",
   "board.pad.down": "Вниз",
   "board.pad.left": "Влево",
-  "board.pad.right": "Вправо"
+  "board.pad.right": "Вправо",
+  "breach.title": "Брось на взлом",
+  "breach.streak": "Лучшая серия {n}: бонус {bonus}",
+  "breach.alarm": "Тревога {n}: {bonus}",
+  "breach.hp": "Потеряно здоровья {n}: {bonus}",
+  "breach.tier.crit": "Критический взлом",
+  "breach.tier.good": "Чистый взлом",
+  "breach.tier.ok": "Тесный взлом",
+  "breach.tier.bad": "Шумный взлом",
+  "breach.effects": "Токенов на комнату {tokens} · XP x{xp} · Тревога +{alert}",
+  "breach.continue": "Продолжить",
+  "hud.alert": "Тревога"
 }

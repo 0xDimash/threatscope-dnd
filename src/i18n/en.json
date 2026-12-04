@@ -310,5 +310,16 @@
   "board.pad.up": "Up",
   "board.pad.down": "Down",
   "board.pad.left": "Left",
-  "board.pad.right": "Right"
+  "board.pad.right": "Right",
+  "breach.title": "Breach roll",
+  "breach.streak": "Best streak {n}: bonus {bonus}",
+  "breach.alarm": "Alarm {n}: {bonus}",
+  "breach.hp": "HP lost {n}: {bonus}",
+  "breach.tier.crit": "Critical breach",
+  "breach.tier.good": "Clean breach",
+  "breach.tier.ok": "Narrow breach",
+  "breach.tier.bad": "Noisy breach",
+  "breach.effects": "Tokens per room {tokens} · XP x{xp} · Alert +{alert}",
+  "breach.continue": "Continue",
+  "hud.alert": "Alert"
 }

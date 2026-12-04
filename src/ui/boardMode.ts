@@ -1,8 +1,9 @@
 import type { Music } from '../audio/music';
 import { HOP, hopDelay, phase } from '../board/beat';
+import type { BoardStats } from '../board/breach';
 import { generateBoard, MAX_MARKS, same, type Board, type Dir } from '../board/board';
 import { createBoardGame, type BoardGame } from '../board/game';
-import { MAX_HP } from '../board/rules';
+import { MAX_ALARM, MAX_HP } from '../board/rules';
 import type { HeroLook } from '../core/hero';
 import type { HeroClass } from '../core/types';
 import { t } from '../i18n';
@@ -19,9 +20,11 @@ export interface BoardCallbacks {
 }
 
 export interface BoardMode {
-  start(o: { seed: number; hero: { cls: HeroClass; look: HeroLook } }): void;
+  start(o: { seed: number; hero: { cls: HeroClass; look: HeroLook }; alarm?: number }): void;
   stop(): void;
   setMission(marks: number | null): void;
+  /** Best streak, alarm and HP lost since this mission started, for the gate roll. */
+  stats(): BoardStats;
   readonly active: boolean;
   readonly hasMission: boolean;
 }
@@ -74,6 +77,10 @@ export function createBoardMode(
   let mission: number | null = null;
   let gateFired = false;
   let ui: ReturnType<typeof layer> | null = null;
+  /** Alarm carried in from the last mission; the board core itself starts clean. */
+  let startAlarm = 0;
+  let hpLost = 0;
+  let best = 0;
 
   let ring: HTMLElement | null = null;
   let alarmBox: HTMLElement | null = null;
@@ -152,6 +159,9 @@ export function createBoardMode(
     return hopDelay((p >= 0.5 ? p - 1 : p) * HOP);
   };
 
+  /** The alarm the HUD and the gate roll see: the board run plus what the last mission left behind. */
+  const alarmNow = (): number => game?.run.alarm ?? 0;
+
   const syncHud = (now: number): void => {
     if (!game) return;
     if (ring) {
@@ -161,8 +171,10 @@ export function createBoardMode(
     }
 
     const run = game.run;
-    if (alarmFill) alarmFill.style.width = `${run.alarm}%`;
-    alarmBox?.classList.toggle('hot', run.alarm >= 50);
+    best = Math.max(best, run.best);
+    const alarm = alarmNow();
+    if (alarmFill) alarmFill.style.width = `${alarm}%`;
+    alarmBox?.classList.toggle('hot', alarm >= 50);
     pips.forEach((pip, i) => pip.classList.toggle('on', i < run.hp));
 
     const target = game.target();
@@ -192,6 +204,8 @@ export function createBoardMode(
   const ensureGame = (): void => {
     if (game || !board || !on || music.t0 <= 0) return;
     game = createBoardGame(board, music.t0, Math.random);
+    // The last mission's alarm carries in, so trap saves start hotter too.
+    game.run.alarm = startAlarm;
     if (mission !== null && mission > 0) {
       game.setMission(mission);
       view.setMission(game.board.marks.slice(0, mission), game.gateOpen);
@@ -207,6 +221,8 @@ export function createBoardMode(
     const now = music.now();
     const out = game.press(dir, now);
     if (out.type === 'ignored') return;
+
+    if (out.type === 'miss' && out.save && !out.save.saved) hpLost += 1;
 
     if (out.type === 'hop') {
       view.hopTo(out.to, hopDuration(now));
@@ -244,7 +260,7 @@ export function createBoardMode(
       }
     }
 
-    music.setIntensity(game.run.streak, game.run.alarm);
+    music.setIntensity(game.run.streak, alarmNow());
     syncHud(now);
   };
 
@@ -376,13 +392,14 @@ export function createBoardMode(
     for (const ev of events) {
       view.flash('hit');
       if (ev.type === 'patrol') {
+        hpLost += 1;
         showJudge(t('board.alarm'), 'miss');
       } else {
         view.setHero(game.hero);
         showJudge(t('board.down'), 'miss');
       }
     }
-    if (events.length > 0) music.setIntensity(game.run.streak, game.run.alarm);
+    if (events.length > 0) music.setIntensity(game.run.streak, alarmNow());
 
     view.setPatrols(game.patrols, PATROL_GLIDE);
     syncHud(now);
@@ -395,6 +412,9 @@ export function createBoardMode(
       gateFired = false;
       mission = null;
       game = null;
+      startAlarm = Math.max(0, Math.min(MAX_ALARM, Math.floor(o.alarm ?? 0)));
+      hpLost = 0;
+      best = 0;
 
       board = generateBoard(o.seed);
       view.show({ board, hero: o.hero });
@@ -421,6 +441,14 @@ export function createBoardMode(
       const cells = mission !== null && mission > 0 ? game.board.marks.slice(0, mission) : null;
       view.setMission(cells, game.gateOpen);
       syncHud(music.now());
+    },
+
+    stats() {
+      return {
+        best: Math.max(best, game?.run.best ?? 0),
+        alarm: alarmNow(),
+        hpLost,
+      };
     },
 
     get active() {

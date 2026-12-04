@@ -358,3 +358,19 @@ Machine drafts, need a native speaker. Message senders stay in Latin.
 - task.phish.f7: Juniper School: директор бағаларыңды түзеу үшін құпия сөзіңді сұрайды.
 - task.phish.f8: Foxglove Games: осы қысқа сілтемені басып, аккаунтыңды сақтау үшін файлды орнат.
 - task.locked (door locked prompt): "Жабық. Есікті ашу үшін тапсырманы орындаңыз."
+
+## Gate breach roll and HUD alert (src/ui/breachScreen.ts, src/ui/hud.ts)
+
+Machine drafts, need a native speaker.
+
+- breach.title: Бұзу лақтырысы
+- breach.streak: Ең үздік серия {n}: бонус {bonus}
+- breach.alarm: Дабыл {n}: {bonus}
+- breach.hp: Жоғалған өмір {n}: {bonus}
+- breach.tier.crit: Сыни бұзу
+- breach.tier.good: Таза бұзу
+- breach.tier.ok: Шекті бұзу
+- breach.tier.bad: Шулы бұзу
+- breach.effects: Бөлмеге токен {tokens} · XP x{xp} · Дабыл +{alert}
+- breach.continue: Жалғастыру
+- hud.alert: Дабыл

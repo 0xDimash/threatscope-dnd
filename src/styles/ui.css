@@ -388,3 +388,13 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
   box-shadow: 0 0 14px rgba(45, 226, 230, 0.5);
 }
 .task-arrow.done { color: var(--amber); border-color: var(--amber); }
+
+/* gate breach roll (Task 8) */
+.breach-lines { margin: 0.4em 0; padding-left: 1.2em; color: var(--muted); }
+.breach-roll { font-size: 1.4em; font-weight: 700; color: var(--amber); margin: 0.5em 0; }
+.breach-tier { font-size: 1.2em; letter-spacing: 0.05em; margin: 0.3em 0; font-weight: 700; }
+.breach-tier.crit, .breach-tier.good { color: var(--teal); }
+.breach-tier.ok { color: var(--amber); }
+.breach-tier.bad { color: var(--red); }
+.breach-effects { color: var(--muted); }
+.hud-alert.hot b { color: var(--red); }

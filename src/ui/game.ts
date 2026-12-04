@@ -5,6 +5,7 @@ import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
 import { play, startHum } from '../audio/sound';
 import { rollD20 } from '../core/dice';
+import { alarmAfter, breachBonus, breachRoll, modsFor } from '../board/breach';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
@@ -29,6 +30,7 @@ import { createStage, type Stage } from '../render/stage';
 import '../styles/ui.css';
 import * as auction from './auction';
 import * as bossScreen from './bossScreen';
+import * as breachScreen from './breachScreen';
 import * as cipherScreen from './cipherScreen';
 import * as contractScreen from './contract';
 import * as endScreen from './endScreen';
@@ -217,12 +219,12 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   // ---- the open world ---------------------------------------------------------------
 
   /** The board: a fresh 9 by 9 grid, the mission gone until Mira offers one. */
-  function enterBoard(seed = worldSeed): void {
+  function enterBoard(seed = worldSeed, alarm = 0): void {
     clear();
     world.hideAll();
     walk.stop();
     talking = false;
-    boardMode.start({ seed, hero: state.hero });
+    boardMode.start({ seed, hero: state.hero, alarm });
   }
 
   function enterWorld(at?: Vec2): void {
@@ -296,8 +298,11 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   /** The hero walks into the gate: only this mission's dungeon gets built. */
   function enterGate(): void {
     if (boardRun) {
+      const stats = boardMode.stats();
+      const bonus = breachBonus(stats);
+      const lines = breachScreen.bonusLines(stats, t);
       boardMode.stop();
-      enterDungeon();
+      openBreach(bonus, lines);
       return;
     }
     // stop() clears the mission, so remember where the gate was for the way back
@@ -306,11 +311,36 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     enterDungeon();
   }
 
+  /** The board's result: bonus lines, one 3D d20, then the tier's tokens, XP and Alert. */
+  function openBreach(bonus: number, lines: string[]): void {
+    breachScreen.show(ui, {
+      bonus,
+      bonusLines: lines,
+      roll: async () => {
+        const x = Math.random();
+        const rolled = breachRoll(() => x, bonus);
+        play('roll');
+        await dice.roll();
+        return rolled.roll;
+      },
+      onDone: (r) => {
+        dice.hide();
+        const m = modsFor(r.tier);
+        state = dispatch(
+          state,
+          { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
+          Math.random,
+        );
+        enterDungeon();
+      },
+    });
+  }
+
   /** After the end screen: back outside the gate, the mission gone, the village far behind. */
-  function backToWorld(): void {
+  function backToWorld(alarm?: number): void {
     unlocked = new Set<RoomId>();
     if (boardRun) {
-      enterBoard(worldSeed + missions);
+      enterBoard(worldSeed + missions, alarm);
       worldToast(t('board.back'));
       return;
     }
@@ -510,8 +540,10 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       state,
       () => {
         walk.stop();
+        const won = state.won === true;
+        const integrity = state.dungeon?.integrity ?? 100;
         state = dispatch(state, { type: 'retry' }, Math.random);
-        if (worldRun) backToWorld();
+        if (worldRun) backToWorld(alarmAfter(won, integrity));
         else if (quick) startQuick();
         else void toContract();
       },
