@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setRoundedVoxels } from './look';
 import { VOXEL, buildVoxelModel, jitter, roundedVoxelGeometry } from './voxel';
 
 describe('rounded voxel geometry', () => {
@@ -45,12 +46,47 @@ describe('jitter', () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it('gives every voxel of a model its own instance brightness', () => {
+  it('gives every voxel of a rounded model its own instance brightness', () => {
+    setRoundedVoxels(true);
     const g = buildVoxelModel([['aaaa']], { a: 0xffffff });
     const mesh = g.children[0] as THREE.InstancedMesh;
     expect(mesh.instanceColor).not.toBeNull();
     const color = new THREE.Color();
     mesh.getColorAt(0, color);
     expect(color.r).toBeCloseTo(jitter(0), 6);
+  });
+});
+
+describe('voxel geometry follows the rounded setting', () => {
+  afterEach(() => setRoundedVoxels(false));
+
+  it('builds plain boxes with no instance colour when rounded is off', () => {
+    setRoundedVoxels(false);
+    const g = buildVoxelModel([['aa']], { a: 0xffffff });
+    const mesh = g.children[0] as THREE.InstancedMesh;
+    expect(mesh.geometry).toBeInstanceOf(THREE.BoxGeometry);
+    expect(mesh.geometry.getAttribute('position').count).toBe(24);
+    expect(mesh.instanceColor).toBeNull();
+  });
+
+  it('builds rounded voxels with instance colour when rounded is on', () => {
+    setRoundedVoxels(true);
+    const g = buildVoxelModel([['aa']], { a: 0xffffff });
+    const mesh = g.children[0] as THREE.InstancedMesh;
+    expect(mesh.geometry.getAttribute('position').count).toBe(54);
+    expect(mesh.instanceColor).not.toBeNull();
+  });
+
+  it('keeps the same mesh count either way', () => {
+    const grid = [['ab', 'ba']];
+    const palette = { a: 0xffffff, b: 0x000000 };
+    setRoundedVoxels(false);
+    const plain = buildVoxelModel(grid, palette);
+    setRoundedVoxels(true);
+    const rounded = buildVoxelModel(grid, palette);
+    expect(rounded.children.length).toBe(plain.children.length);
+    expect(rounded.children.map((m) => (m as THREE.InstancedMesh).count)).toEqual(
+      plain.children.map((m) => (m as THREE.InstancedMesh).count),
+    );
   });
 });
