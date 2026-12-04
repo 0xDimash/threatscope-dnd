@@ -34,7 +34,7 @@ export function show(
   });
 
   const row = el('div', 'row');
-  row.append(button(t('btn.skip'), () => onDone(false)), button(t('btn.send'), submit, 'primary grow'));
+  row.append(button(t('btn.skip'), () => onDone(false), '', 'Escape'), button(t('btn.send'), submit, 'primary grow', 'Enter'));
   panel.append(el('h2', '', t('cipher.title')), el('p', '', t('cipher.prompt')), word, input, msg, row);
   node.appendChild(panel);
   window.setTimeout(() => input.focus(), 50);

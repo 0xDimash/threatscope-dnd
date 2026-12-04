@@ -27,8 +27,8 @@ export function show(root: HTMLElement, o: AuctionOptions): { hide(): void } {
   if (o.heir) panel.appendChild(el('p', 'tag', t('auction.heir')));
   const row = el('div', 'row');
   row.append(
-    button(t('auction.report'), o.onReport, 'primary grow'),
-    button(t('auction.sell'), o.onSell, 'gold grow'),
+    button(t('auction.report'), o.onReport, 'primary grow', 'R'),
+    button(t('auction.sell'), o.onSell, 'gold grow', 'S'),
   );
   panel.appendChild(row);
   node.appendChild(panel);
