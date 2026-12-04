@@ -18,6 +18,9 @@ import { createDice, type Dice } from '../render/dice';
 import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
 import { createCastle, type Castle } from '../render/castle';
+import { createWilds, type Wilds } from '../render/wilds';
+import type { Vec2 } from '../render/walkLogic';
+import { exitPoint, gatePlacement, NPC_POS } from '../world/gen';
 import { hideLens, highlightRooms, showLens } from '../render/lens';
 import { createStage, type Stage } from '../render/stage';
 import '../styles/ui.css';
@@ -27,6 +30,7 @@ import * as cipherScreen from './cipherScreen';
 import * as contractScreen from './contract';
 import * as endScreen from './endScreen';
 import * as heroBuilder from './heroBuilder';
+import * as npcDialog from './npcDialog';
 import * as hud from './hud';
 import * as lensPanel from './lensPanel';
 import * as lessonCard from './lessonCard';
@@ -35,6 +39,7 @@ import * as skillTree from './skillTree';
 import * as titleScreen from './title';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
+import { createWorldMode, type WorldMode } from './worldMode';
 
 type Handle = { hide(): void };
 
@@ -86,6 +91,13 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let world: World;
   let castle: Castle;
   let walk: WalkMode;
+  let wilds: Wilds;
+  let worldMode: WorldMode;
+  /** True while this run uses the open world (the village, the NPC and the gate). */
+  let worldRun = false;
+  let worldSeed = 0;
+  let missions = 0;
+  let talking = false;
   let dice: Dice;
   let state: GameState = emptyState();
   let quick = false;
@@ -114,6 +126,9 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   function toTitle(): void {
     clear();
     walk.stop();
+    worldMode.stop();
+    worldRun = false;
+    talking = false;
     world.hideAll();
     state = emptyState();
     quick = false;
@@ -133,7 +148,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       onBack: toTitle,
       onPlay: (hero) => {
         state = { ...state, hero };
-        void toContract();
+        startRun();
       },
     });
   }
@@ -161,7 +176,90 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function startQuick(): void {
     quick = true;
-    void toContract();
+    startRun();
+  }
+
+  /** Starts a run: the open world (village, NPC, gate) or, with walk mode off, the old contract screen. */
+  function startRun(): void {
+    if (!isWalkEnabled()) {
+      worldRun = false;
+      void toContract();
+      return;
+    }
+    worldRun = true;
+    worldSeed = Math.floor(Math.random() * 2147483647);
+    missions = 0;
+    enterWorld();
+  }
+
+  // ---- the open world ---------------------------------------------------------------
+
+  function enterWorld(at?: Vec2): void {
+    clear();
+    world.hideAll();
+    walk.stop();
+    talking = false;
+    worldMode.start({ seed: worldSeed, hero: state.hero, at });
+  }
+
+  /** A short toast over the world, like the HUD one. */
+  function worldToast(text: string): void {
+    const n = el('div', 'toast', text);
+    ui.appendChild(n);
+    window.setTimeout(() => n.remove(), 2400);
+  }
+
+  async function talkToNpc(): Promise<void> {
+    if (talking) return;
+    if (worldMode.gate) {
+      worldToast(t('world.missionActive'));
+      return;
+    }
+    talking = true;
+    const thinking = npcDialog.showThinking(ui);
+    const offer = await ai().npc(lang(), Math.floor(Math.random() * 100000));
+    thinking.hide();
+    if (!worldRun || !talking) return;
+    const dialog = npcDialog.show(
+      ui,
+      { greeting: offer.greeting, ...(quick ? { note: t('npc.quick') } : { company: offer.contract }) },
+      {
+        onAccept: () => {
+          dialog.hide();
+          talking = false;
+          if (quick) {
+            // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
+            state = quickMission(lang());
+          } else {
+            state = dispatch(
+              { ...state, phase: 'contract' },
+              { type: 'start', hero: state.hero, companyId: offer.contract.companyId, catalogIds: offer.contract.spots },
+              Math.random,
+            );
+          }
+          missions += 1;
+          worldMode.setMission(gatePlacement(worldSeed + missions, NPC_POS));
+        },
+        onLeave: () => {
+          dialog.hide();
+          talking = false;
+        },
+      },
+    );
+  }
+
+  /** The hero walks into the gate: only this mission's dungeon gets built. */
+  function enterGate(): void {
+    worldMode.stop();
+    enterDungeon();
+  }
+
+  /** After the end screen: back outside the gate, the mission gone, the village far behind. */
+  function backToWorld(): void {
+    const gate = worldMode.gate;
+    worldMode.setMission(null);
+    enterWorld(gate ? exitPoint(gate) : undefined);
+    worldToast(t('world.back'));
   }
 
   function enterDungeon(): void {
@@ -315,12 +413,18 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function toEnd(): void {
     clear();
-    endScreen.show(ui, state, () => {
-      walk.stop();
-      state = dispatch(state, { type: 'retry' }, Math.random);
-      if (quick) startQuick();
-      else void toContract();
-    });
+    endScreen.show(
+      ui,
+      state,
+      () => {
+        walk.stop();
+        state = dispatch(state, { type: 'retry' }, Math.random);
+        if (worldRun) backToWorld();
+        else if (quick) startQuick();
+        else void toContract();
+      },
+      worldRun ? t('end.backToVillage') : undefined,
+    );
   }
 
   /** ThreatScope Lens: costs 1 Token (castSpell), shows risk and ricochet arcs, answers questions. */
@@ -388,6 +492,14 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   walk = createWalkMode(ui, stage, castle, () => state, {
     onSearch: () => void roll(),
     onDoor: () => next(),
+    isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
+  });
+  wilds = createWilds(stage);
+  worldMode = createWorldMode(ui, stage, wilds, {
+    onTalk: () => void talkToNpc(),
+    onGate: enterGate,
+    onSkills: openSkills,
+    onSettings: openSettings,
     isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
   });
   dice = createDice(stage);
