@@ -229,3 +229,25 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
   pointer-events: none;
 }
 
+/* NPC dialogue and world HUD */
+.npc-panel { max-width: 460px; }
+.npc-panel .row { margin-top: 0.6em; gap: 0.6em; }
+.world-compass {
+  position: fixed; top: 1.2em; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 0.2em;
+  background: var(--panel); border: 3px solid var(--edge); padding: 0.35em 0.7em;
+  pointer-events: none;
+}
+.world-compass-arrow {
+  width: 28px; height: 28px; background: var(--teal);
+  clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%);
+  transform-origin: center; transition: transform 80ms linear;
+  filter: drop-shadow(0 0 6px rgba(45, 226, 230, 0.6));
+}
+.world-compass-label { font-size: 0.7em; color: var(--muted); }
+.world-bar {
+  position: fixed; right: 1.4em; bottom: 1.4em;
+  display: flex; flex-direction: row; gap: 0.6em; align-items: flex-end;
+  pointer-events: auto;
+}
+
