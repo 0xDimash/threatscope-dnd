@@ -22,7 +22,7 @@ import { ROOM_ORDER, type Lang, type RoomId } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
 import { loadFonts } from '../i18n/fonts';
 import { rollOverlay } from './diceRoll';
-import { throughPortal, portalIn } from './portal';
+import { throughPortal, portalIn, type Origin } from './portal';
 import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
 import { createCastle, type Castle } from '../render/castle';
@@ -32,7 +32,7 @@ import { createMusic, type Music } from '../audio/music';
 import type { Vec2 } from '../render/walkLogic';
 import { exitPoint, gatePlacement, NPC_POS } from '../world/gen';
 import { hideLens, highlightRooms, showLens } from '../render/lens';
-import { createStage, type Stage } from '../render/stage';
+import { createStage, worldToScreen, type Stage } from '../render/stage';
 import '../styles/ui.css';
 import * as auction from './auction';
 import * as bossScreen from './bossScreen';
@@ -362,16 +362,27 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     }
   }
 
-  /** Change the screen behind the portal; calls that come while it is working are ignored. */
+  /**
+   * Change the screen behind the portal. A call that comes while another portal is working is ignored,
+   * or with `wait` it is held until that one is done (so a quick press of Continue is never lost).
+   */
   let warping = false;
-  async function warp(change: () => void): Promise<void> {
+  async function warp(change: () => void, from?: Origin | null, wait = false): Promise<void> {
+    while (warping && wait) await sleep(60);
     if (warping) return;
     warping = true;
     try {
-      await throughPortal(change);
+      await throughPortal(change, from);
     } finally {
       warping = false;
     }
+  }
+
+  /** Where the portal stands on the screen right now, so the glow can come out of it. */
+  function portalOrigin(): Origin | null {
+    if (!stage) return null;
+    const at = boardRun ? boardMode.gatePoint() : worldMode.gate;
+    return at ? worldToScreen(stage, at.x, 1, at.z) : null;
   }
 
   /** The hero walks into the gate: only this mission's dungeon gets built. */
@@ -382,7 +393,7 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
       const stats = boardMode.stats();
       const bonus = breachBonus(stats) + planBonus(missionPlan);
       const lines = breachScreen.bonusLines(stats, t, missionPlan);
-      void openBreach(bonus, lines);
+      void openBreach(bonus, lines, portalOrigin());
       return;
     }
     void warp(() => {
@@ -390,17 +401,17 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
       lastGate = worldMode.gate;
       worldMode.stop();
       enterDungeon();
-    });
+    }, portalOrigin());
   }
 
   /**
    * The board's result. We dive into a portal; while it swallows the screen the d20 rolls over it,
    * then the result screen is built behind it and the portal opens onto it.
    */
-  async function openBreach(bonus: number, lines: string[]): Promise<void> {
+  async function openBreach(bonus: number, lines: string[], from: Origin | null): Promise<void> {
     if (warping) return;
     warping = true;
-    const portal = portalIn();
+    const portal = portalIn(from);
     try {
       await portal.closed;
       boardMode.stop();
@@ -419,7 +430,7 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
             { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
             Math.random,
           );
-          void warp(() => enterDungeon());
+          void warp(() => enterDungeon(), null, true);
         },
       });
     } finally {

@@ -789,11 +789,11 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .portal-veil {
   position: absolute; inset: 0; opacity: 0;
   background:
-    radial-gradient(circle at 50% 50%, rgba(45, 226, 230, 0.22), transparent 55%),
+    radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(45, 226, 230, 0.26), transparent 55%),
     linear-gradient(180deg, #07242b, #060b1d);
 }
 .portal-bloom {
-  position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+  position: absolute; left: var(--px, 50%); top: var(--py, 50%); width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
   border-radius: 50%; opacity: 0; filter: blur(2.5vmax);
   background: radial-gradient(circle, rgba(150, 240, 244, 0.5) 0, rgba(45, 226, 230, 0.32) 12%, rgba(139, 92, 246, 0.2) 26%, transparent 46%);
 }

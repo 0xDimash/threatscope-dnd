@@ -9,7 +9,7 @@ import { MAX_ALARM, MAX_HP } from '../board/rules';
 import type { HeroLook } from '../core/hero';
 import type { HeroClass } from '../core/types';
 import { t } from '../i18n';
-import type { BoardView } from '../render/board';
+import { cellToWorld, type BoardView } from '../render/board';
 import type { Stage } from '../render/stage';
 import { boardPadOn, boardSwipeOn, TOUCH_EVENT, touchControlsOn } from './touchControls';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
@@ -28,6 +28,8 @@ export interface BoardMode {
   setMission(marks: number | null): void;
   /** Best streak, alarm and HP lost since this mission started, for the gate roll. */
   stats(): BoardStats;
+  /** Where the gate stands in the scene (x, z), or null before a board exists. */
+  gatePoint(): { x: number; z: number } | null;
   readonly active: boolean;
   readonly hasMission: boolean;
 }
@@ -503,6 +505,10 @@ export function createBoardMode(
       const cells = mission !== null && mission > 0 ? game.board.marks.slice(0, mission) : null;
       view.setMission(cells, game.gateOpen);
       syncHud(music.now());
+    },
+
+    gatePoint() {
+      return game ? cellToWorld(game.board.gate, game.board.size) : null;
     },
 
     stats() {

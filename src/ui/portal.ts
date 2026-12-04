@@ -20,14 +20,25 @@ export interface Portal {
   open(): Promise<void>;
 }
 
-export function portalIn(): Portal {
+export interface Origin {
+  x: number;
+  y: number;
+}
+
+/** `from`: where on the screen the glow comes out (the portal in the scene). Default: the middle. */
+export function portalIn(from?: Origin | null): Portal {
   const root = el('div', 'portal');
   const veil = el('div', 'portal-veil');
   const bloom = el('div', 'portal-bloom');
+  const ox = from?.x ?? window.innerWidth / 2;
+  const oy = from?.y ?? window.innerHeight / 2;
+  root.style.setProperty('--px', `${ox}px`);
+  root.style.setProperty('--py', `${oy}px`);
   root.append(veil, bloom);
   document.body.appendChild(root);
 
   const camera = document.getElementById('game'); // the 3D view: the camera dolly is a zoom of it
+  if (camera) camera.style.transformOrigin = `${ox}px ${oy}px`; // the camera pushes toward the portal
   const calm = reduced();
 
   if (calm) {
@@ -65,6 +76,7 @@ export function portalIn(): Portal {
         const done = (): void => {
           root.remove();
           camera?.getAnimations().forEach((a) => a.cancel());
+          if (camera) camera.style.transformOrigin = '';
           resolve();
         };
         if (calm) {
@@ -93,8 +105,8 @@ export function portalIn(): Portal {
 }
 
 /** Close the portal, change the screen, open the portal. */
-export async function throughPortal(change: () => void | Promise<void>): Promise<void> {
-  const p = portalIn();
+export async function throughPortal(change: () => void | Promise<void>, from?: Origin | null): Promise<void> {
+  const p = portalIn(from);
   await p.closed;
   try {
     await change();

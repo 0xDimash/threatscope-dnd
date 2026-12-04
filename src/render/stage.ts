@@ -139,3 +139,12 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     },
   };
 }
+
+/** Where a point of the scene lands on the screen, in CSS pixels (null when it is behind the camera). */
+export function worldToScreen(stage: Stage, x: number, y: number, z: number): { x: number; y: number } | null {
+  const v = new THREE.Vector3(x, y, z).project(stage.camera);
+  if (v.z > 1) return null;
+  const c = stage.renderer.domElement;
+  const r = c.getBoundingClientRect();
+  return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height };
+}
