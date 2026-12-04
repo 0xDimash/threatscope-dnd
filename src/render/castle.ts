@@ -153,7 +153,7 @@ const RECENTRE = 1.1;
 const FADE_LEAD = 0.3;
 /** Opacity right after the hero enters; it then drops to zero over FADE_RANGE units of walking. */
 const FADE_START = 0.9;
-const FADE_RANGE = 3.2;
+const FADE_RANGE = 2.4;
 
 /** Sets one opacity on every material under an object (instanced voxel meshes). */
 function setOpacity(obj: THREE.Object3D, opacity: number): void {
@@ -252,7 +252,9 @@ export function createCastle(stage: Stage): Castle {
       const d = wz - heroPos.z; // how far past the wall the hero is
       if (d <= -FADE_LEAD) return 1;
       const left = 1 - Math.min(1, (d + FADE_LEAD) / FADE_RANGE);
-      return FADE_START * left;
+      // Blending is in linear light and every wall is a few cubes deep, so a plain ramp looks solid
+      // until the very end. Ramp what the eye sees evenly and curve it down to a real opacity.
+      return Math.pow(FADE_START * left, 3.4);
     };
     gateWall.forEach((o) => fadeTo(o, wallTarget(ROOM_HALF_D), dt));
     chambers.forEach((g, i) => {
