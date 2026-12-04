@@ -283,3 +283,19 @@ Mira is the guild scribe. Machine drafts, need a native speaker.
 - title.tagline: Жаман хакерлерді бұз.
 - title.start: Басты кейіпкер
 - title.info: Ойын туралы
+
+## Open world (village, NPC, compass)
+
+Machine drafts, need a native speaker.
+
+- world.talk: Сөйлесу
+- world.hint: WASD — жүру, Shift — жүгіру, E — сөйлесу. Көрсеткімен қақпаға бар.
+- world.compass.gate: Қақпа
+- world.compass.village: Ауыл
+- world.missionActive: Тапсырмаң қақпада күтіп тұр. Көрсеткіні ізде.
+- world.back: Ауылға оралдың. Жаңа келісім үшін Мирамен сөйлес.
+- npc.name: Мира, гильдия жазушысы
+- npc.leave: Қазір емес
+- npc.thinking: Мира келісіміңді жазып жатыр...
+- npc.quick: Шағын жұмыс: үш бөлме, үш әлсіз жер.
+- end.backToVillage: Ауылға оралу

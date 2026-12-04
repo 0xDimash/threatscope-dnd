@@ -255,5 +255,16 @@
   "settings.key.ok": "AI is connected.",
   "settings.key.none": "No AI key. The game uses saved content.",
   "settings.key.offline": "Offline mode is on.",
-  "settings.key.web": "Browser build: set ANTHROPIC_API_KEY on the server."
+  "settings.key.web": "Browser build: set ANTHROPIC_API_KEY on the server.",
+  "world.talk": "Talk",
+  "world.hint": "WASD to move, Shift to run, E to talk. Follow the arrow to the gate.",
+  "world.compass.gate": "Gate",
+  "world.compass.village": "Village",
+  "world.missionActive": "Your mission is waiting at the gate. Follow the arrow.",
+  "world.back": "Back in the village. Talk to Mira for a new contract.",
+  "npc.name": "Mira, guild scribe",
+  "npc.leave": "Not now",
+  "npc.thinking": "Mira is writing your contract...",
+  "npc.quick": "A small job: three rooms, three weak spots.",
+  "end.backToVillage": "Back to the village"
 }

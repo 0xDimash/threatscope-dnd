@@ -255,5 +255,16 @@
   "settings.key.ok": "ЖИ қосылған.",
   "settings.key.none": "ЖИ кілті жоқ. Ойын сақталған контентті қолданады.",
   "settings.key.offline": "Офлайн режим қосулы.",
-  "settings.key.web": "Браузер нұсқасы: серверде ANTHROPIC_API_KEY орнат."
+  "settings.key.web": "Браузер нұсқасы: серверде ANTHROPIC_API_KEY орнат.",
+  "world.talk": "Сөйлесу",
+  "world.hint": "WASD — жүру, Shift — жүгіру, E — сөйлесу. Көрсеткімен қақпаға бар.",
+  "world.compass.gate": "Қақпа",
+  "world.compass.village": "Ауыл",
+  "world.missionActive": "Тапсырмаң қақпада күтіп тұр. Көрсеткіні ізде.",
+  "world.back": "Ауылға оралдың. Жаңа келісім үшін Мирамен сөйлес.",
+  "npc.name": "Мира, гильдия жазушысы",
+  "npc.leave": "Қазір емес",
+  "npc.thinking": "Мира келісіміңді жазып жатыр...",
+  "npc.quick": "Шағын жұмыс: үш бөлме, үш әлсіз жер.",
+  "end.backToVillage": "Ауылға оралу"
 }

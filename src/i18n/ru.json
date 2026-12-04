@@ -255,5 +255,16 @@
   "settings.key.ok": "ИИ подключён.",
   "settings.key.none": "Нет ключа ИИ. Игра использует сохранённый контент.",
   "settings.key.offline": "Офлайн-режим включён.",
-  "settings.key.web": "Браузерная версия: задай ANTHROPIC_API_KEY на сервере."
+  "settings.key.web": "Браузерная версия: задай ANTHROPIC_API_KEY на сервере.",
+  "world.talk": "Говорить",
+  "world.hint": "WASD — идти, Shift — бежать, E — говорить. Иди за стрелкой к воротам.",
+  "world.compass.gate": "Ворота",
+  "world.compass.village": "Деревня",
+  "world.missionActive": "Твоё задание ждёт у ворот. Следуй за стрелкой.",
+  "world.back": "Ты снова в деревне. Поговори с Мирой о новом контракте.",
+  "npc.name": "Мира, писарь гильдии",
+  "npc.leave": "Не сейчас",
+  "npc.thinking": "Мира пишет твой контракт...",
+  "npc.quick": "Небольшая работа: три комнаты, три слабых места.",
+  "end.backToVillage": "Вернуться в деревню"
 }
