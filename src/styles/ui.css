@@ -245,6 +245,7 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
   filter: drop-shadow(0 0 6px rgba(45, 226, 230, 0.6));
 }
 .world-compass-label { font-size: 0.7em; color: var(--muted); }
+.world-bar .pixel-icon { width: 1.6em; height: 1.6em; }
 .world-bar {
   position: fixed; right: 1.4em; bottom: 1.4em;
   display: flex; flex-direction: row; gap: 0.6em; align-items: flex-end;

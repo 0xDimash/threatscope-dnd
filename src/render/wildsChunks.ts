@@ -7,7 +7,7 @@ const SHARED_GEOMETRY = new THREE.BoxGeometry(VOXEL * 0.96, VOXEL * 0.96, VOXEL 
 const GROUND_GEOMETRY = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE);
 
 /** Three shared ground materials, one per chunk tint. */
-const GROUND_MATERIALS: THREE.MeshStandardMaterial[] = [0x1d4d3a, 0x23406e, 0x4a3a2a].map(
+const GROUND_MATERIALS: THREE.MeshStandardMaterial[] = [0x1d4d3a, 0x2a4a2c, 0x3a4630].map(
   (color) => new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0 }),
 );
 
