@@ -76,7 +76,8 @@ export function setMuted(m: boolean): void {
 
 let ctx: AudioContext | null = null;
 
-function context(): AudioContext | null {
+/** The shared AudioContext, created on first use. Null when the browser has no Web Audio. */
+export function audioContext(): AudioContext | null {
   if (ctx) return ctx;
   const Ctor = typeof window !== 'undefined' ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined;
   if (!Ctor) return null;
@@ -91,7 +92,7 @@ function context(): AudioContext | null {
 /** Plays one sound. Does nothing when muted or when the browser has no Web Audio. */
 export function play(name: SoundName): void {
   if (isMuted()) return;
-  const c = context();
+  const c = audioContext();
   if (!c) return;
   if (c.state === 'suspended') void c.resume();
   const t0 = c.currentTime;
@@ -117,7 +118,7 @@ let hum: { stop(): void } | null = null;
 export function startHum(): void {
   humWanted = true;
   if (hum || isMuted()) return;
-  const c = context();
+  const c = audioContext();
   if (!c) return;
   if (c.state === 'suspended') void c.resume();
   const g = c.createGain();

@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { runMode } from './flow';
 
 describe('runMode', () => {
-  it('uses the open world when walk mode is on at the start', () => {
-    expect(runMode(true)).toBe('world');
+  it('picks the board by default when walk is on', () => {
+    expect(runMode(true)).toBe('board');
   });
 
-  it('uses the old room flow when walk mode is off at the start', () => {
+  it('honours an explicit overworld of world', () => {
+    expect(runMode(true, 'world')).toBe('world');
+    expect(runMode(true, 'board')).toBe('board');
+  });
+
+  it('is rooms when walk is off whatever the overworld', () => {
     expect(runMode(false)).toBe('rooms');
+    expect(runMode(false, 'world')).toBe('rooms');
   });
 });

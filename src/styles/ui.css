@@ -261,3 +261,85 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 #ui .world-ui > .world-compass,
 #ui .world-ui > .walk-prompt,
 #ui .world-ui > .walk-hint { pointer-events: none; }
+
+/* board mode */
+.board-top {
+  position: fixed; top: 1.2em; left: 1.2em;
+  display: flex; gap: 0.8em; align-items: center;
+}
+.board-ring {
+  width: 3.4em; height: 3.4em;
+  border: 4px solid var(--teal); border-radius: 50%;
+  box-shadow: 0 0 18px rgba(45, 226, 230, 0.5), inset 0 0 12px rgba(45, 226, 230, 0.25);
+  display: grid; place-items: center;
+  transform-origin: center;
+  transition: transform 40ms linear, opacity 40ms linear;
+}
+.board-ring::after {
+  content: ''; width: 0.7em; height: 0.7em;
+  background: var(--teal); border-radius: 50%;
+  box-shadow: 0 0 8px rgba(45, 226, 230, 0.8);
+}
+.board-meters {
+  display: flex; flex-direction: column; gap: 0.35em;
+  background: var(--panel); border: 3px solid var(--edge); padding: 0.4em 0.6em;
+}
+.board-row { display: flex; gap: 0.5em; align-items: center; font-size: 0.72em; }
+.board-label { color: var(--muted); min-width: 4.4em; }
+.board-alarm {
+  width: 9em; height: 0.8em;
+  background: #050a1e; border: 2px solid var(--edge);
+}
+.board-alarm > i { display: block; height: 100%; width: 0; background: var(--amber); transition: width 0.2s linear; }
+.board-alarm.hot > i { background: var(--red); }
+.board-hp { display: flex; gap: 0.2em; }
+.board-hp span { width: 0.8em; height: 0.8em; background: #050a1e; border: 2px solid var(--edge); }
+.board-hp span.on { background: var(--red); border-color: var(--red); box-shadow: 0 0 6px rgba(255, 59, 78, 0.6); }
+
+.board-judge {
+  position: fixed; left: 50%; top: 30%; transform: translateX(-50%);
+  text-align: center; pointer-events: none;
+  text-shadow: 0 2px 0 #04060f, 0 0 16px rgba(45, 226, 230, 0.35);
+}
+.board-judge-title {
+  font-weight: 800; font-size: 1.6em; letter-spacing: 0.08em; color: var(--amber);
+}
+.board-judge-detail { font-size: 0.8em; color: var(--muted); margin-top: 0.2em; }
+.board-judge.miss .board-judge-title { color: var(--red); }
+.board-judge.mark .board-judge-title { color: var(--amber); }
+
+.board-compass {
+  position: fixed; top: 1.2em; right: 1.2em;
+  display: flex; flex-direction: column; align-items: center; gap: 0.2em;
+  background: var(--panel); border: 3px solid var(--edge); padding: 0.35em 0.7em;
+}
+.board-compass-arrow {
+  width: 28px; height: 28px; background: var(--amber);
+  clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%);
+  transform-origin: center; transition: transform 80ms linear;
+  filter: drop-shadow(0 0 6px rgba(255, 176, 32, 0.6));
+}
+.board-compass-label { font-size: 0.7em; color: var(--muted); }
+
+.board-pad {
+  position: fixed; left: 1.2em; bottom: 1.2em;
+  display: none;
+  grid-template-columns: repeat(3, 2.8em);
+  grid-template-rows: repeat(3, 2.8em);
+  gap: 0.25em;
+}
+.board-pad .btn { min-height: 0; height: 100%; padding: 0; font-size: 1.2em; }
+.board-pad .up { grid-area: 1 / 2; }
+.board-pad .left { grid-area: 2 / 1; }
+.board-pad .down { grid-area: 3 / 2; }
+.board-pad .right { grid-area: 2 / 3; }
+@media (pointer: coarse) { .board-pad { display: grid; } }
+
+#ui .board-ui > .board-top,
+#ui .board-ui > .board-judge,
+#ui .board-ui > .board-compass,
+#ui .board-ui > .board-pad,
+#ui .board-ui > .walk-prompt,
+#ui .board-ui > .walk-hint { pointer-events: none; }
+#ui .board-ui > .board-pad .btn { pointer-events: auto; }
+#ui .board-ui > .board-meters { pointer-events: none; }

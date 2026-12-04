@@ -20,6 +20,8 @@ import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
 import { createCastle, type Castle } from '../render/castle';
 import { createWilds, type Wilds } from '../render/wilds';
+import { createBoardView, type BoardView } from '../render/board';
+import { createMusic, type Music } from '../audio/music';
 import type { Vec2 } from '../render/walkLogic';
 import { exitPoint, gatePlacement, NPC_POS } from '../world/gen';
 import { hideLens, highlightRooms, showLens } from '../render/lens';
@@ -41,6 +43,7 @@ import * as titleScreen from './title';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
 import { runMode } from './flow';
+import { createBoardMode, type BoardMode } from './boardMode';
 import { createWorldMode, type WorldMode } from './worldMode';
 
 type Handle = { hide(): void };
@@ -95,8 +98,13 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let walk: WalkMode;
   let wilds: Wilds;
   let worldMode: WorldMode;
+  let boardView: BoardView;
+  let boardMode: BoardMode;
+  let music: Music;
   /** True while this run uses the open world (the village, the NPC and the gate). */
   let worldRun = false;
+  /** True while the overworld is the rhythm board rather than the village. */
+  let boardRun = false;
   let worldSeed = 0;
   let missions = 0;
   let talking = false;
@@ -130,7 +138,9 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     clear();
     walk.stop();
     worldMode.stop();
+    boardMode.stop();
     worldRun = false;
+    boardRun = false;
     talking = false;
     world.hideAll();
     state = emptyState();
@@ -182,19 +192,31 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     startRun();
   }
 
-  /** Starts a run: the open world (village, NPC, gate) or, with walk mode off, the old contract screen. */
+  /** Starts a run: the rhythm board, the old village, or, with walk mode off, the contract screen. */
   function startRun(): void {
-    worldRun = runMode(isWalkEnabled()) === 'world';
+    const mode = runMode(isWalkEnabled());
+    worldRun = mode !== 'rooms';
+    boardRun = mode === 'board';
     if (!worldRun) {
       void toContract();
       return;
     }
     worldSeed = Math.floor(Math.random() * 2147483647);
     missions = 0;
-    enterWorld();
+    if (boardRun) enterBoard();
+    else enterWorld();
   }
 
   // ---- the open world ---------------------------------------------------------------
+
+  /** The board: a fresh 9 by 9 grid, the mission gone until Mira offers one. */
+  function enterBoard(seed = worldSeed): void {
+    clear();
+    world.hideAll();
+    walk.stop();
+    talking = false;
+    boardMode.start({ seed, hero: state.hero });
+  }
 
   function enterWorld(at?: Vec2): void {
     clear();
@@ -213,7 +235,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   async function talkToNpc(): Promise<void> {
     if (talking) return;
-    if (worldMode.gate) {
+    if (boardRun ? boardMode.hasMission : !!worldMode.gate) {
       worldToast(t('world.missionActive'));
       return;
     }
@@ -243,7 +265,12 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
               );
             }
             missions += 1;
-            worldMode.setMission(gatePlacement(worldSeed + missions, NPC_POS));
+            if (boardRun) {
+              const marks = Math.min(5, Math.max(3, state.dungeon?.spots.length ?? 3));
+              boardMode.setMission(marks);
+            } else {
+              worldMode.setMission(gatePlacement(worldSeed + missions, NPC_POS));
+            }
           },
           onAsk: (q) => ai().npcChat(lang(), q).then((l) => l.text),
           onLeave: () => {
@@ -261,6 +288,11 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   /** The hero walks into the gate: only this mission's dungeon gets built. */
   function enterGate(): void {
+    if (boardRun) {
+      boardMode.stop();
+      enterDungeon();
+      return;
+    }
     // stop() clears the mission, so remember where the gate was for the way back
     lastGate = worldMode.gate;
     worldMode.stop();
@@ -269,6 +301,11 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   /** After the end screen: back outside the gate, the mission gone, the village far behind. */
   function backToWorld(): void {
+    if (boardRun) {
+      enterBoard(worldSeed + missions);
+      worldToast(t('board.back'));
+      return;
+    }
     const gate = lastGate;
     lastGate = null;
     worldMode.setMission(null);
@@ -510,6 +547,15 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   });
   wilds = createWilds(stage);
   worldMode = createWorldMode(ui, stage, wilds, {
+    onTalk: () => void talkToNpc(),
+    onGate: enterGate,
+    onSkills: openSkills,
+    onSettings: openSettings,
+    isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
+  });
+  music = createMusic();
+  boardView = createBoardView(stage);
+  boardMode = createBoardMode(ui, stage, boardView, music, {
     onTalk: () => void talkToNpc(),
     onGate: enterGate,
     onSkills: openSkills,

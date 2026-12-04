@@ -306,3 +306,24 @@ Machine drafts, need a native speaker.
 
 - npc.ask: Сұрау
 - npc.askPlaceholder: Мирадан бірдеңе сұра...
+
+## Rhythm board (src/ui/boardMode.ts)
+
+Machine drafts, need a native speaker. `board.save` fills `{result}` with the localized Good/Miss text.
+
+- board.hint: Көрсеткілер немесе WASD — секіру, E — сөйлесу. Сенсорда түртіп сырғыз. Соққыға дәл түс.
+- board.perfect: Керемет
+- board.good: Жақсы
+- board.miss: Мүлт
+- board.alarm: Дабыл
+- board.hp: Өмір
+- board.save: Тұзақ сынағы {roll} қарсы {dc}: {result}
+- board.markFound: Әлсіз жер {n}/{total}
+- board.gateLocked: Барлық әлсіз жер табылмайынша қақпа жабық.
+- board.down: Құладың. Басына қайт.
+- board.back: Тақтаға оралдың. Жаңа келісім үшін Мирамен сөйлес.
+- board.compass: Мақсат {n} шаршы
+- board.pad.up: Жоғары
+- board.pad.down: Төмен
+- board.pad.left: Солға
+- board.pad.right: Оңға
