@@ -1,8 +1,8 @@
 import type { Bridge } from '../bridge';
 import { isMuted, setMuted } from '../audio/sound';
 import { t } from '../i18n';
+import { getQuality, setQuality } from '../render/quality';
 import { button, el, layer } from './dom';
-import { qualityButton } from './qualityControl';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
 export interface SettingsOptions {
@@ -38,33 +38,37 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     node.replaceChildren();
     const panel = el('div', 'panel col');
     const head = el('div', 'panel-head');
-    const x = button('×', o.onClose, 'close');
+    const x = button('×', o.onClose, 'close', 'Escape');
     x.setAttribute('aria-label', t('btn.close'));
     head.append(el('h2', '', t('settings.title')), x);
     panel.appendChild(head);
 
-    panel.appendChild(qualityButton());
+    panel.appendChild(
+      button(`${t('settings.quality')}: ${t(`settings.quality.${getQuality()}`)}`, () => {
+        setQuality(getQuality() === 'high' ? 'low' : 'high');
+        render();
+      }, '', '1'),
+    );
 
-    const walk = button('', () => {
-      setWalkEnabled(!isWalkEnabled());
-      render();
-    });
-    walk.textContent = `${t('settings.walk')}: ${t(isWalkEnabled() ? 'settings.on' : 'settings.off')}`;
-    panel.appendChild(walk);
+    panel.appendChild(
+      button(`${t('settings.walk')}: ${t(isWalkEnabled() ? 'settings.on' : 'settings.off')}`, () => {
+        setWalkEnabled(!isWalkEnabled());
+        render();
+      }, '', '2'),
+    );
 
-    const snd = button('', () => {
-      setMuted(!isMuted());
-      render();
-    });
-    snd.textContent = `${t('settings.sound')}: ${t(isMuted() ? 'settings.off' : 'settings.on')}`;
-    panel.appendChild(snd);
+    panel.appendChild(
+      button(`${t('settings.sound')}: ${t(isMuted() ? 'settings.off' : 'settings.on')}`, () => {
+        setMuted(!isMuted());
+        render();
+      }, '', '3'),
+    );
 
-    const off = button('', () => {
+    const off = button(`${t('settings.offline')}: ${t(offline ? 'settings.on' : 'settings.off')}`, () => {
       offline = !offline;
       o.onOffline(offline);
       render();
-    });
-    off.textContent = `${t('settings.offline')}: ${t(offline ? 'settings.on' : 'settings.off')}`;
+    }, '', '4');
     panel.append(off, el('p', 'tag', t('settings.offline.hint')));
 
     panel.append(el('h3', '', t('settings.ai')), status);
@@ -96,14 +100,5 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
   node.addEventListener('click', (e) => {
     if (e.target === node) o.onClose();
   });
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') o.onClose();
-  };
-  window.addEventListener('keydown', onKey);
-  return {
-    hide: () => {
-      window.removeEventListener('keydown', onKey);
-      remove();
-    },
-  };
+  return { hide: remove };
 }

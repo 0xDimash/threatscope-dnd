@@ -60,27 +60,14 @@ export function show(
     panel.append(chatRow, reply);
     first = input;
   }
-  const accept = button(t('contract.accept'), h.onAccept, 'primary');
+  const accept = button(t('contract.accept'), h.onAccept, 'primary', 'A');
   const row = el('div', 'row');
-  row.append(accept, button(t('npc.leave'), h.onLeave));
+  row.append(accept, button(t('npc.leave'), h.onLeave, '', 'Escape'));
   panel.appendChild(row);
   node.appendChild(panel);
-
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      h.onLeave();
-    }
-  };
-  window.addEventListener('keydown', onKeyDown);
   (first ?? accept).focus();
 
-  return {
-    hide() {
-      window.removeEventListener('keydown', onKeyDown);
-      hide();
-    },
-  };
+  return { hide };
 }
 
 export function showThinking(root: HTMLElement): { hide(): void } {
