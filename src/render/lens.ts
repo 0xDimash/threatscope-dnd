@@ -18,7 +18,7 @@ function riskColor(risk: number): number {
 function label(lines: string[], color: string): THREE.Sprite {
   const c = document.createElement('canvas');
   c.width = 320;
-  c.height = 120;
+  c.height = lines[2] ? 160 : 120;
   const g = c.getContext('2d');
   if (g) {
     g.textAlign = 'center';
@@ -33,11 +33,16 @@ function label(lines: string[], color: string): THREE.Sprite {
     g.fillStyle = color;
     g.font = '700 38px "Noto Sans", sans-serif';
     g.fillText(lines[1], c.width / 2, 98, c.width - 20);
+    if (lines[2]) {
+      g.fillStyle = '#ffb020';
+      g.font = '700 26px "Noto Sans", sans-serif';
+      g.fillText(lines[2], c.width / 2, 142, c.width - 20);
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  s.scale.set(1.7, 0.64, 1);
+  s.scale.set(1.7, lines[2] ? 0.85 : 0.64, 1);
   return s;
 }
 
@@ -106,7 +111,7 @@ function create(stage: Stage): LensView {
         g.position.set(X[room], 0, 0);
         tiles.set(room, g);
         root.add(g);
-        const l = label([t(`room.${room}`), `${t('lens.risk')}: ${risk}`], `#${riskColor(risk).toString(16).padStart(6, '0')}`);
+        const l = label([t(`room.${room}`), `${t('lens.risk')}: ${risk}`, ...(facts.heirs?.includes(room) ? [t('lens.heir')] : [])], `#${riskColor(risk).toString(16).padStart(6, '0')}`);
         l.position.set(X[room], 1.5, 0.2);
         root.add(l);
       }

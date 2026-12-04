@@ -256,3 +256,53 @@ All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*,
 - walk.search: Іздеу
 - walk.hint: WASD — жүру, Shift — жүгіру, E — әрекет
 - walk.gate: Зынданға кіру
+
+## Offline cache (src/content/cache/kk.json)
+
+All 12 contracts (story, worry), 12 Oracle lines and 8 boss lines were drafted by AI on 2026-12-04 and need a native speaker. Check first: "Жасанды дауыс", "Дрондары қала бойынша...", and the boss lines.
+
+## Sound setting
+
+- settings.sound: Дыбыс (machine draft)
+
+## Heir (Мұрагер)
+
+- auction.heir: Әлсіз тіркелгі мұраға қалады: келесі бөлме де кіру нүктесіне айналады.
+- lens.heir: Мұрагер: қол жеткізу мұраға қалды
+
+## NPC greetings (src/ai/fallback.ts)
+
+Mira is the guild scribe. Machine drafts, need a native speaker.
+
+- npc.greeting.1: Қош келдің, хакер. Гилдияда абай қолдарға арналған тыныш жұмыс бар.
+- npc.greeting.2: Мира, жазушылар гильдиясынан, қызметіңде. Ауылыма әлсіз есіктерді табатын көз керек.
+- npc.greeting.3: Көргеніме қуаныштымын. Гилдия саған лайық келісім жазды.
+
+## Title screen
+
+- title.tagline: Жаман хакерлерді бұз.
+- title.start: Басты кейіпкер
+- title.info: Ойын туралы
+
+## Open world (village, NPC, compass)
+
+Machine drafts, need a native speaker.
+
+- world.talk: Сөйлесу
+- world.hint: WASD — жүру, Shift — жүгіру, E — сөйлесу, Q/R немесе тінтуір — камераны бұру. Көрсеткімен қақпаға бар.
+- world.compass.gate: Қақпа
+- world.compass.village: Ауыл
+- world.missionActive: Тапсырмаң қақпада күтіп тұр. Көрсеткіні ізде.
+- world.back: Ауылға оралдың. Жаңа келісім үшін Мирамен сөйлес.
+- npc.name: Мира, гильдия жазушысы
+- npc.leave: Қазір емес
+- npc.thinking: Мира келісіміңді жазып жатыр...
+- npc.quick: Шағын жұмыс: үш бөлме, үш әлсіз жер.
+- end.backToVillage: Ауылға оралу
+
+## NPC chat
+
+Machine drafts, need a native speaker.
+
+- npc.ask: Сұрау
+- npc.askPlaceholder: Мирадан бірдеңе сұра...

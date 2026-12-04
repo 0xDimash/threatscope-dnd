@@ -1,4 +1,5 @@
 import type { Dungeon } from './dungeon'
+import { chainStarts } from './ricochet'
 import { ROOM_ORDER } from './types'
 import type { RoomId } from './types'
 
@@ -28,9 +29,8 @@ export function resolveBoss(d: Dungeon, algorithm: DefenseCard[]): BossResult {
 
   // Every compromised room gives the Bad Hacker an entry point; the chain
   // ricochets forward with 30/20/10 base damage.
-  const soldRooms = ROOM_ORDER.filter((room) =>
-    d.spots.some((spot) => spot.room === room && spot.decision === 'sold'),
-  )
+  // A sold weak account also starts a chain in the next room (Heir, see ricochet.ts).
+  const soldRooms = chainStarts(d)
   const damageByRoom = new Map<RoomId, number>()
 
   for (const startRoom of soldRooms) {

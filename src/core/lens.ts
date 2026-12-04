@@ -1,6 +1,7 @@
 import type { Ai } from '../ai/roles'
 import type { LensAnswer, LensFacts } from '../ai/schemas'
 import type { Dungeon } from './dungeon'
+import { chainStarts, heirRooms } from './ricochet'
 import { ROOM_ORDER } from './types'
 import type { Lang } from './types'
 
@@ -31,9 +32,7 @@ export function buildFacts(d: Dungeon): LensFacts {
     return { room, found, unfound, risk: Math.min(100, 25 * unfound) }
   })
 
-  const soldRooms = ROOM_ORDER.filter((room) =>
-    d.spots.some((spot) => spot.room === room && spot.decision === 'sold'),
-  )
+  const soldRooms = chainStarts(d)
   const seen = new Set<string>()
   const arcs: LensFacts['arcs'] = []
 
@@ -53,7 +52,7 @@ export function buildFacts(d: Dungeon): LensFacts {
     }
   }
 
-  return { rooms, arcs, decoy: null }
+  return { rooms, arcs, decoy: null, heirs: heirRooms(d) }
 }
 
 export function sanitizeQuestion(s: string): string {

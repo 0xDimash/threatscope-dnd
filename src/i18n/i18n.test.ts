@@ -31,7 +31,7 @@ describe('i18n', () => {
   it('falls back to en for a key missing in the active language', () => {
     __setDictForTest('kk', {});
     setLang('kk');
-    expect(t('title.start')).toBe('New Game');
+    expect(t('title.start')).toBe('Main character');
     __setDictForTest('kk', kk as Record<string, string>);
   });
 

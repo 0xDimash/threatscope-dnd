@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import type { HeroLook } from '../core/hero';
 import type { HeroClass, RoomId } from '../core/types';
 import { crackMaterial } from './fx';
-import { applyLook, buildModel, HERO_MODELS, type ModelDef } from './models';
+import { applyLook, buildModel, buildRiggedHero, type ModelDef, updateWalkRig } from './models';
 import { PALETTE } from './palette';
 import { buildRoom, type SpotView } from './rooms';
 import type { Stage } from './stage';
 import { buildVoxelModel, VOXEL } from './voxel';
-import { chamberZ, ROOM_HALF_D, searchPoints, type Vec2 } from './walkLogic';
+import { chamberZ, ROOM_HALF_D, searchPoints, snapHeading, type Vec2 } from './walkLogic';
 
 const FLOOR_W = 70; // 7 m
 const FLOOR_D = 50; // 5 m
@@ -236,6 +236,7 @@ export function createCastle(stage: Stage): Castle {
   };
 
   stage.onFrame((_, dt) => {
+    if (heroGroup) updateWalkRig(heroGroup, dt, walkingNow);
     // portcullis drop
     for (let i = closing.length - 1; i >= 0; i--) {
       const c = closing[i];
@@ -338,7 +339,7 @@ export function createCastle(stage: Stage): Castle {
         chambers.set(i, g);
       });
 
-      heroGroup = buildModel(HERO_MODELS[hero.cls]);
+      heroGroup = buildRiggedHero(hero.cls);
       applyLook(heroGroup, hero.look);
       heroGroup.scale.setScalar(1.0);
       heroGroup.position.set(0, 0, 5);
@@ -379,7 +380,8 @@ export function createCastle(stage: Stage): Castle {
       heroPos.set(pos.x, 0, pos.z);
       if (!heroGroup) return;
       heroGroup.position.set(pos.x, 0, pos.z);
-      heroGroup.rotation.y = Math.PI - nextHeading;
+      // the hero turns in 45 degree steps, instantly
+      heroGroup.rotation.y = Math.PI - snapHeading(nextHeading);
     },
 
     setSpots(index, found, unfound) {

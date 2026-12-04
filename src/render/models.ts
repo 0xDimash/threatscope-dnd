@@ -242,6 +242,34 @@ export const ENEMY_MODELS: Record<
   },
 };
 
+/** The village scribe: a hooded, robed figure reading a glowing book. */
+export const NPC_MODEL: ModelDef = {
+  depth: 3,
+  glow: 'e',
+  palette: {
+    r: PALETTE.violet,
+    d: PALETTE.dark,
+    s: SKIN_TONES[0],
+    e: PALETTE.teal,
+    b: 0xd9c9a0,
+  },
+  sprite: [
+    '..rrrrr..',
+    '.rrrrrrr.',
+    '.rrdddrr.',
+    '.rdsssdr.',
+    '.rdsesdr.',
+    '.rdsssdr.',
+    '.rrrrrrr.',
+    'rrrrrrrrr',
+    'rrrrrrrrr',
+    'rrrbbbrrr',
+    '.rrrrrrr.',
+    '.rrrrrrr.',
+    '..rr.rr..',
+  ],
+};
+
 /** Recolours the skin (s), hair (h) and outfit (c) voxels of a built hero. */
 export function applyLook(group: THREE.Group, look: HeroLook): void {
   // A small number is an index into the palette; a large one is a raw 0xRRGGBB colour.
@@ -259,4 +287,181 @@ export function applyLook(group: THREE.Group, look: HeroLook): void {
     const mat = o.material as THREE.MeshStandardMaterial;
     mat.color.setHex(color);
   });
+}
+
+// ---- walking frames ---------------------------------------------------------------------
+
+/** The last rows of every hero sprite are the legs (the belt ends above them). */
+export const LEG_ROWS = 3;
+/** Only these colour keys belong to a leg; anything else in those rows (a staff) stays put. */
+const LEG_KEYS = 'dm';
+
+export type WalkFrameName = 'idle' | 'stepL' | 'stepR';
+
+/**
+ * A copy of the sprite posed for a step. Every voxel that moves, moves by whole voxels:
+ * the lifted leg goes up one, the hand on the same side goes down one and the other hand up one,
+ * and everything above the legs leans one column toward the planted foot.
+ * Rows are padded by one empty column on each side so a leaning body keeps its voxels.
+ * `null` returns the sprite untouched (the standing pose).
+ */
+export function poseRows(rows: string[], step: 'left' | 'right' | null): string[] {
+  if (!step) return [...rows];
+  const w = rows[0].length;
+  const grid = rows.map((r) => ['.', ...r, '.']);
+  const mid = Math.floor(w / 2) + 1;
+  const legStart = rows.length - LEG_ROWS;
+  const sideOf = (x: number): 'left' | 'right' => (x < mid ? 'left' : 'right');
+
+  // 1. the lifted leg moves up one voxel (its foot row becomes free)
+  for (let y = legStart; y < rows.length; y++) {
+    for (let x = 0; x < grid[y].length; x++) {
+      const ch = grid[y][x];
+      if (!LEG_KEYS.includes(ch) || x === mid || sideOf(x) !== step) continue;
+      if (grid[y - 1][x] === '.') grid[y - 1][x] = ch;
+      grid[y][x] = '.';
+    }
+  }
+
+  // 2. hands swing: the hand on the lifted side drops one voxel, the other rises one
+  const handRows = [Math.max(0, legStart - 5), legStart - 1];
+  const hands: Array<[number, number]> = [];
+  for (let y = handRows[0]; y <= handRows[1]; y++) {
+    for (let x = 0; x < grid[y].length; x++) {
+      if (grid[y][x] !== 's') continue;
+      if (x > 2 && x < grid[y].length - 3) continue; // skin in the middle is the face
+      hands.push([y, x]);
+    }
+  }
+  // move the lower ones first when going down and the upper ones first when going up, so none collide
+  for (const down of [true, false]) {
+    const side = down ? step : step === 'left' ? 'right' : 'left';
+    const mine = hands.filter(([, x]) => sideOf(x) === side).sort((p, q) => (down ? q[0] - p[0] : p[0] - q[0]));
+    for (const [y, x] of mine) {
+      const ty = y + (down ? 1 : -1);
+      if (ty < 0 || ty >= legStart || grid[ty][x] !== '.') continue;
+      grid[ty][x] = 's';
+      grid[y][x] = '.';
+    }
+  }
+
+  // 3. the upper body leans one column toward the planted foot
+  const dx = step === 'left' ? 1 : -1;
+  for (let y = 0; y < legStart; y++) {
+    const row = grid[y];
+    const moved = row.map(() => '.');
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === '.') continue;
+      const nx = x + dx;
+      if (nx >= 0 && nx < row.length) moved[nx] = row[x];
+    }
+    grid[y] = moved;
+  }
+  return grid.map((r) => r.join(''));
+}
+
+function poseDef(def: ModelDef, lift: 'left' | 'right' | null): ModelDef {
+  return {
+    ...def,
+    sprite: poseRows(def.sprite, lift),
+    face: def.face ? poseRows(def.face, lift) : undefined,
+  };
+}
+
+/**
+ * Front and back movement of a step, on a grid made by `toGrid(poseDef(...))` (already padded one
+ * column per side). The lifted leg and the opposite hand swing forward (+z), the planted leg and
+ * the hand on the lifted side swing back. The grid gets one empty row of padding at the front and
+ * at the back so the swing keeps every voxel.
+ */
+export function swingGrid(grid: string[][], step: 'left' | 'right'): string[][] {
+  const width = grid[0][0].length;
+  const mid = Math.floor((width - 2) / 2) + 1;
+  const empty = '.'.repeat(width);
+  const sideOf = (x: number): 'left' | 'right' => (x < mid ? 'left' : 'right');
+
+  return grid.map((layer, y) => {
+    const out = [empty, ...layer.map(() => empty), empty].map((r) => [...r]);
+    const legLayer = y < LEG_ROWS;
+    const handLayer = y >= LEG_ROWS && y <= LEG_ROWS + 4;
+    layer.forEach((row, z) => {
+      [...row].forEach((ch, x) => {
+        if (ch === '.') return;
+        let dz = 0;
+        if (legLayer && LEG_KEYS.includes(ch) && x !== mid) dz = sideOf(x) === step ? 1 : -1;
+        else if (handLayer && ch === 's' && (x <= 2 || x >= width - 3)) dz = sideOf(x) === step ? -1 : 1;
+        const nz = z + 1 + dz;
+        if (out[nz][x] === '.') out[nz][x] = ch;
+      });
+    });
+    return out.map((r) => r.join(''));
+  });
+}
+
+/** The voxel model of one pose (null = standing). */
+export function buildPosed(def: ModelDef, step: 'left' | 'right' | null): THREE.Group {
+  const grid = toGrid(poseDef(def, step));
+  return buildVoxelModel(step ? swingGrid(grid, step) : grid, def.palette, def.glow);
+}
+
+export interface WalkRig {
+  frames: Record<WalkFrameName, THREE.Group>;
+  /** seconds spent walking since the last stop */
+  time: number;
+  current: WalkFrameName;
+}
+
+/**
+ * A hero made of three voxel poses: standing, left foot up, right foot up. The walk swaps
+ * between them (see `walkFrame`), a stop goes back to standing. The voxels are those of
+ * `HERO_MODELS[cls]`, so `applyLook` recolours every pose.
+ */
+export function buildRiggedHero(cls: HeroClass): THREE.Group {
+  const def = HERO_MODELS[cls];
+  const root = new THREE.Group();
+  const frames: Record<WalkFrameName, THREE.Group> = {
+    idle: buildPosed(def, null),
+    stepL: buildPosed(def, 'left'),
+    stepR: buildPosed(def, 'right'),
+  };
+  for (const [name, g] of Object.entries(frames)) {
+    g.visible = name === 'idle';
+    root.add(g);
+  }
+  const rig: WalkRig = { frames, time: 0, current: 'idle' };
+  root.userData.rig = rig;
+  return root;
+}
+
+/** Seconds each walk frame stays on screen. */
+export const FRAME_TIME = 0.14;
+/** How far the whole body rises on the passing frames, in voxels. */
+export const BOB_VOXELS = 1;
+
+const CYCLE: Array<{ frame: WalkFrameName; lift: number }> = [
+  { frame: 'stepL', lift: 0 },
+  { frame: 'idle', lift: BOB_VOXELS },
+  { frame: 'stepR', lift: 0 },
+  { frame: 'idle', lift: BOB_VOXELS },
+];
+
+/** Which pose to show after `time` seconds of walking, and how many voxels the body is lifted. */
+export function walkFrame(time: number): { frame: WalkFrameName; lift: number } {
+  const i = Math.floor(Math.max(0, time) / FRAME_TIME) % CYCLE.length;
+  return CYCLE[i];
+}
+
+/** Call every frame. Walking steps through the poses; stopping shows the standing pose. */
+export function updateWalkRig(group: THREE.Group, dt: number, walking: boolean): void {
+  const rig = group.userData.rig as WalkRig | undefined;
+  if (!rig) return;
+  const pose = walking ? walkFrame((rig.time += Math.min(dt, 0.05))) : { frame: 'idle' as const, lift: 0 };
+  if (!walking) rig.time = 0;
+  if (pose.frame !== rig.current) {
+    rig.frames[rig.current].visible = false;
+    rig.frames[pose.frame].visible = true;
+    rig.current = pose.frame;
+  }
+  // the body hops one voxel on the passing frames
+  group.children.forEach((c) => (c.position.y = pose.lift * 0.1));
 }

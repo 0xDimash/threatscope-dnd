@@ -1,4 +1,5 @@
 import type { Bridge } from '../bridge';
+import { isMuted, setMuted } from '../audio/sound';
 import { t } from '../i18n';
 import { button, el, layer } from './dom';
 import { qualityButton } from './qualityControl';
@@ -50,6 +51,13 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     });
     walk.textContent = `${t('settings.walk')}: ${t(isWalkEnabled() ? 'settings.on' : 'settings.off')}`;
     panel.appendChild(walk);
+
+    const snd = button('', () => {
+      setMuted(!isMuted());
+      render();
+    });
+    snd.textContent = `${t('settings.sound')}: ${t(isMuted() ? 'settings.off' : 'settings.on')}`;
+    panel.appendChild(snd);
 
     const off = button('', () => {
       offline = !offline;

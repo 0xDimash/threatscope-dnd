@@ -10,6 +10,7 @@ import {
   doorCrossed,
   nearestPoint,
   rotateDir,
+  snapHeading,
   searchPoints,
   stepHero,
   type Vec2,
@@ -129,5 +130,25 @@ describe('rotateDir', () => {
   it('keeps the length of the direction', () => {
     const d = rotateDir({ x: 1, z: -1 }, 0.7);
     expect(Math.hypot(d.x, d.z)).toBeCloseTo(Math.SQRT2);
+  });
+});
+
+describe('snapHeading', () => {
+  const deg = (d: number): number => (d * Math.PI) / 180;
+
+  it('snaps any angle to the nearest 45 degrees', () => {
+    expect(snapHeading(deg(10))).toBeCloseTo(0);
+    expect(snapHeading(deg(23))).toBeCloseTo(deg(45));
+    expect(snapHeading(deg(60))).toBeCloseTo(deg(45));
+    expect(snapHeading(deg(80))).toBeCloseTo(deg(90));
+    expect(snapHeading(deg(-100))).toBeCloseTo(deg(-90));
+    expect(snapHeading(deg(-170))).toBeCloseTo(deg(-180));
+  });
+
+  it('only ever returns multiples of 45 degrees', () => {
+    for (let d = -360; d <= 360; d += 7) {
+      const eighths = snapHeading(deg(d)) / (Math.PI / 4);
+      expect(Math.abs(eighths - Math.round(eighths))).toBeLessThan(1e-9);
+    }
   });
 });

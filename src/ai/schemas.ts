@@ -5,10 +5,10 @@ import type { RoomId } from '../core/types'
 const catalogIds = new Set(CATALOG.map((spot) => spot.id))
 
 export const ContractSchema = z.object({
-  companyId: z.string().min(1),
-  name: z.string().min(1),
-  story: z.string().min(1),
-  worry: z.string().min(1),
+  companyId: z.string().min(1).max(80),
+  name: z.string().min(1).max(80),
+  story: z.string().min(1).max(400),
+  worry: z.string().min(1).max(300),
   spots: z
     .array(z.string())
     .min(3)
@@ -19,6 +19,13 @@ export const ContractSchema = z.object({
 })
 
 export type Contract = z.infer<typeof ContractSchema>
+
+export const NpcSchema = z.object({
+  greeting: z.string().min(1).max(280),
+  contract: ContractSchema,
+})
+
+export type Npc = z.infer<typeof NpcSchema>
 
 export const OracleLineSchema = z.object({
   text: z.string().min(1).max(240),
@@ -59,4 +66,6 @@ export interface LensFacts {
   rooms: Array<{ room: RoomId; found: number; unfound: number; risk: number }>
   arcs: Array<{ from: RoomId; to: RoomId }>
   decoy: RoomId | null
+  /** Rooms that inherited access from a sold weak account (Heir). */
+  heirs?: RoomId[]
 }
