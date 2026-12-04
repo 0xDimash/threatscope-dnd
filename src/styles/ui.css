@@ -161,6 +161,7 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 
 .end-lessons { display: grid; gap: 0.5em; }
 .end-habits { margin: 0.3em 0 0.8em 1.2em; padding: 0; }
+.end-retry { position: sticky; bottom: 0; }
 
 /* Lens */
 .lens-layer { align-items: flex-end; justify-content: center; padding: 0 2vw 2.2vh; }
