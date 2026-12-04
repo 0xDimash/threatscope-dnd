@@ -688,3 +688,9 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 
 .limit-note.bad { color: var(--red); font-weight: 700; }
 .limit-panel input[type='password'] { width: 100%; }
+
+.ai-note { display: flex; flex-direction: column; gap: 10px; }
+.ai-note h3 { margin: 0; color: var(--teal); }
+.ai-note p { margin: 0; line-height: 1.5; }
+.ai-point b { color: var(--amber); }
+.ai-credit { margin-top: 4px; }

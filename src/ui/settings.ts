@@ -16,8 +16,8 @@ export interface SettingsOptions {
   onClose(): void;
 }
 
-type Tab = 'general' | 'audio' | 'graphics';
-const TABS: Tab[] = ['general', 'audio', 'graphics'];
+type Tab = 'general' | 'audio' | 'graphics' | 'ai';
+const TABS: Tab[] = ['general', 'audio', 'graphics', 'ai'];
 
 /** One setting: label (and an optional note) on the left, the control on the right. */
 function row(label: string, control: HTMLElement, note?: string): HTMLElement {
@@ -62,7 +62,7 @@ function segmented<T extends string>(
 }
 
 /**
- * Settings, in tabs: General (language, theme, level), Audio, Graphics.
+ * Settings, in tabs: General (language, theme, level), Audio, Graphics, AI (an about note).
  */
 export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
   const { node, hide: remove } = layer(root, 'center dim');
@@ -219,7 +219,23 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     return out;
   };
 
-  const BODY: Record<Tab, () => HTMLElement[]> = { general, audio, graphics };
+  /** About the AI in this game: how it is used, and who made it. No keys, no switches. */
+  const ai = (): HTMLElement[] => {
+    const note = el('div', 'ai-note');
+    note.append(
+      el('h3', '', t('settings.ai.title')),
+      el('p', '', t('settings.ai.intro')),
+      ...(['game', 'build', 'offline'] as const).map((k) => {
+        const p = el('p', 'ai-point');
+        p.append(el('b', '', t(`settings.ai.${k}.h`) + ' '), document.createTextNode(t(`settings.ai.${k}`)));
+        return p;
+      }),
+      el('p', 'muted ai-credit', t('settings.ai.credit')),
+    );
+    return [note];
+  };
+
+  const BODY: Record<Tab, () => HTMLElement[]> = { general, audio, graphics, ai };
 
   const render = (): void => {
     node.replaceChildren();
@@ -236,7 +252,7 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
       b.type = 'button';
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(id === tab));
-      b.dataset.key = String(i + 1); // keys 1 to 3 switch tabs
+      b.dataset.key = String(i + 1); // keys 1 to 4 switch tabs
       b.addEventListener('click', () => {
         tab = id;
         render();
