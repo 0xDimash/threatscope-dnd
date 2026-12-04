@@ -126,8 +126,7 @@ export const HERO_MODELS: Record<HeroClass, ModelDef> = {
   analyst: {
     depth: 3,
     glow: 'eo',
-    // the staff tip is a warm ember, not the bright teal that blooms to white
-    palette: { ...HERO_BASE, o: 0xd9691a },
+    palette: HERO_BASE,
     sprite: [
       '....c....',
       '...ccc...',
