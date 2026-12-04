@@ -260,3 +260,105 @@ export function applyLook(group: THREE.Group, look: HeroLook): void {
     mat.color.setHex(color);
   });
 }
+
+// ---- walking rig ------------------------------------------------------------------------
+
+/** The last rows of every hero sprite are the legs (belt/hips end above them). */
+export const LEG_ROWS = 3;
+/** Only these colour keys belong to a leg; anything else in those rows (a staff) stays with the body. */
+const LEG_KEYS = 'dm';
+
+function splitDef(def: ModelDef): { body: ModelDef; left: ModelDef; right: ModelDef } {
+  const width = def.sprite[0].length;
+  const mid = Math.floor(width / 2);
+  const legStart = def.sprite.length - LEG_ROWS;
+  const blank = '.'.repeat(width);
+
+  const cut = (rows: string[], side: 'body' | 'left' | 'right'): string[] =>
+    rows.map((row, y) => {
+      const isLegRow = y >= legStart;
+      if (side === 'body' && !isLegRow) return row;
+      return [...row]
+        .map((ch, x) => {
+          const legVoxel = isLegRow && LEG_KEYS.includes(ch) && x !== mid;
+          if (side === 'body') return legVoxel ? '.' : ch;
+          if (!legVoxel) return '.';
+          return (side === 'left') === (x < mid) ? ch : '.';
+        })
+        .join('');
+    }).map((r) => (r.length === width ? r : blank));
+
+  const make = (side: 'body' | 'left' | 'right'): ModelDef => ({
+    ...def,
+    sprite: cut(def.sprite, side),
+    face: def.face ? cut(def.face, side) : undefined,
+  });
+  return { body: make('body'), left: make('left'), right: make('right') };
+}
+
+export interface WalkRig {
+  body: THREE.Group;
+  legL: THREE.Group;
+  legR: THREE.Group;
+  /** walk cycle position in radians */
+  phase: number;
+  /** 0 standing, 1 full stride; eased so starting and stopping look smooth */
+  amount: number;
+}
+
+/**
+ * A hero built from three parts (body, left leg, right leg) so the legs can swing. The voxels are
+ * the same as `buildModel(HERO_MODELS[cls])`, only grouped. `applyLook` works on it as before.
+ */
+export function buildRiggedHero(cls: HeroClass): THREE.Group {
+  const def = HERO_MODELS[cls];
+  const parts = splitDef(def);
+  const root = new THREE.Group();
+  const body = buildModel(parts.body);
+  const hipY = LEG_ROWS * 0.1;
+
+  const leg = (d: ModelDef): THREE.Group => {
+    const pivot = new THREE.Group();
+    const mesh = buildModel(d);
+    mesh.position.y = -hipY;
+    pivot.add(mesh);
+    pivot.position.y = hipY;
+    return pivot;
+  };
+  const legL = leg(parts.left);
+  const legR = leg(parts.right);
+  root.add(body, legL, legR);
+  const rig: WalkRig = { body, legL, legR, phase: 0, amount: 0 };
+  root.userData.rig = rig;
+  return root;
+}
+
+const STRIDE = 0.7; // radians of leg swing at full stride
+const CYCLE = 9; // radians per second: about two steps per second
+const BOB = 0.025; // metres
+
+/** Pure pose for a walk phase and amount: leg angles, body lift and sway. */
+export function walkPose(phase: number, amount: number): { legL: number; legR: number; lift: number; sway: number } {
+  const s = Math.sin(phase);
+  return {
+    legL: s * STRIDE * amount,
+    legR: -s * STRIDE * amount,
+    lift: Math.abs(Math.cos(phase)) * BOB * amount,
+    sway: s * 0.05 * amount,
+  };
+}
+
+/** Advances the walk cycle. Call every frame; `walking` false eases the hero back to standing. */
+export function updateWalkRig(group: THREE.Group, dt: number, walking: boolean): void {
+  const rig = group.userData.rig as WalkRig | undefined;
+  if (!rig) return;
+  const step = Math.min(dt, 0.05);
+  rig.amount += ((walking ? 1 : 0) - rig.amount) * (1 - Math.exp(-12 * step));
+  if (rig.amount < 0.001 && !walking) rig.amount = 0;
+  if (walking) rig.phase = (rig.phase + CYCLE * step) % (Math.PI * 2);
+  const pose = walkPose(rig.phase, rig.amount);
+  rig.legL.rotation.x = pose.legL;
+  rig.legR.rotation.x = pose.legR;
+  rig.body.position.y = pose.lift;
+  rig.body.rotation.z = pose.sway;
+}
