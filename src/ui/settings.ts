@@ -6,6 +6,7 @@ import { getLang, setLang, t } from '../i18n';
 import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
 import { getTheme, setTheme } from '../render/theme';
+import { aiTab } from './aiTab';
 import { button, el, layer } from './dom';
 import { getTouchScale, isTouchDevice, setTouchScale } from './touchControls';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
@@ -62,7 +63,7 @@ function segmented<T extends string>(
 }
 
 /**
- * Settings, in tabs: General (language, theme, level), Audio, Graphics, AI (an about note).
+ * Settings, in tabs: General (language, theme, level), Audio, Graphics, AI (an interactive terminal).
  */
 export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
   const { node, hide: remove } = layer(root, 'center dim');
@@ -219,21 +220,7 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     return out;
   };
 
-  /** About the AI in this game: how it is used, and who made it. No keys, no switches. */
-  const ai = (): HTMLElement[] => {
-    const note = el('div', 'ai-note');
-    note.append(
-      el('h3', '', t('settings.ai.title')),
-      el('p', '', t('settings.ai.intro')),
-      ...(['game', 'build', 'offline'] as const).map((k) => {
-        const p = el('p', 'ai-point');
-        p.append(el('b', '', t(`settings.ai.${k}.h`) + ' '), document.createTextNode(t(`settings.ai.${k}`)));
-        return p;
-      }),
-      el('p', 'muted ai-credit', t('settings.ai.credit')),
-    );
-    return [note];
-  };
+  const ai = (): HTMLElement[] => [aiTab()];
 
   const BODY: Record<Tab, () => HTMLElement[]> = { general, audio, graphics, ai };
 

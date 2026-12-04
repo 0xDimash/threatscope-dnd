@@ -689,8 +689,44 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .limit-note.bad { color: var(--red); font-weight: 700; }
 .limit-panel input[type='password'] { width: 100%; }
 
-.ai-note { display: flex; flex-direction: column; gap: 10px; }
-.ai-note h3 { margin: 0; color: var(--teal); }
-.ai-note p { margin: 0; line-height: 1.5; }
-.ai-point b { color: var(--amber); }
-.ai-credit { margin-top: 4px; }
+
+/* settings > AI: a little terminal */
+.aiterm { display: flex; flex-direction: column; gap: 12px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.aiterm-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 8px 8px 0 0; background: rgba(0, 0, 0, 0.35); }
+.aiterm-bar .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.aiterm-bar .r { background: #ff5f57; } .aiterm-bar .y { background: #febc2e; } .aiterm-bar .g { background: #28c840; }
+.aiterm-title { margin-left: 8px; color: var(--muted); font-size: 0.8em; }
+.aiterm-prompt { margin: 0; color: var(--text); }
+.aiterm-prompt b { color: var(--teal); }
+.aiterm .typing::after, .aiterm-line.typing::after { content: '\2588'; margin-left: 2px; color: var(--teal); animation: blink 0.9s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.aiterm-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.aiterm-card { --c: var(--teal); position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 14px; background: rgba(8, 14, 34, 0.7); border: 1px solid var(--edge); border-radius: 10px; color: var(--text); font: inherit; cursor: pointer; opacity: 0; animation: card-in 0.45s ease forwards; animation-delay: calc(var(--i) * 120ms + 250ms); transition: transform 0.15s, border-color 0.15s, box-shadow 0.2s; }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+.aiterm-card:hover, .aiterm-card:focus-visible { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+.aiterm-card.on { border-color: var(--c); box-shadow: 0 0 22px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 18%, transparent); }
+.aiterm-icon { image-rendering: pixelated; width: 50px; height: 50px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, transparent)); transition: transform 0.2s; }
+.aiterm-card:hover .aiterm-icon { animation: bob 0.7s ease-in-out infinite; }
+.aiterm-card.on .aiterm-icon { animation: spin-pop 0.5s ease; }
+@keyframes bob { 50% { transform: translateY(-4px) rotate(-4deg); } }
+@keyframes spin-pop { 0% { transform: scale(0.6) rotate(-90deg); } 70% { transform: scale(1.15) rotate(8deg); } 100% { transform: none; } }
+.aiterm-card b { font-size: 0.95em; }
+.aiterm-tag { font-size: 0.72em; color: var(--muted); padding: 1px 8px; border: 1px solid var(--edge); border-radius: 999px; }
+.aiterm-status { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #3a4a70; }
+.aiterm-card.on .aiterm-status { background: #28c840; box-shadow: 0 0 8px #28c840; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.aiterm-agents { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.aiterm-label { color: var(--muted); font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.08em; }
+.aiterm-agent { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; background: rgba(45, 226, 230, 0.07); border: 1px solid var(--edge); border-radius: 999px; color: var(--text); font: inherit; font-size: 0.85em; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.aiterm-agent:hover, .aiterm-agent:focus-visible { border-color: var(--teal); background: rgba(45, 226, 230, 0.16); }
+.aiterm-agent .live { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); animation: pulse 1.4s ease-in-out infinite; }
+.aiterm-out { --c: var(--teal); min-height: 8em; padding: 8px 12px; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--edge); border-left: 3px solid var(--c); border-radius: 6px; font-size: 0.85em; line-height: 1.6; }
+.aiterm-line { white-space: pre-wrap; word-break: break-word; }
+.aiterm-line.dim { color: var(--muted); }
+.aiterm-line.good { color: #4ade80; }
+.aiterm-team { align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; background: rgba(255, 176, 32, 0.1); border: 1px solid var(--amber); border-radius: 999px; color: var(--text); font: inherit; cursor: pointer; transition: box-shadow 0.2s, transform 0.15s; }
+.aiterm-team b { color: var(--amber); }
+.aiterm-team:hover, .aiterm-team:focus-visible { box-shadow: 0 0 18px rgba(255, 176, 32, 0.5); transform: translateY(-2px); }
+.aiterm-spark { color: var(--amber); display: inline-block; }
+.aiterm-team.pop .aiterm-spark { animation: spin-pop 0.6s ease; }
+@media (prefers-reduced-motion: reduce) { .aiterm-card { animation: none; opacity: 1; } .aiterm .typing::after, .aiterm-line.typing::after, .aiterm-status, .aiterm-agent .live { animation: none; } .aiterm-card:hover .aiterm-icon, .aiterm-card.on .aiterm-icon { animation: none; } }
