@@ -25,7 +25,15 @@ describe('voxel model definitions', () => {
 });
 
 import * as THREE from 'three';
-import { buildModel, buildRiggedHero, updateWalkRig, walkPose, type WalkRig } from './models';
+import {
+  buildModel,
+  buildRiggedHero,
+  FRAME_TIME,
+  poseRows,
+  updateWalkRig,
+  walkFrame,
+  type WalkRig,
+} from './models';
 
 const voxels = (g: THREE.Object3D): number => {
   let n = 0;
@@ -35,45 +43,61 @@ const voxels = (g: THREE.Object3D): number => {
   return n;
 };
 
-describe('walking rig', () => {
+describe('walking frames', () => {
   for (const cls of ['guardian', 'scout', 'analyst'] as const) {
-    it(`${cls}: the rig has exactly the voxels of the plain model`, () => {
-      expect(voxels(buildRiggedHero(cls))).toBe(voxels(buildModel(HERO_MODELS[cls])));
-    });
-
-    it(`${cls}: legs are separate parts and swing in opposite directions`, () => {
+    it(`${cls}: the standing pose is the plain model, step poses differ from it`, () => {
       const g = buildRiggedHero(cls);
       const rig = g.userData.rig as WalkRig;
-      expect(voxels(rig.legL)).toBeGreaterThan(0);
-      expect(voxels(rig.legR)).toBe(voxels(rig.legL));
-      for (let i = 0; i < 6; i++) updateWalkRig(g, 0.05, true);
-      expect(Math.abs(rig.legL.rotation.x)).toBeGreaterThan(0.05);
-      expect(rig.legL.rotation.x).toBeCloseTo(-rig.legR.rotation.x, 6);
+      const plain = voxels(buildModel(HERO_MODELS[cls]));
+      expect(voxels(rig.frames.idle)).toBe(plain);
+      expect(voxels(rig.frames.stepL)).toBeLessThan(plain);
+      expect(voxels(rig.frames.stepR)).toBeLessThan(plain);
+      expect(rig.frames.idle.visible).toBe(true);
+      expect(rig.frames.stepL.visible).toBe(false);
+    });
+
+    it(`${cls}: the two step poses lift different legs`, () => {
+      const rows = HERO_MODELS[cls].sprite;
+      expect(poseRows(rows, 'left')).not.toEqual(poseRows(rows, 'right'));
+      expect(poseRows(rows, 'left')).not.toEqual(rows);
+      expect(poseRows(rows, null)).toEqual(rows);
     });
   }
 
-  it('walkPose is zero when standing and bounded when walking', () => {
-    expect(walkPose(1.3, 0)).toEqual({ legL: 0, legR: -0, lift: 0, sway: 0 });
-    for (let p = 0; p < 7; p += 0.2) {
-      const pose = walkPose(p, 1);
-      expect(Math.abs(pose.legL)).toBeLessThanOrEqual(0.7 + 1e-9);
-      expect(pose.lift).toBeGreaterThanOrEqual(0);
-      expect(pose.lift).toBeLessThanOrEqual(0.025 + 1e-9);
-    }
+  it('a lifted leg moves up one voxel and its foot row is free', () => {
+    const rows = ['.c.', '.c.', 'ddd', 'd.d', 'd.d', 'm.m'];
+    expect(poseRows(rows, 'left')).toEqual(['.c.', '.c.', 'ddd', 'd.d', 'm.d', '..m']);
+    expect(poseRows(rows, 'right')).toEqual(['.c.', '.c.', 'ddd', 'd.d', 'd.m', 'm..']);
   });
 
-  it('eases back to standing after the hero stops', () => {
+  it('walkFrame cycles step left, passing, step right, passing', () => {
+    const names = [0, 1, 2, 3, 4].map((i) => walkFrame(i * FRAME_TIME + 0.01).frame);
+    expect(names).toEqual(['stepL', 'idle', 'stepR', 'idle', 'stepL']);
+    expect(walkFrame(1 * FRAME_TIME + 0.01).lift).toBe(1);
+    expect(walkFrame(0.01).lift).toBe(0);
+  });
+
+  it('walking swaps the visible pose and stopping goes back to standing', () => {
     const g = buildRiggedHero('scout');
     const rig = g.userData.rig as WalkRig;
-    for (let i = 0; i < 20; i++) updateWalkRig(g, 0.05, true);
-    expect(rig.amount).toBeGreaterThan(0.9);
-    for (let i = 0; i < 100; i++) updateWalkRig(g, 0.05, false);
-    expect(rig.amount).toBe(0);
-    expect(rig.legL.rotation.x).toBeCloseTo(0, 6);
-    expect(rig.body.position.y).toBeCloseTo(0, 6);
+    const seen = new Set<string>();
+    const leans = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      updateWalkRig(g, 0.05, true);
+      seen.add(rig.current);
+      leans.add(Math.sign(g.children[0].rotation.z));
+      expect(g.children.filter((c) => c.visible).length).toBe(1);
+    }
+    expect(seen).toEqual(new Set(['stepL', 'idle', 'stepR']));
+    expect(leans).toEqual(new Set([1, 0, -1]));
+    updateWalkRig(g, 0.05, false);
+    expect(rig.current).toBe('idle');
+    expect(rig.frames.idle.visible).toBe(true);
+    expect(g.children[0].position.y).toBe(0);
+    expect(g.children[0].rotation.z).toBe(0);
   });
 
-  it('applyLook still recolours the rigged hero', async () => {
+  it('applyLook still recolours every pose', async () => {
     const { applyLook } = await import('./models');
     const g = buildRiggedHero('guardian');
     applyLook(g, { skin: 0xff0000, hair: 0, color: 0x00ff00 } as never);
