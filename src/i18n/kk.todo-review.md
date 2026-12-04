@@ -418,6 +418,51 @@ Machine drafts, need a native speaker.
 - settings.theme.night: Түн
 - settings.theme.day: Күн
 
+<<<<<<< HEAD
+## Boss defense drills (src/boss/drills.ts, src/ui/bossScreen.ts)
+
+Machine drafts, need a native speaker.
+
+- drill.order.instruction: Әр картаны қадамға сүйре. Толтырылған қадамды ауыстыру үшін сүйре, немесе науаға қайта сүйреп алып таста.
+- drill.order.hint: Пернелер: 1-4 картаны қояды, Backspace соңғысын алады, Enter қорғанады.
+- drill.triage.title: Дабылдарды сұрыпта
+- drill.triage.instruction: Әр дабылды оған жауап беретін жәшікке сүйре.
+- drill.triage.hint: Пернелер: Up/Down немесе Tab дабыл таңдайды, 1-4 оны жәшікке салады. Барлығы орналасқанда Enter қорғанады.
+- drill.timeline.title: Оқиғаны ретімен қой
+- drill.timeline.instruction: Журнал жолдарын хронологиялық ретпен сүйре.
+- drill.timeline.hint: Пернелер: Up/Down жол таңдайды, Shift+Up немесе Shift+Down оны жылжытады. Enter қорғанады.
+- drill.shield.title: Бөлмелерді қалқала
+- drill.shield.instruction: Қалқан белгісін шабуыл тиетін бөлмеге сүйре.
+- drill.shield.hint: Пернелер: 1-4 сол бөлмедегі қалқанды қосады не алады. Enter қорғанады.
+- drill.shield.empty: Шабуыл басталмады. Қалқалайтын ештеңе жоқ.
+- drill.shield.warning: Шабуыл нысаны
+- drill.shield.token: Қалқан
+- drill.bin.empty: Дабылды осында таста
+- drill.triage.detect.1: Түнгі сағат 3-те біртүрлі кірулер.
+- drill.triage.detect.2: Кеңсе желісіне бейтаныс құрылғы қосылды.
+- drill.triage.detect.3: Дабыл журналы әдеттен тыс үлгі көрсетеді.
+- drill.triage.block.1: Жаман файл таралып жатыр.
+- drill.triage.block.2: Қызметкерлерге зиянды хабар жіберіліп жатыр.
+- drill.triage.block.3: Бөгелген қызмет қайта-қайта қосылуға тырысады.
+- drill.triage.fix.1: Есіктің құлпы әлсіз.
+- drill.triage.fix.2: Ескі бағдарламаны жаңарту керек.
+- drill.triage.fix.3: Құпиясөзді болжау тым оңай.
+- drill.triage.recover.1: Жүйелер істемейді, сақтық көшірмеден қалпына келтір.
+- drill.triage.recover.2: Дерек жоғалды, оны қайтар.
+- drill.triage.recover.3: Кеңсе офлайн, қызметті қайта қос.
+- drill.timeline.1.1: Жалған хат жіберілді
+- drill.timeline.1.2: Қызметкер сілтемені басады
+- drill.timeline.1.3: Шабуылдаушы ішке кіреді
+- drill.timeline.1.4: Компания дабылды байқайды
+- drill.timeline.2.1: Әлсіз құпиясөз болжанды
+- drill.timeline.2.2: Шабуылдаушы жүйеге кіреді
+- drill.timeline.2.3: Біртүрлі файл пайда болады
+- drill.timeline.2.4: Команда тіркелгіні бөгейді
+- drill.timeline.3.1: Ескі бағдарламада белгілі осалдық бар
+- drill.timeline.3.2: Шабуылдаушы осалдықты қолданады
+- drill.timeline.3.3: Дерек көшіріледі
+- drill.timeline.3.4: Команда сақтық көшірмені қалпына келтіреді
+=======
 ## Escape pause menu
 
 - pause.title: Кідірту
@@ -425,3 +470,4 @@ Machine drafts, need a native speaker.
 - pause.resume: Жалғастыру
 - pause.exit: Басты мәзірге шығу
 - pause.quit: Ойыннан шығу
+>>>>>>> origin/main
