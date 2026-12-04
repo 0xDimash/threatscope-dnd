@@ -146,6 +146,8 @@
   "settings.lang": "Язык",
   "settings.walk": "Режим ходьбы",
   "settings.sound": "Звук",
+  "settings.rounded": "Округлённые воксели",
+  "settings.roundedNote": "Применится при построении следующей сцены: начните новый забег.",
   "walk.search": "Искать",
   "walk.hint": "WASD — движение, Shift — бег, E — взаимодействие",
   "walk.gate": "Вход в подземелье",

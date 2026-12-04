@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { hash3 } from '../world/gen';
+import { getRoundedVoxels } from './look';
 
 export const VOXEL = 0.1;
 
@@ -32,7 +33,19 @@ export function roundedVoxelGeometry(size: number, segments = 2): THREE.BufferGe
   return geo;
 }
 
-const SHARED_GEOMETRY = roundedVoxelGeometry(VOXEL * 0.96);
+let plainGeometry: THREE.BufferGeometry | null = null;
+let roundedGeometry: THREE.BufferGeometry | null = null;
+
+/**
+ * The geometry every voxel mesh uses, chosen by the setting. Both variants are cached and shared,
+ * so per-model disposal must never dispose them (see `disposeVoxelModel`).
+ */
+function voxelGeometry(): THREE.BufferGeometry {
+  if (getRoundedVoxels()) {
+    return (roundedGeometry ??= roundedVoxelGeometry(VOXEL * 0.96));
+  }
+  return (plainGeometry ??= new THREE.BoxGeometry(VOXEL * 0.96, VOXEL * 0.96, VOXEL * 0.96));
+}
 
 /** Deterministic per-instance brightness, 0.94 to 1.06, so a flat colour gets some life. */
 export function jitter(index: number): number {
@@ -72,6 +85,7 @@ export function buildVoxelModel(
   const group = new THREE.Group();
   const m = new THREE.Matrix4();
   const tint = new THREE.Color();
+  const rounded = getRoundedVoxels();
   let index = 0;
   for (const [key, list] of spots) {
     const isGlow = glow.includes(key);
@@ -82,11 +96,11 @@ export function buildVoxelModel(
       emissive: isGlow ? palette[key] : 0x000000,
       emissiveIntensity: isGlow ? 0.55 : 0,
     });
-    const mesh = new THREE.InstancedMesh(SHARED_GEOMETRY, material, list.length);
+    const mesh = new THREE.InstancedMesh(voxelGeometry(), material, list.length);
     list.forEach(([x, y, z], i) => {
       m.makeTranslation(x * VOXEL, (y + 0.5) * VOXEL, z * VOXEL);
       mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, tint.setScalar(jitter(index++)));
+      if (rounded) mesh.setColorAt(i, tint.setScalar(jitter(index++)));
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

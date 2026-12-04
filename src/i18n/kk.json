@@ -146,6 +146,8 @@
   "settings.lang": "Тіл",
   "settings.walk": "Жүру режимі",
   "settings.sound": "Дыбыс",
+  "settings.rounded": "Дөңгеленген воксельдер",
+  "settings.roundedNote": "Келесі көрініс құрылғанда күшіне енеді: жаңа жүгірісті бастаңыз.",
   "walk.search": "Іздеу",
   "walk.hint": "WASD — жүру, Shift — жүгіру, E — әрекет",
   "walk.gate": "Зынданға кіру",

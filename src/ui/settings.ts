@@ -1,6 +1,7 @@
 import type { Bridge } from '../bridge';
 import { isMuted, setMuted } from '../audio/sound';
 import { t } from '../i18n';
+import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
 import { getTheme, setTheme } from '../render/theme';
 import { button, el, layer } from './dom';
@@ -78,6 +79,13 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         render();
       }, '', '5'),
     );
+    panel.appendChild(
+      button(`${t('settings.rounded')}: ${t(getRoundedVoxels() ? 'settings.on' : 'settings.off')}`, () => {
+        setRoundedVoxels(!getRoundedVoxels());
+        render();
+      }, '', '6'),
+    );
+    panel.appendChild(el('p', 'muted', t('settings.roundedNote')));
 
     panel.append(el('h3', '', t('settings.ai')), status);
     if (inElectron()) {

@@ -375,6 +375,12 @@ Machine drafts, need a native speaker.
 - breach.continue: Жалғастыру
 - hud.alert: Дабыл
 
+## Rounded voxels setting (src/ui/settings.ts)
+
+Machine drafts, need a native speaker.
+
+- settings.rounded: Дөңгеленген воксельдер
+- settings.roundedNote: Келесі көрініс құрылғанда күшіне енеді: жаңа жүгірісті бастаңыз.
 ## Theme toggle
 
 - settings.theme: Тақырып
