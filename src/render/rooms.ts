@@ -23,7 +23,13 @@ function dim(color: number): number {
   return new THREE.Color(color).multiplyScalar(0.45).getHex();
 }
 
-function floor(accent: number): THREE.Group {
+/** Cheap repeatable "random" so stones differ a little but never flicker. */
+function hash(x: number, y: number): number {
+  return Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+}
+
+/** Flagstone floor. The network room gets a wooden drawbridge down the middle. */
+function floor(accent: number, room: RoomId): THREE.Group {
   const rows: string[] = [];
   for (let z = 0; z < FLOOR_D; z++) {
     // the front edge gets a thin accent-coloured trim
@@ -32,23 +38,39 @@ function floor(accent: number): THREE.Group {
       continue;
     }
     let row = '';
-    for (let x = 0; x < FLOOR_W; x++) row += (x + z) % 2 === 0 ? 'a' : 'b';
+    for (let x = 0; x < FLOOR_W; x++) {
+      if (room === 'network' && x >= 15 && x <= 24) {
+        row += z % 3 === 0 ? 'p' : 'q'; // planks with gaps
+      } else if (z % 6 === 0 || (x + (Math.floor(z / 6) % 2) * 4) % 8 === 0) {
+        row += 'm'; // mortar between flagstones
+      } else {
+        row += hash(Math.floor(x / 4), Math.floor(z / 6)) > 0.5 ? 'a' : 'b';
+      }
+    }
     rows.push(row);
   }
-  return buildVoxelModel([rows], { a: 0x1a2b58, b: 0x14224a, e: dim(accent) }, '');
+  return buildVoxelModel(
+    [rows],
+    { a: 0x2a3560, b: 0x222c52, m: 0x151c38, e: dim(accent), p: 0x7a5530, q: 0x5e4125 },
+    '',
+  );
 }
 
+/** Castle wall: stone bricks, mortar lines and a notched top (crenellations). */
 function backWall(accent: number): THREE.Group {
   const layers: string[][] = [];
   for (let y = 0; y < WALL_H; y++) {
     let row = '';
     for (let x = 0; x < FLOOR_W; x++) {
-      if (y >= WALL_H - 1) row += 'c';
-      else row += (x + (y % 2) * 2) % 4 < 2 ? 'a' : 'b';
+      if (y === WALL_H - 1) row += x % 6 < 3 ? 'c' : '.';
+      else if (y === WALL_H - 2) row += 'c';
+      else if (y % 3 === 0) row += 'm';
+      else if ((x + (Math.floor(y / 3) % 2) * 3) % 6 === 0) row += 'm';
+      else row += hash(Math.floor((x + (Math.floor(y / 3) % 2) * 3) / 6), Math.floor(y / 3)) > 0.5 ? 'a' : 'b';
     }
     layers.push([row]);
   }
-  return buildVoxelModel(layers, { a: 0x22377a, b: 0x1b2e68, c: dim(accent) }, '');
+  return buildVoxelModel(layers, { a: 0x2d3a68, b: 0x25315c, m: 0x161d3a, c: dim(accent) }, '');
 }
 
 function sprite(
@@ -60,29 +82,53 @@ function sprite(
   return { sprite: rows, depth, palette, glow };
 }
 
+/** A wooden rune cabinet with glowing crystals: the medieval "server". */
 function rackDef(): ModelDef {
-  const rows = ['mmmmmmm'];
-  for (let i = 0; i < 4; i++) rows.push('mkkkkkm', 'mgkxktm', 'mkkkkkm', 'mmmmmmm');
-  return sprite(rows, { m: PALETTE.steel, k: PALETTE.dark, g: PALETTE.green, x: PALETTE.red, t: PALETTE.teal }, 'gxt', 5);
+  const rows = ['...t...', '..ttt..', 'bbbbbbb'];
+  for (let i = 0; i < 4; i++) rows.push('wkkkkkw', 'wgkvktw', 'wkkkkkw', 'bbbbbbb');
+  return sprite(
+    rows,
+    { w: PALETTE.brown, b: 0x4a5578, k: PALETTE.dark, g: PALETTE.green, v: PALETTE.violet, t: PALETTE.teal },
+    'gvt',
+    5,
+  );
 }
 
+/** Gatehouse table: candle and a parchment scroll. */
 function deskDef(): ModelDef {
   return sprite(
     [
-      '.....tttt.....',
-      '.....tttt.....',
-      '......dd......',
+      '......a.......',
+      '......c..pppp.',
       'llllllllllllll',
       'wwwwwwwwwwwwww',
       'ww..........ww',
       'ww..........ww',
     ],
-    { t: PALETTE.teal, d: PALETTE.dark, l: 0x8a6238, w: PALETTE.brown },
-    't',
+    { a: PALETTE.amber, c: PALETTE.white, p: 0xe6d3a3, l: 0x8a6238, w: PALETTE.brown },
+    'a',
     6,
   );
 }
 
+/** Raised portcullis gate: stone arch with iron bars. */
+function gateDef(): ModelDef {
+  const rows: string[] = [];
+  for (let y = 0; y < 15; y++) {
+    let row = '';
+    for (let x = 0; x < 13; x++) {
+      const inside = y <= 5 ? Math.hypot(x - 6, y - 5) <= 4.6 : x >= 2 && x <= 10;
+      const edge = y <= 5 ? Math.hypot(x - 6, y - 5) <= 6.4 : x >= 1 && x <= 11;
+      if (!edge) row += '.';
+      else if (!inside) row += 'm';
+      else row += x % 2 === 0 || y % 4 === 0 ? 'i' : 'k';
+    }
+    rows.push(row);
+  }
+  return sprite(rows, { m: 0x4a5578, i: 0x7f8db8, k: PALETTE.dark }, '', 3);
+}
+
+/** Dwarven vault door: bronze rim, glowing gold lock. */
 function vaultDoorDef(): ModelDef {
   const r = 8;
   const rows: string[] = [];
@@ -93,21 +139,46 @@ function vaultDoorDef(): ModelDef {
       if (d > r) row += '.';
       else if (d > r - 1.6) row += 'm';
       else if (Math.abs(x) <= 1 && Math.abs(y) <= 1) row += 'a';
-      else if ((x === 0 || y === 0) && d < r - 2) row += 'a';
+      else if ((x === 0 || y === 0) && d < r - 2) row += 'i';
       else row += 'k';
     }
     rows.push(row);
   }
-  return sprite(rows, { m: PALETTE.steel, k: PALETTE.dark, a: PALETTE.amber }, 'a', 3);
+  return sprite(rows, { m: 0x9a7432, k: PALETTE.dark, a: PALETTE.amber, i: 0x4a5578 }, 'a', 3);
 }
 
-function switchDef(): ModelDef {
+function chestDef(): ModelDef {
   return sprite(
-    ['mmmmmmmmmm', 'mkgkgktktm', 'mkkkkkkkkm', 'mmmmmmmmmm'],
-    { m: PALETTE.steel, k: PALETTE.dark, g: PALETTE.green, t: PALETTE.teal },
-    'gt',
-    5,
+    ['.wwwwwww.', 'wwwwwwwww', 'bbbbabbbb', 'wwwwwwwww', 'wwwwwwwww'],
+    { w: PALETTE.brown, b: 0x4a5578, a: PALETTE.amber },
+    'a',
+    4,
   );
+}
+
+function coinsDef(): ModelDef {
+  return sprite(['...a...', '..aaa..', '.aaaaa.', 'aaaaaaa'], { a: PALETTE.amber }, 'a', 3);
+}
+
+/** Stone pylon with a glowing signal crystal: the medieval network node. */
+function pylonDef(): ModelDef {
+  return sprite(
+    ['...g...', '..ggg..', '.ggggg.', '..ggg..', '...m...', '..mmm..', '..mkm..', '.mmkmm.', 'mmmmmmm'],
+    { m: 0x4a5578, k: PALETTE.dark, g: PALETTE.green },
+    'g',
+    4,
+  );
+}
+
+function torchDef(): ModelDef {
+  return sprite(['.a.', 'aaa', 'aaa', '.p.', '.p.', '.p.'], { a: PALETTE.amber, p: PALETTE.brown }, 'a', 2);
+}
+
+function bannerDef(accent: number): ModelDef {
+  const rows = ['mmmmmmm'];
+  for (let i = 0; i < 6; i++) rows.push('.ccccc.');
+  rows.push('.cc.cc.', '.c...c.');
+  return sprite(rows, { m: PALETTE.brown, c: new THREE.Color(accent).multiplyScalar(0.6).getHex() }, '', 2);
 }
 
 function place(g: THREE.Object3D, x: number, y: number, z: number, scale = 1): THREE.Object3D {
@@ -119,19 +190,26 @@ function place(g: THREE.Object3D, x: number, y: number, z: number, scale = 1): T
 function buildRoom(room: RoomId): THREE.Group {
   const g = new THREE.Group();
   const accent = ACCENT[room];
-  g.add(place(floor(accent), 0, 0, 0));
+  g.add(place(floor(accent, room), 0, 0, 0));
   g.add(place(backWall(accent), 0, 0, -FLOOR_D * VOXEL * 0.5 - 0.05));
   const backZ = -1.1;
+  const wallZ = -FLOOR_D * VOXEL * 0.5 + 0.02;
+  // wall decorations: banners and torches
+  [-1.7, 1.7].forEach((x) => g.add(place(buildModel(bannerDef(accent)), x, 1.0, wallZ)));
+  [-1.2, 1.2].forEach((x) => g.add(place(buildModel(torchDef()), x, 1.35, wallZ)));
   if (room === 'reception') {
+    g.add(place(buildModel(gateDef()), -0.2, 0, backZ - 0.2));
     g.add(place(buildModel(deskDef()), 0.9, 0, backZ));
   } else if (room === 'server') {
     [-1.5, -0.8, 0.8, 1.5].forEach((x) => g.add(place(buildModel(rackDef()), x, 0, backZ)));
   } else if (room === 'vault') {
     g.add(place(buildModel(vaultDoorDef()), 0, 0.3, backZ + 0.2));
+    g.add(place(buildModel(chestDef()), -1.45, 0, backZ + 0.1));
+    g.add(place(buildModel(chestDef()), 1.45, 0, backZ + 0.1));
+    g.add(place(buildModel(coinsDef()), 1.0, 0, backZ + 0.3));
   } else {
-    g.add(place(buildModel(switchDef()), -1.2, 0, backZ));
-    g.add(place(buildModel(switchDef()), -1.2, 0.5, backZ));
-    g.add(place(buildModel(switchDef()), 1.2, 0, backZ));
+    [-1.3, 1.3].forEach((x) => g.add(place(buildModel(pylonDef()), x, 0, backZ)));
+    g.add(place(buildModel(pylonDef()), 0, 0, backZ - 0.2));
   }
   return g;
 }
