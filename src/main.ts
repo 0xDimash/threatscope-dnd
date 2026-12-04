@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { createAi } from './ai/roles';
 import { getBridge } from './bridge';
 import { loadFonts, showGlyphCheck } from './i18n/fonts';
+import { initTheme } from './render/theme';
+
+initTheme();
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 
