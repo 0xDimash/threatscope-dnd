@@ -1,0 +1,62 @@
+{
+  "lesson.weak_password": {
+    "text": "Someone in Reception uses a password anyone could guess.",
+    "real": "Weak password",
+    "fix": "Use a long, unique password and a password manager."
+  },
+  "lesson.no_two_step": {
+    "text": "An account has only a password, so one leak opens it.",
+    "real": "No MFA",
+    "fix": "Turn on 2-step login for every account."
+  },
+  "lesson.phishing": {
+    "text": "A staff member clicked a fake link in an email.",
+    "real": "Phishing",
+    "fix": "Check links and sender before clicking; report suspicious emails."
+  },
+  "lesson.old_software": {
+    "text": "A computer runs software with known holes.",
+    "real": "Unpatched software",
+    "fix": "Install updates as soon as they arrive."
+  },
+  "lesson.shared_password": {
+    "text": "Two people share one password for a shared account.",
+    "real": "Shared credentials",
+    "fix": "Give each person their own login."
+  },
+  "lesson.too_many_admins": {
+    "text": "Many staff have full admin rights they do not need.",
+    "real": "Excess privileges",
+    "fix": "Give only the access each job needs."
+  },
+  "lesson.no_backups": {
+    "text": "Important files exist in only one place.",
+    "real": "No backups",
+    "fix": "Keep backups and test that you can restore them."
+  },
+  "lesson.exposed_backup": {
+    "text": "A backup file sits where anyone can download it.",
+    "real": "Exposed backup",
+    "fix": "Store backups privately and lock them down."
+  },
+  "lesson.ai_mistake": {
+    "text": "An AI answer was trusted without checking it.",
+    "real": "AI hallucination",
+    "fix": "Double-check AI answers before acting."
+  },
+  "lesson.open_data": {
+    "text": "Private data is visible to everyone on the internet.",
+    "real": "Open data",
+    "fix": "Limit who can see the data and check permissions."
+  },
+  "lesson.unpatched_router": {
+    "text": "A network router still has its factory password.",
+    "real": "Unpatched device",
+    "fix": "Change default passwords and update router firmware."
+  },
+  "lesson.data_leak": {
+    "text": "Secret data was sent to the wrong place.",
+    "real": "Data leak",
+    "fix": "Send data only where needed and check recipients."
+  }
+}
