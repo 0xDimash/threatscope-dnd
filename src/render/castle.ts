@@ -149,7 +149,8 @@ const FOLLOW = 2.4;
 const LOOK_FOLLOW = 5;
 /** While walking the camera drifts back to straight behind the hero at this rate (per second). */
 const RECENTRE = 1.1;
-const FADED = 0;
+/** Walls the hero has passed stay in the scene but turn mostly see-through. */
+const FADED = 0.3;
 
 /** Sets one opacity on every material under an object (instanced voxel meshes). */
 function setOpacity(obj: THREE.Object3D, opacity: number): void {
@@ -210,10 +211,8 @@ export function createCastle(stage: Stage): Castle {
         opacities.set(obj, target);
         setOpacity(obj, target);
       }
-      obj.visible = target > 0; // fully faded walls are not drawn at all
       return;
     }
-    obj.visible = true;
     const next = cur + (target - cur) * (1 - Math.exp(-6 * dt));
     opacities.set(obj, next);
     setOpacity(obj, next);
@@ -250,9 +249,8 @@ export function createCastle(stage: Stage): Castle {
         if (child.name === 'backWall' || child.name === 'wallDecor') fadeTo(child, past ? FADED : 1, dt);
       });
     });
-    portcullis.forEach((g, i) => {
-      g.visible = heroPos.z > chamberZ(i) + ROOM_HALF_D - 0.4;
-    });
+    // the portcullis behind the hero stays, but turns see-through like the wall it hangs in
+    portcullis.forEach((g, i) => fadeTo(g, heroPos.z < chamberZ(i) + ROOM_HALF_D - 0.4 ? FADED : 1, dt));
 
     // Follow camera: mostly straight behind the hero. It trails a little, and while the hero
     // walks it drifts back behind him after being dragged around with the mouse.
