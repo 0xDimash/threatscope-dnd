@@ -43,7 +43,11 @@ export interface BoardGame {
   target(): Cell | null;
 }
 
-export function createBoardGame(board: Board, t0: number, rng: () => number): BoardGame {
+/**
+ * `easy` drops the rhythm: every press hops at once with no judging, there are no patrols, and nothing
+ * raises the alarm or costs hit points.
+ */
+export function createBoardGame(board: Board, t0: number, rng: () => number, easy = false): BoardGame {
   const gate = createHopGate();
   let hero: Cell = { ...board.start };
   let run = newRun();
@@ -84,11 +88,11 @@ export function createBoardGame(board: Board, t0: number, rng: () => number): Bo
     setMission(n) {
       marks = Math.max(0, Math.min(MAX_MARKS, n ?? 0));
       visited.fill(false);
-      patrols = marks > 0 ? board.patrols.map((p) => patrolCell(p, lastHop)) : [];
+      patrols = marks > 0 && !easy ? board.patrols.map((p) => patrolCell(p, lastHop)) : [];
     },
 
     press(dir, t) {
-      const hit = gate.try(t, t0);
+      const hit = easy ? { judgement: 'good' as const } : gate.try(t, t0);
       if (hit === null) return { type: 'ignored' };
 
       if (hit.judgement === 'miss') {
@@ -103,7 +107,7 @@ export function createBoardGame(board: Board, t0: number, rng: () => number): Bo
       const from = hero;
       const to = move(board, from, dir);
       hero = to;
-      run = applyJudgement(run, hit.judgement);
+      if (!easy) run = applyJudgement(run, hit.judgement);
 
       let mark: number | null = null;
       for (let i = 0; i < marks; i++) {
@@ -128,6 +132,7 @@ export function createBoardGame(board: Board, t0: number, rng: () => number): Bo
 
     advance(now) {
       const events: BoardEvent[] = [];
+      if (easy) return events;
       const hop = hopIndexAt(now, t0);
       if (hop <= lastHop) return events;
 

@@ -1,6 +1,7 @@
 import type { Bridge } from '../bridge';
 import { isMuted, setMuted } from '../audio/sound';
 import * as voice from '../audio/voice';
+import { getLevel, setLevel } from '../board/level';
 import { t } from '../i18n';
 import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
@@ -105,6 +106,13 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
       }, '', '6'),
     );
     panel.appendChild(el('p', 'muted', t('settings.roundedNote')));
+    panel.appendChild(
+      button(`${t('settings.level')}: ${t(`settings.level.${getLevel()}`)}`, () => {
+        setLevel(getLevel() === 'normal' ? 'easy' : 'normal');
+        render();
+      }, '', '7'),
+    );
+    panel.appendChild(el('p', 'muted', t('settings.levelNote')));
 
     panel.append(el('h3', '', t('settings.ai')), status);
     if (inElectron()) {

@@ -399,5 +399,10 @@
   "pause.hint": "The game is paused.",
   "pause.resume": "Continue",
   "pause.exit": "Exit to title",
-  "pause.quit": "Quit game"
+  "pause.quit": "Quit game",
+  "settings.level": "Level",
+  "settings.level.normal": "Normal (rhythm)",
+  "settings.level.easy": "Easy (just walk)",
+  "settings.levelNote": "Easy has no rhythm: walk one square per press, with no alarm and no patrols. Applies to the next board.",
+  "board.hintEasy": "Arrow keys or WASD to walk, E to talk. Tap or swipe on touch. No rhythm: take your time."
 }

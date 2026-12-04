@@ -1,5 +1,6 @@
 import type { Music } from '../audio/music';
 import { HOP, hopDelay, phase } from '../board/beat';
+import { getLevel } from '../board/level';
 import type { BoardStats } from '../board/breach';
 import { generateBoard, MAX_MARKS, same, type Board, type Dir } from '../board/board';
 import { createBoardGame, type BoardGame } from '../board/game';
@@ -38,6 +39,9 @@ const HINT_MS = 6000;
 const JUDGE_MS = 1200;
 /** Only rewrite the compass when it turned this much (radians). */
 const COMPASS_STEP = 0.02;
+
+/** Seconds a hop takes when there is no beat to land on. */
+const EASY_HOP = 0.18;
 
 const KEYS: Record<string, Dir> = {
   ArrowUp: 'up',
@@ -81,6 +85,8 @@ export function createBoardMode(
   let startAlarm = 0;
   let hpLost = 0;
   let best = 0;
+  /** Easy level: no rhythm. Read when a board starts. */
+  let easy = false;
 
   let ring: HTMLElement | null = null;
   let alarmBox: HTMLElement | null = null;
@@ -155,6 +161,7 @@ export function createBoardMode(
 
   /** Seconds until the next downbeat: every accepted hop lands on it, a late press moves at once. */
   const hopDuration = (now: number): number => {
+    if (easy) return EASY_HOP;
     const p = phase(now, music.t0);
     return hopDelay((p >= 0.5 ? p - 1 : p) * HOP);
   };
@@ -164,7 +171,7 @@ export function createBoardMode(
 
   const syncHud = (now: number): void => {
     if (!game) return;
-    if (ring) {
+    if (ring && !easy) {
       const p = phase(now, music.t0);
       ring.style.transform = `scale(${1.18 - p * 0.28})`;
       ring.style.opacity = (0.95 - p * 0.5).toFixed(2);
@@ -203,7 +210,7 @@ export function createBoardMode(
   /** The game needs a real t0, which music.start() may set a moment after the call. */
   const ensureGame = (): void => {
     if (game || !board || !on || music.t0 <= 0) return;
-    game = createBoardGame(board, music.t0, Math.random);
+    game = createBoardGame(board, music.t0, Math.random, easy);
     // The last mission's alarm carries in, so trap saves start hotter too.
     game.run.alarm = startAlarm;
     if (mission !== null && mission > 0) {
@@ -226,13 +233,15 @@ export function createBoardMode(
 
     if (out.type === 'hop') {
       view.hopTo(out.to, hopDuration(now));
-      view.flash(out.judgement);
-      showJudge(out.judgement === 'perfect' ? t('board.perfect') : t('board.good'), out.judgement);
+      if (!easy) {
+        view.flash(out.judgement);
+        showJudge(out.judgement === 'perfect' ? t('board.perfect') : t('board.good'), out.judgement);
+      }
 
       if (out.mark !== null) {
         view.markVisited(out.mark);
         const n = game.visited.slice(0, game.marks).filter(Boolean).length;
-        showJudge(t('board.markFound', { n, total: game.marks }), out.judgement);
+        showJudge(t('board.markFound', { n, total: game.marks }), easy ? 'good' : out.judgement);
       }
       if (game.gateOpen) view.setGateOpen(true);
 
@@ -320,7 +329,9 @@ export function createBoardMode(
     }
     hpRow.append(el('span', 'board-label', t('board.hp')), hpBox);
     meters.append(alarmRow, hpRow);
-    top.append(ring, meters);
+    if (easy) top.append(meters);
+    else top.append(ring, meters);
+    if (easy) meters.style.display = 'none';
 
     judge = el('div', 'board-judge');
     judge.style.display = 'none';
@@ -361,7 +372,7 @@ export function createBoardMode(
       padButton('right', '→', t('board.pad.right')),
     );
 
-    hint = el('div', 'walk-hint', t('board.hint'));
+    hint = el('div', 'walk-hint', t(easy ? 'board.hintEasy' : 'board.hint'));
     ui.node.append(top, judge, compassBox, prompt, bar, pad, hint);
     hintTimer = window.setTimeout(clearHint, HINT_MS);
   };
@@ -415,6 +426,7 @@ export function createBoardMode(
       startAlarm = Math.max(0, Math.min(MAX_ALARM, Math.floor(o.alarm ?? 0)));
       hpLost = 0;
       best = 0;
+      easy = getLevel() === 'easy';
 
       board = generateBoard(o.seed);
       view.show({ board, hero: o.hero });

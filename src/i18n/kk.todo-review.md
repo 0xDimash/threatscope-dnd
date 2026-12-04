@@ -470,3 +470,5 @@ Machine drafts, need a native speaker.
 - pause.quit: Ойыннан шығу
 
 - task.key.space: Бос орын (draft, key cap label for the timing task)
+
+- settings.level, settings.level.normal, settings.level.easy, settings.levelNote, board.hintEasy: Easy level strings (draft)

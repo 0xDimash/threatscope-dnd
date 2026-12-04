@@ -164,3 +164,34 @@ describe('nearNpc', () => {
     expect(game.nearNpc()).toBe(false);
   });
 });
+
+describe('easy level', () => {
+  it('hops on any press, even far from the beat, and never judges', () => {
+    const game = createBoardGame(board(), T0, () => 0.5, true);
+    const a = game.press('up', T0 + 0.5);
+    const b = game.press('up', T0 + 0.5);
+    expect(a).toMatchObject({ type: 'hop', blocked: false, to: { x: 4, y: 7 } });
+    expect(b).toMatchObject({ type: 'hop', blocked: false, to: { x: 4, y: 6 } });
+    expect(game.run.alarm).toBe(0);
+    expect(game.run.streak).toBe(0);
+    expect(game.run.hp).toBe(MAX_HP);
+  });
+
+  it('has no patrols and no patrol hits even when the board defines them', () => {
+    const b = board({ patrols: [{ path: [{ x: 4, y: 8 }], step: 1 } as never] });
+    const game = createBoardGame(b, T0, () => 0.5, true);
+    game.setMission(3);
+    expect(game.patrols).toEqual([]);
+    expect(game.advance(T0 + 5)).toEqual([]);
+  });
+
+  it('still finds marks and opens the gate', () => {
+    const game = createBoardGame(board({ marks: [{ x: 4, y: 7 }, { x: 4, y: 6 }, { x: 4, y: 5 }, { x: 1, y: 1 }, { x: 8, y: 8 }] }), T0, () => 0.5, true);
+    game.setMission(3);
+    game.press('up', T0);
+    game.press('up', T0);
+    const out = game.press('up', T0);
+    expect(out).toMatchObject({ type: 'hop', mark: 2 });
+    expect(game.gateOpen).toBe(true);
+  });
+});
