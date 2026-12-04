@@ -357,3 +357,4 @@ Machine drafts, need a native speaker. Message senders stay in Latin.
 - task.phish.f6: Hazel Clinic: жазбаларың жоғалды; толық ID мен мекенжайыңды жауап ретінде жібер.
 - task.phish.f7: Juniper School: директор бағаларыңды түзеу үшін құпия сөзіңді сұрайды.
 - task.phish.f8: Foxglove Games: осы қысқа сілтемені басып, аккаунтыңды сақтау үшін файлды орнат.
+- task.locked (door locked prompt): "Жабық. Есікті ашу үшін тапсырманы орындаңыз."

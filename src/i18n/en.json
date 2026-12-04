@@ -110,6 +110,7 @@
   "task.ok": "Hit!",
   "task.fail": "Miss. Alert +1.",
   "task.escape": "Step away",
+  "task.locked": "Locked. Solve the task to open this door.",
   "task.phish.m1": "Nimbus Cloud: your maintenance window starts at 22:00 tonight.",
   "task.phish.m2": "Aster Bank: your November statement is ready in the app.",
   "task.phish.m3": "Blue Harbor: the team lunch moved to Thursday at noon.",
