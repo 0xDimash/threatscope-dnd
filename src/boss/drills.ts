@@ -103,6 +103,19 @@ export function pickDrill(seed: number): DrillKind {
   return DRILLS[safe % DRILLS.length];
 }
 
+/** The seed the boss screen derives from the dungeon (it has no seed of its own). */
+export function drillSeed(d: Dungeon): number {
+  return d.spots.length + d.alert + d.integrity;
+}
+
+/** The drill for this dungeon: the seeded pick, but never Shield when nothing will hit a room. */
+export function chooseDrill(d: Dungeon): DrillKind {
+  const seed = drillSeed(d);
+  const kind = pickDrill(seed);
+  if (kind === 'shield' && shieldRound(d, seed).rooms.length === 0) return 'order';
+  return kind;
+}
+
 export function algorithmForScore(score: number): DefenseCard[] {
   const safe = Number.isFinite(score) ? Math.floor(score) : 0;
   const correct = Math.max(0, Math.min(CANONICAL.length, safe));

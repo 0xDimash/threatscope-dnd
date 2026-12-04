@@ -8,6 +8,8 @@ import { rollD20 } from '../core/dice';
 import { alarmAfter, breachBonus, breachRoll, modsFor } from '../board/breach';
 import { applyPlan, briefedBefore, markBriefed, planBonus, riskOf, type Plan } from '../board/briefing';
 import { generateBoard } from '../board/board';
+import { chooseDrill } from '../boss/drills';
+import { getLevel } from '../board/level';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
@@ -321,7 +323,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       if (!worldRun || !talking) return;
       const spots = quick ? [] : offer.contract.spots;
       const marks = quick ? 3 : Math.min(5, Math.max(3, spots.length));
-      const patrols = generateBoard(worldSeed + missions).patrols.length;
+      // Easy has no patrols, so it must not count them toward the risk.
+      const patrols = getLevel() === 'easy' ? 0 : generateBoard(worldSeed + missions).patrols.length;
       const risk = riskOf(marks, patrols);
       const lessonKey = quick ? undefined : CATALOG.find((c) => c.id === spots[0])?.lessonKey;
       const lessonTitle = lessonKey ? t(`${lessonKey}.title`) : null;
@@ -627,7 +630,8 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     const dungeon = state.dungeon;
     if (voice.isVoiceOn()) {
       speak(dungeon.spots.some((s) => s.decision === 'sold') ? 'bh_intro_sold' : 'bh_intro');
-      speak('orc_boss_algorithm', true);
+      // That voice line explains the card-order drill; the other drills explain themselves on screen.
+      if (chooseDrill(dungeon) === 'order') speak('orc_boss_algorithm', true);
     } else say('boss');
     bossScreen.show(
       ui,
