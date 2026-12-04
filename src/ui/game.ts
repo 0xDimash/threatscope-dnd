@@ -151,6 +151,7 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
   let lensOpen = false;
   let critRoll = false;
   let lensIntroDone = false;
+  const lensStudied = new Set<string>();
   let missionPlan: Plan = 'steady';
   // Escape opens the pause menu only during a run, and only when no other screen owns the key.
   window.addEventListener('keydown', (e) => {
@@ -194,6 +195,7 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     clear();
     voice.stop();
     lensIntroDone = false;
+    lensStudied.clear();
     walk.stop();
     worldMode.stop();
     boardMode.stop();
@@ -732,6 +734,12 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
       ai: ai(),
       lang: lang(),
       getDungeon: () => state.dungeon ?? d,
+      studied: lensStudied,
+      onStar: (n) => {
+        state = { ...state, hero: addXp(state.hero, 15 * n) };
+        hudApi?.toast(t('lens.starGain', { xp: 15 * n }));
+        sync();
+      },
       onSelect: (r) => selectLensRoom(stage, r),
       onFire: (r, sv) => fireLensArc(stage, r, sv),
       onAnswer: (rooms) => {

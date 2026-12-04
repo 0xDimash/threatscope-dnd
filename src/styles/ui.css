@@ -837,3 +837,8 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .ls .close, .ls .primary { background: #000; color: #fff; border: 1px solid #fff; box-shadow: none; }
 .ls .close:hover, .ls .primary:hover { background: #fff; color: #000; }
 .ls .key { background: #fff; color: #000; border-color: #fff; }
+
+.ls-qr { display: flex; gap: 1rem; align-items: center; margin-top: 0.4rem; }
+.ls-qrimg { width: 8.5rem; height: 8.5rem; image-rendering: pixelated; border: 1px solid #fff; flex: none; }
+.ls-qrtext { display: flex; flex-direction: column; gap: 0.3rem; }
+.ls a { color: #fff; }

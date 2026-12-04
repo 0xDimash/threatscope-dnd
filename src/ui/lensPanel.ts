@@ -8,6 +8,9 @@ import { t } from '../i18n';
 import { aiRun, streamText } from './aiRun';
 import * as limitPopup from './limitPopup';
 import { button, el, layer } from './dom';
+import { qrCanvas } from './qr';
+
+const REPO = 'https://github.com/0xDimash/threatscope';
 
 export interface LensPanelOptions {
   ai: Ai;
@@ -19,6 +22,10 @@ export interface LensPanelOptions {
   onSelect(room: RoomId | null): void;
   /** An attack arc should fire at a room. */
   onFire(room: RoomId, severity: Severity): void;
+  /** Threats already studied in this mission: each one pays one star, once. */
+  studied: Set<string>;
+  /** A star was earned: the game pays the reward. */
+  onStar(stars: number): void;
   onClose(): void;
 }
 
@@ -29,8 +36,8 @@ export function localizeRooms(text: string): string {
   return text.replace(ROOM_WORD, (m) => t(`room.${m.toLowerCase()}`));
 }
 
-type Tab = 'rooms' | 'threats' | 'chain' | 'ask';
-const TABS: Tab[] = ['rooms', 'threats', 'chain', 'ask'];
+type Tab = 'rooms' | 'threats' | 'chain' | 'ask' | 'about';
+const TABS: Tab[] = ['rooms', 'threats', 'chain', 'ask', 'about'];
 const FEED_MS = 1800;
 const FEED_KEEP = 4;
 
@@ -60,6 +67,10 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
   let asking = false;
   let run: ReturnType<typeof aiRun> | null = null;
 
+  const studiedNow = (): number => {
+    const id = o.getDungeon().companyId;
+    return ov.threats.filter((th) => o.studied.has(`${id}:${th.uid}`)).length;
+  };
   const fixOf = (id: string): string => t(`lesson.${id}.fix`);
 
   const sev = (s: Severity): HTMLElement => el('span', `ls-sev ${s}`, t(`lens.sev.${s}`));
@@ -101,6 +112,7 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
 
   const threatsTab = (): HTMLElement => {
     const wrap = el('div', 'ls-body');
+    wrap.append(el('div', 'ls-line', `\u2605 ${t('lens.stars', { n: studiedNow(), total: ov.threats.length })}`));
     wrap.append(el('div', 'ls-line', t('lens.feed')));
     feedList = el('div', 'ls-feed');
     wrap.appendChild(feedList);
@@ -117,6 +129,11 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
       b.addEventListener('click', () => {
         threat = threat === th.uid ? null : th.uid;
         if (threat) {
+          const key = `${o.getDungeon().companyId}:${th.uid}`;
+          if (!o.studied.has(key)) {
+            o.studied.add(key);
+            o.onStar(1);
+          }
           o.onFire(th.room, th.severity);
           o.onSelect(th.room);
         }
@@ -198,6 +215,20 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
     return wrap;
   };
 
+  const aboutTab = (): HTMLElement => {
+    const wrap = el('div', 'ls-body');
+    wrap.append(el('div', 'ls-line', t('lens.about.title')), el('p', 'ls-v', t('lens.about.text1')), el('p', 'ls-v', t('lens.about.text2')));
+    const box = el('div', 'ls-qr');
+    const a = el('a', '', REPO.replace('https://', ''));
+    a.href = REPO;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    box.append(qrCanvas(REPO, 'ls-qrimg'), el('div', 'ls-qrtext', ''));
+    box.lastElementChild?.append(el('b', '', 'ThreatScope'), el('span', 'ls-k', t('lens.about.scan')), a);
+    wrap.appendChild(box);
+    return wrap;
+  };
+
   function paintFeed(): void {
     if (!feedList) return;
     feedList.replaceChildren(
@@ -239,7 +270,7 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
       });
       tabs.appendChild(b);
     });
-    const body = tab === 'rooms' ? roomsTab() : tab === 'threats' ? threatsTab() : tab === 'chain' ? chainTab() : askTab();
+    const body = tab === 'rooms' ? roomsTab() : tab === 'threats' ? threatsTab() : tab === 'chain' ? chainTab() : tab === 'ask' ? askTab() : aboutTab();
     panel.append(head, tabs, body);
   }
   render();
