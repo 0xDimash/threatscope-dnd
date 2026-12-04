@@ -15,6 +15,6 @@ export const PALETTE = {
 } as const;
 
 /** Hero builder picks (look.skin / look.hair / look.color are indexes into these). */
-export const SKIN_TONES = [0xf2c9a0, 0xd9a273, 0xa8744a, 0x6e4a31];
+export const SKIN_TONES = [0xf2c9a0, 0xd9a273, 0xa8744a, 0x6e4a31, 0xf4d03f, 0xffe6d5, 0x8fd16a, 0x7fb8f0];
 export const HAIR_COLORS = [0x2b1d14, 0xc98a3a, 0xd9d9e8, 0x8b5cf6];
 export const OUTFIT_COLORS = [0x2de2e6, 0x8b5cf6, 0xffb020, 0xff3b4e];

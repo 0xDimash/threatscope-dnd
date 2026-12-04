@@ -83,6 +83,13 @@ export const ICONS = {
     '..vvvvvv..',
     '..vvvvvv..',
   ],
+  token: ['...tt...', '..tttt..', '.tttwtt.', 'ttttwttt', '.tttttt.', '..tttt..', '...tt...', '........'],
+  trust: ['.rr..rr.', 'rrrrrrrr', 'rrwrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...', '........'],
+  gold: ['..aaaa..', '.aaaaaa.', 'aaakkaaa', 'aaakkaaa', 'aaakkaaa', 'aaakkaaa', '.aaaaaa.', '..aaaa..'],
+  greed: ['...v....', '..vv.v..', '..vvvv..', '.vvvvvv.', 'vvvwvvv.', 'vvvvvvvv', '.vvvvvv.', '..vvvv..'],
+  star: ['...aa...', '...aa...', 'aaaaaaaa', '.aaaaaa.', '..aaaa..', '..aa.aa.', '.aa...aa', '........'],
+  door: ['.bbbbbb.', 'bttttttb', 'bttttttb', 'bttttatb', 'bttttttb', 'bttttttb', 'bttttttb', 'bbbbbbbb'],
+  eye: ['........', '..tttt..', '.tt..tt.', 'tt.ww.tt', 'tt.ww.tt', '.tt..tt.', '..tttt..', '........'],
 } as const;
 
 export const ICON_COLORS: Record<string, string> = {
@@ -91,4 +98,18 @@ export const ICON_COLORS: Record<string, string> = {
   b: '#16408f',
   v: '#8b5cf6',
   w: '#e8f1ff',
+  r: '#ff5c7a',
+  k: '#8a5a00',
 };
+
+/** A small icon with a hover/screen-reader label and an optional number or text next to it. */
+export function iconStat(icon: keyof typeof ICONS, label: string, value?: string | number): HTMLElement {
+  const n = el('span', 'istat');
+  n.title = label;
+  n.setAttribute('aria-label', value === undefined ? label : `${label}: ${value}`);
+  const c = pixelIcon([...ICONS[icon]], ICON_COLORS, 3);
+  c.classList.add('mini');
+  n.appendChild(c);
+  if (value !== undefined) n.appendChild(el('b', '', String(value)));
+  return n;
+}

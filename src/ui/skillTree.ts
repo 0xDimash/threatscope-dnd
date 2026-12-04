@@ -2,7 +2,7 @@ import { CURSE_OF } from '../core/curses';
 import type { Hero } from '../core/hero';
 import { activeCombos, canLearn, SKILLS } from '../core/skills';
 import { t } from '../i18n';
-import { button, el, layer } from './dom';
+import { button, el, iconStat, layer } from './dom';
 
 export interface SkillTreeOptions {
   getHero(): Hero;
@@ -20,7 +20,11 @@ export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void;
     const can = canLearn(h, id);
     const c = el('div', `skill${learned ? ' learned' : ''}${!learned && !can ? ' locked' : ''}`);
     c.appendChild(el('b', '', t(`skill.${id}`)));
-    c.appendChild(el('small', '', s.kind === 'spell' ? t('skills.cost', { cost: s.tokenCost }) : t('skills.free')));
+    const cost = el('div', 'costs');
+    if (s.kind === 'spell') cost.appendChild(iconStat('token', t('skills.castCost', { cost: s.tokenCost }), `${s.tokenCost}×`));
+    else cost.appendChild(el('small', '', t('skills.free')));
+    if (!learned) cost.appendChild(iconStat('star', t('skills.learnCost'), '1'));
+    c.appendChild(cost);
     const missing = s.requires.filter((r) => !h.skills.includes(r)).map((r) => t(`skill.${r}`));
     if (!learned && missing.length) c.appendChild(el('small', '', t('skills.needs', { skills: missing.join(', ') })));
     if (!learned && h.level < s.minLevel) c.appendChild(el('small', '', t('skills.minLevel', { level: s.minLevel })));
@@ -40,7 +44,11 @@ export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void;
     const h = o.getHero();
     node.replaceChildren();
     const panel = el('div', 'panel col');
-    panel.append(el('h2', '', t('skills.title')), el('p', 'tag', t('skills.points', { points: h.skillPoints })));
+    const head = el('div', 'panel-head');
+    const x = button('×', o.onClose, 'close');
+    x.setAttribute('aria-label', t('btn.close'));
+    head.append(el('h2', '', t('skills.title')), iconStat('star', t('skills.points', { points: h.skillPoints }), h.skillPoints), x);
+    panel.append(head, el('p', 'tag', t('skills.how')));
     const ids = Object.keys(SKILLS);
     (
       [
@@ -62,5 +70,18 @@ export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void;
     node.appendChild(panel);
   };
   render();
-  return { refresh: render, hide };
+  node.addEventListener('click', (e) => {
+    if (e.target === node) o.onClose();
+  });
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') o.onClose();
+  };
+  window.addEventListener('keydown', onKey);
+  return {
+    refresh: render,
+    hide: () => {
+      window.removeEventListener('keydown', onKey);
+      hide();
+    },
+  };
 }

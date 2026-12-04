@@ -2,7 +2,7 @@ import { createHero, type Hero, type HeroLook } from '../core/hero';
 import type { HeroClass } from '../core/types';
 import { t } from '../i18n';
 import type { World } from '../render/rooms';
-import { HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES } from '../render/palette';
+import { OUTFIT_COLORS, SKIN_TONES } from '../render/palette';
 import { button, el, layer } from './dom';
 
 export interface HeroBuilderOptions {
@@ -49,7 +49,6 @@ export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): voi
 
     const rows: Array<[keyof HeroLook, string, number[]]> = [
       ['skin', 'hero.look.skin', SKIN_TONES],
-      ['hair', 'hero.look.hair', HAIR_COLORS],
       ['color', 'hero.look.outfit', OUTFIT_COLORS],
     ];
     rows.forEach(([field, key, colors]) => {

@@ -230,5 +230,10 @@
   "lens.risk": "Risk",
   "lens.thinking": "Thinking...",
   "lens.noTokens": "Not enough Tokens for the Lens.",
-  "lens.cost": "-1 Token"
+  "lens.cost": "-1 Token",
+  "hud.foundTip": "Weak spots found",
+  "hud.levelTip": "{rank}, level",
+  "skills.how": "Learn with Skill points. Spells also use Tokens each time you cast.",
+  "skills.learnCost": "Learn: 1 skill point",
+  "skills.castCost": "Each cast: {cost} Token"
 }

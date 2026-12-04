@@ -60,7 +60,6 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
       el('p', 'tagline', t('title.tagline')),
       pics,
       actions,
-      el('p', 'muted', t('game.offlineNote')),
       qualityButton(),
     );
     node.appendChild(panel);
