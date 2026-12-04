@@ -27,6 +27,13 @@ function materialFor(key: string): THREE.MeshStandardMaterial {
   return MATERIALS[key];
 }
 
+/** Per-tint leaf recolours: cheap variety without new geometry. */
+const TINT_KEYS: Record<0 | 1 | 2, Record<string, string>> = {
+  0: {},
+  1: { L: 'l', l: 'L' },
+  2: { L: 'A', l: 'B', P: 'Q' },
+};
+
 /**
  * World-space chunk: one ground plane at the chunk centre plus one InstancedMesh per colour
  * key across all props. Instance position = prop position + Y-rotation by `rot` of the voxel
@@ -55,8 +62,9 @@ export function buildChunk(content: ChunkContent): THREE.Group {
       for (let z = 0; z < d; z++) {
         const row = grid[y][z];
         for (let x = 0; x < w; x++) {
-          const key = row[x];
-          if (key === '.' || key === ' ') continue;
+          const raw = row[x];
+          if (raw === '.' || raw === ' ') continue;
+          const key = TINT_KEYS[content.tint][raw] ?? raw;
           offset.set(
             (x - (w - 1) / 2) * VOXEL * p.scale,
             (y + 0.5) * VOXEL * p.scale,

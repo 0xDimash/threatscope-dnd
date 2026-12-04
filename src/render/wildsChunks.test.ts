@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { CHUNK_SIZE, chunkCentre, chunkContent, type PropKind } from '../world/gen';
+import { CHUNK_SIZE, chunkCentre, chunkContent, type ChunkContent, type PropKind } from '../world/gen';
 import { NPC_MODEL, buildModel, toGrid } from './models';
-import { WILD_PALETTE, buildGate, propGrid, voxelCount } from './wildsProps';
+import { WILD_GLOW, WILD_PALETTE, buildGate, propGrid, voxelCount } from './wildsProps';
 import { buildChunk, disposeChunk } from './wildsChunks';
 
 const KINDS: PropKind[] = ['tree', 'pine', 'rock', 'ruin', 'campfire', 'hut'];
 
 describe('wildsProps', () => {
   it('every prop grid is rectangular, non-empty and uses only palette colours', () => {
-    for (const kind of KINDS) {
+    for (const kind of [...KINDS, 'signpost', 'stone', 'flowers'] as PropKind[]) {
       const grid = propGrid(kind);
       expect(grid.length).toBeGreaterThan(0);
       expect(voxelCount(kind)).toBeGreaterThan(0);
@@ -21,6 +21,32 @@ describe('wildsProps', () => {
         }
       }
     }
+  });
+
+  it('the standing stone has glowing runes', () => {
+    const grid = propGrid('stone').flat().join('');
+    expect(grid).toContain('n');
+    expect(WILD_GLOW).toContain('n');
+  });
+
+  it('tint 2 uses the autumn leaf keys, tint 0 the base keys', () => {
+    const keys = (tint: 0 | 2): string[] => {
+      const content: ChunkContent = {
+        cx: 5,
+        cz: 5,
+        tint,
+        props: [{ kind: 'tree', x: 60, z: 60, rot: 0, scale: 1, radius: 0.35 }],
+      };
+      const out: string[] = [];
+      buildChunk(content).traverse((o) => {
+        if (o instanceof THREE.InstancedMesh) out.push(String(o.userData.key));
+      });
+      return out;
+    };
+    expect(keys(0)).toContain('L');
+    expect(keys(0)).not.toContain('A');
+    expect(keys(2)).toContain('A');
+    expect(keys(2)).toContain('B');
   });
 
   it('the gate builds a model with glowing parts', () => {
@@ -73,6 +99,23 @@ describe('buildChunk', () => {
     disposeChunk(g);
     disposeChunk(g);
     spies.forEach((s) => expect(s).toHaveBeenCalled());
+  });
+});
+
+describe('chunk budget', () => {
+  const chunkVoxels = (c: ChunkContent): number => c.props.reduce((n, p) => n + voxelCount(p.kind), 0);
+
+  it('a typical chunk stays under 4000 voxels and 12 instanced meshes; the village stays under 8000', () => {
+    const counts: number[] = [];
+    let meshes = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const content = chunkContent(seed, 3, 4);
+      counts.push(chunkVoxels(content));
+      meshes = Math.max(meshes, buildChunk(content).children.filter((c) => c instanceof THREE.InstancedMesh).length);
+    }
+    expect(Math.max(...counts)).toBeLessThan(4000);
+    expect(meshes).toBeLessThanOrEqual(12);
+    expect(chunkVoxels(chunkContent(1, 0, 0))).toBeLessThan(8000);
   });
 });
 

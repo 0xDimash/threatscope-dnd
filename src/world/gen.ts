@@ -11,7 +11,7 @@ export const GATE_KEEP_OUT = 3.5;
 export const SPAWN: Vec2 = { x: 0, z: 1.5 };
 export const NPC_POS: Vec2 = { x: 2.5, z: -2 };
 
-export type PropKind = 'tree' | 'pine' | 'rock' | 'ruin' | 'campfire' | 'hut';
+export type PropKind = 'tree' | 'pine' | 'rock' | 'ruin' | 'campfire' | 'hut' | 'signpost' | 'stone' | 'flowers';
 
 export interface Prop {
   kind: PropKind;
@@ -34,14 +34,27 @@ export interface ChunkOpts {
   keepOut?: Array<{ x: number; z: number; r: number }>;
 }
 
-const RADIUS: Record<PropKind, number> = { tree: 0.35, pine: 0.3, rock: 0.3, ruin: 0.55, campfire: 0.3, hut: 1.0 };
+const RADIUS: Record<PropKind, number> = {
+  tree: 0.35,
+  pine: 0.3,
+  rock: 0.3,
+  ruin: 0.55,
+  campfire: 0.3,
+  hut: 1.0,
+  signpost: 0.35,
+  stone: 0.3,
+  flowers: 0.25,
+};
 
 const WEIGHTS: Array<[PropKind, number]> = [
-  ['tree', 45],
-  ['pine', 25],
-  ['rock', 20],
-  ['ruin', 7],
-  ['campfire', 3],
+  ['tree', 40],
+  ['pine', 18],
+  ['rock', 16],
+  ['ruin', 5],
+  ['campfire', 2],
+  ['signpost', 7],
+  ['stone', 6],
+  ['flowers', 6],
 ];
 
 export function mulberry32(seed: number): () => number {
@@ -108,6 +121,32 @@ function pickKind(r: number): PropKind {
   return 'tree';
 }
 
+/** Deterministic landmark: every so often a chunk gets a ring of stones or a small ruin pair. */
+function landmarkProps(seed: number, cx: number, cz: number, keepOut: ChunkOpts['keepOut'] = []): Prop[] {
+  const h = hash3(seed, cx * 31 + 11, cz * 17 + 7);
+  const kind: PropKind | null = h % 9 === 0 ? 'stone' : h % 17 === 0 ? 'ruin' : null;
+  if (!kind) return [];
+  const rng = mulberry32(h);
+  const centre = chunkCentre(cx, cz);
+  const ox = (rng() - 0.5) * 5;
+  const oz = (rng() - 0.5) * 5;
+  const rot = rng() * Math.PI * 2;
+  const pieces: Prop[] = [];
+  if (kind === 'stone') {
+    for (let i = 0; i < 5; i++) {
+      const a = rot + (i / 5) * Math.PI * 2;
+      pieces.push(prop('stone', centre.x + ox + Math.sin(a) * 2.6, centre.z + oz + Math.cos(a) * 2.6, rng() * Math.PI * 2, 0.9 + rng() * 0.3));
+    }
+  } else {
+    for (let i = 0; i < 2; i++) {
+      const a = rot + i * Math.PI;
+      pieces.push(prop('ruin', centre.x + ox + Math.sin(a) * 0.9, centre.z + oz + Math.cos(a) * 0.9, rng() * Math.PI * 2, 0.9 + rng() * 0.25));
+    }
+  }
+  const clear = pieces.every((p) => keepOut.every((k) => Math.hypot(p.x - k.x, p.z - k.z) >= k.r + p.radius));
+  return clear ? pieces : [];
+}
+
 export function chunkContent(seed: number, cx: number, cz: number, opts: ChunkOpts = {}): ChunkContent {
   if (cx === 0 && cz === 0) return { cx, cz, tint: 0, props: VILLAGE.map((p) => ({ ...p })) };
 
@@ -117,12 +156,13 @@ export function chunkContent(seed: number, cx: number, cz: number, opts: ChunkOp
   const tint = (hash3(seed, cx * 7 + 1, cz * 13 + 5) % 3) as 0 | 1 | 2;
   const centre = chunkCentre(cx, cz);
   const wanted = Math.round(density * (6 + Math.floor(rng() * 7)));
-  const props: Prop[] = [];
+  const props: Prop[] = density > 0 ? landmarkProps(seed, cx, cz, keepOut) : [];
 
   for (let i = 0; i < wanted; i++) {
     const kind = pickKind(rng());
     const rot = rng() * Math.PI * 2;
-    const scale = 0.85 + rng() * 0.3;
+    const tall = kind === 'tree' || kind === 'pine';
+    const scale = tall ? 0.8 + rng() * 0.6 : 0.85 + rng() * 0.3;
     const radius = RADIUS[kind] * scale;
     for (let attempt = 0; attempt < 20; attempt++) {
       const x = centre.x + (rng() - 0.5) * (CHUNK_SIZE - 2 * radius);

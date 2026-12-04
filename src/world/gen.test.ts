@@ -12,6 +12,7 @@ import {
   exitPoint,
   gatePlacement,
   parseKey,
+  type PropKind,
 } from './gen';
 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -76,6 +77,57 @@ describe('chunkContent', () => {
       half += chunkContent(5, i, 3, { density: 0.5 }).props.length;
     }
     expect(half).toBeLessThan(full);
+  });
+  it('spawns the new prop kinds with positive radii', () => {
+    const seen = new Set<PropKind>();
+    for (let seed = 1; seed <= 20; seed++) {
+      for (let cx = 1; cx <= 8; cx++) {
+        for (let cz = 1; cz <= 8; cz++) {
+          for (const p of chunkContent(seed, cx, cz).props) seen.add(p.kind);
+        }
+      }
+    }
+    for (const kind of ['signpost', 'stone', 'flowers'] as PropKind[]) {
+      expect(seen.has(kind)).toBe(true);
+    }
+    for (const p of chunkContent(3, 3, 4).props) expect(p.radius).toBeGreaterThan(0);
+  });
+
+  it('lays a standing-stone landmark on some chunks, inside the chunk and clear of keep-out', () => {
+    let landmark: { seed: number; c: ReturnType<typeof chunkContent> } | null = null;
+    for (let seed = 1; seed <= 30 && !landmark; seed++) {
+      for (let cx = 1; cx <= 8 && !landmark; cx++) {
+        for (let cz = 1; cz <= 8 && !landmark; cz++) {
+          const c = chunkContent(seed, cx, cz);
+          if (c.props.filter((p) => p.kind === 'stone').length >= 5) landmark = { seed, c };
+        }
+      }
+    }
+    expect(landmark).not.toBeNull();
+    const found = landmark!;
+    const centre = chunkCentre(found.c.cx, found.c.cz);
+    for (const p of found.c.props) {
+      expect(Math.abs(p.x - centre.x)).toBeLessThanOrEqual(CHUNK_SIZE / 2);
+      expect(Math.abs(p.z - centre.z)).toBeLessThanOrEqual(CHUNK_SIZE / 2);
+    }
+
+    const stones = found.c.props.filter((p) => p.kind === 'stone');
+    const cx = stones.reduce((s, p) => s + p.x, 0) / stones.length;
+    const cz = stones.reduce((s, p) => s + p.z, 0) / stones.length;
+    const keepOut = [{ x: cx, z: cz, r: 2.0 }];
+    for (const p of chunkContent(found.seed, found.c.cx, found.c.cz, { keepOut }).props) {
+      expect(dist(p, { x: cx, z: cz })).toBeGreaterThanOrEqual(keepOut[0].r);
+    }
+  });
+
+  it('varies tree and pine height through prop.scale', () => {
+    for (const kind of ['tree', 'pine'] as PropKind[]) {
+      const scales = new Set<number>();
+      for (let seed = 1; seed <= 20; seed++) {
+        for (const p of chunkContent(seed, 3, 4).props) if (p.kind === kind) scales.add(p.scale);
+      }
+      expect(scales.size).toBeGreaterThan(1);
+    }
   });
 });
 

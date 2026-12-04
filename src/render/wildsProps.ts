@@ -15,9 +15,14 @@ export const WILD_PALETTE: Record<string, number> = {
   f: 0xff8c1a, // fire (glow)
   r: 0x8b3a2f, // roof
   w: 0x8a6a3a, // wood
+  n: 0x7fe9ff, // rune (glow)
+  v: 0xd94f8a, // flower
+  A: 0xd98c2b, // autumn leaves
+  B: 0xb8542a, // late autumn leaves
+  Q: 0x2f6b4f, // cold pine
 };
 
-export const WILD_GLOW = 'f';
+export const WILD_GLOW = 'fn';
 
 /** Fills a w*d*h box of voxels, layers bottom to top, from a cell -> colour-key function. */
 function boxGrid(w: number, d: number, h: number, fill: (x: number, y: number, z: number) => string): string[][] {
@@ -38,20 +43,20 @@ const GRIDS: Record<PropKind, string[][]> = {
   tree: boxGrid(9, 9, 17, (x, y, z) => {
     if (y <= 6 && Math.abs(x - 4) <= 1 && Math.abs(z - 4) <= 1) return 't'; // 3x3 trunk
     const dist = (x - 4) ** 2 + (y - 11) ** 2 + (z - 4) ** 2; // round canopy, radius 4
-    if (dist <= 16) return y >= 13 ? 'l' : 'L';
+    if (dist <= 16 && dist >= 9) return y >= 13 ? 'l' : 'L'; // hollow shell, interior hidden
     return '.';
   }),
   pine: boxGrid(13, 13, 25, (x, y, z) => {
     if (y <= 1 && Math.abs(x - 6) <= 1 && Math.abs(z - 6) <= 1) return 't';
     const r = 6 * (1 - (y - 2) / 22); // cone tapering to a point
-    if (y >= 2 && Math.hypot(x - 6, z - 6) <= r) return 'P';
+    const d = Math.hypot(x - 6, z - 6);
+    if (y >= 2 && d <= r && (y === 2 || y >= 23 || d >= r - 1.2)) return 'P'; // hollow shell
     return '.';
   }),
   rock: boxGrid(5, 5, 5, (x, y, z) => {
     const d = (x - 2) ** 2 + (z - 2) ** 2 + (y - 2) ** 2;
     if (d > 6) return '.';
-    if (y === 4) return 'm'; // mossy top
-    return y <= 1 ? 'S' : 's';
+    return y === 4 ? 'm' : 's'; // mossy top
   }),
   ruin: boxGrid(9, 9, 12, (x, y, z) => {
     const pillar = (x === 1 || x === 2 || x === 6 || x === 7) && (z === 1 || z === 2 || z === 6 || z === 7);
@@ -69,8 +74,25 @@ const GRIDS: Record<PropKind, string[][]> = {
     const wall = x === 0 || x === 16 || z === 0 || z === 16;
     const door = z === 16 && x >= 7 && x <= 9 && y <= 4;
     if (y <= 7) return wall && !door ? 'w' : '.';
-    const r = 8 - (y - 8); // pyramid roof
-    return Math.abs(x - 8) <= r && Math.abs(z - 8) <= r ? 'r' : '.';
+    const r = 8 - (y - 8); // pyramid roof, hollow ring per layer
+    return (Math.abs(x - 8) === r || Math.abs(z - 8) === r) && Math.abs(x - 8) <= r && Math.abs(z - 8) <= r ? 'r' : '.';
+  }),
+  signpost: boxGrid(5, 5, 9, (x, y, z) => {
+    if (z !== 2) return '.';
+    if (x === 2 && y <= 6) return 'w'; // post
+    if (y >= 6 && y <= 8 && x >= 1 && x <= 4) return 'w'; // board
+    return '.';
+  }),
+  stone: boxGrid(3, 3, 13, (x, y, z) => {
+    if (y === 0) return 's'; // base
+    if (y > 11 || (x !== 1 && z !== 1)) return '.'; // cross-section, hollow corners
+    if (x === 1 && z === 2 && y >= 5 && y <= 9) return 'n'; // glowing runes
+    return 's';
+  }),
+  flowers: boxGrid(3, 3, 3, (x, y, z) => {
+    if (y === 0) return 'm';
+    if ((x + z) % 2 !== 0) return '.';
+    return y === 2 ? 'v' : 'm';
   }),
 };
 
