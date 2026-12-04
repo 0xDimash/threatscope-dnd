@@ -12,6 +12,7 @@ export interface TitleOptions {
   onNew(): void;
   onQuick(): void;
   onSettings(): void;
+  onIntro?(key: 'find' | 'fix' | 'level'): void;
 }
 
 /**
@@ -89,6 +90,8 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
         ] as const
       ).forEach(([icon, key]) => {
         const pic = el('div', 'pic');
+        pic.style.cursor = 'pointer';
+        pic.addEventListener('click', () => opts.onIntro?.(icon));
         pic.appendChild(pixelIcon([...ICONS[icon]], ICON_COLORS));
         pic.appendChild(el('h3', '', t(`${key}.title`)));
         pic.appendChild(el('p', '', t(`${key}.text`)));

@@ -1,5 +1,6 @@
 import type { Bridge } from '../bridge';
 import { isMuted, setMuted } from '../audio/sound';
+import * as voice from '../audio/voice';
 import { t } from '../i18n';
 import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
@@ -65,6 +66,24 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         render();
       }, '', '3'),
     );
+
+    panel.appendChild(
+      button(`${t('settings.voice')}: ${t(voice.isVoiceOn() ? 'settings.on' : 'settings.off')}`, () => {
+        voice.setVoiceOn(!voice.isVoiceOn());
+        render();
+      }),
+    );
+    if (voice.isVoiceOn()) {
+      const vol = el('input');
+      vol.type = 'range';
+      vol.min = '0';
+      vol.max = '100';
+      vol.value = String(Math.round(voice.getVolume() * 100));
+      vol.setAttribute('aria-label', t('settings.volume'));
+      vol.addEventListener('input', () => voice.setVolume(Number(vol.value) / 100));
+      vol.addEventListener('change', () => void voice.play('orc_found'));
+      panel.append(el('p', 'tag', t('settings.volume')), vol);
+    }
 
     const off = button(`${t('settings.offline')}: ${t(offline ? 'settings.on' : 'settings.off')}`, () => {
       offline = !offline;

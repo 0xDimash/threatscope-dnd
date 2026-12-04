@@ -10,6 +10,7 @@
 | Open-world props (trees, rocks, ruins, campfire), NPC Mira and the dungeon gate in `src/render/wildsProps.ts` and `src/render/models.ts` | Pazun | ours | village and wilderness | no (voxel models built in code, no external art) |
 | Rounded voxel cube and per-instance brightness (`roundedVoxelGeometry`, `jitter` in `src/render/voxel.ts`) | our team | ours | softer block look on models, rooms and the board | no (written for this game) |
 | Board music and beat clock (`src/audio/music.ts`, Web Audio, no files) | our team | ours | rhythm board backing track and timing | no (synthesized in code) |
+| Voice lines in `public/audio/<lang>/` (93 lines in English, Russian and Kazakh), script in `docs/voice-script.md` | our team (recorded by team members) | ours | Oracle, Bad Hacker, Broker and Lens voices | no (recorded for this game) |
 | Noto Sans Regular and Bold (`src/assets/fonts/`) | The Noto Project Authors | SIL OFL 1.1 (`OFL.txt` next to the fonts) | UI font; covers Latin, Cyrillic and Kazakh letters | yes (third-party) |
 | three | three.js authors | MIT | 3D rendering | yes (third-party) |
 | zod | Colin McDermott and contributors | MIT | schema validation of AI output | yes (third-party) |

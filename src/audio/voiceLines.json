@@ -1,0 +1,467 @@
+{
+ "orc_welcome": {
+  "en": "Welcome, hero. Companies are dungeons, and weak spots are the cracks. Find them before the bad hackers do.",
+  "ru": "Добро пожаловать, герой. Компании это подземелья, а слабые места это трещины. Найди их раньше плохих хакеров.",
+  "kk": "Қош келдің, қаһарман. Компаниялар зындан, ал әлсіз жерлер жарықтар. Оларды жаман хакерлерден бұрын тап."
+ },
+ "orc_intro_find": {
+  "en": "Find. Walk in, roll the dice, spot the weak places.",
+  "ru": "Найди. Зайди, брось кубик, отыщи слабые места.",
+  "kk": "Тап. Кір, кубикті лақтыр, әлсіз жерлерді тап."
+ },
+ "orc_intro_fix": {
+  "en": "Fix. Tell the company. Good hackers earn trust, experience and skills.",
+  "ru": "Исправь. Расскажи компании. Хорошие хакеры получают доверие, опыт и навыки.",
+  "kk": "Түзе. Компанияға хабарла. Жақсы хакерлер сенім, тәжірибе және дағды алады."
+ },
+ "orc_intro_level": {
+  "en": "Level up. AI magic is powerful, but every spell comes with a curse.",
+  "ru": "Расти. Магия ИИ сильна, но у каждого заклинания есть проклятье.",
+  "kk": "Өс. ЖИ сиқыры күшті, бірақ әр сиқырдың қарғысы бар."
+ },
+ "orc_class_guardian": {
+  "en": "A Guardian. You fix what others only find.",
+  "ru": "Страж. Ты чинишь то, что другие только находят.",
+  "kk": "Қорғаушы. Басқалар тек тапқанды сен түзейсің."
+ },
+ "orc_class_scout": {
+  "en": "A Scout. Nothing hides from sharp eyes.",
+  "ru": "Разведчик. От зоркого глаза ничего не скроется.",
+  "kk": "Барлаушы. Өткір көзден ештеңе жасырынбайды."
+ },
+ "orc_class_analyst": {
+  "en": "An Analyst. You tame the AI magic. Mostly.",
+  "ru": "Аналитик. Ты приручаешь магию ИИ. Почти всегда.",
+  "kk": "Талдаушы. Сен ЖИ сиқырын бағындырасың. Көбіне."
+ },
+ "orc_hero_ready": {
+  "en": "Good name. Now go earn the title of Dungeon Master.",
+  "ru": "Хорошее имя. Теперь заработай титул Мастера подземелий.",
+  "kk": "Жақсы есім. Енді Зындан шебері атағын жеңіп ал."
+ },
+ "orc_contract_new": {
+  "en": "A company needs you. They hired you, so this is a fully legal quest.",
+  "ru": "Компании нужна твоя помощь. Они наняли тебя, так что квест вполне законный.",
+  "kk": "Бір компанияға сен керексің. Олар сені жалдады, сондықтан бұл толық заңды тапсырма."
+ },
+ "orc_contract_accept": {
+  "en": "Contract signed. Into the dungeon.",
+  "ru": "Контракт подписан. В подземелье.",
+  "kk": "Келісімшарт қол қойылды. Зынданға кірдік."
+ },
+ "orc_contract_rules": {
+  "en": "Remember: we show what is wrong and how to fix it. Never how to break in.",
+  "ru": "Помни: мы показываем, что не так и как это исправить. Не как взломать.",
+  "kk": "Есіңде болсын: біз не бұзық екенін және қалай түзеуді көрсетеміз. Қалай бұзуды емес."
+ },
+ "orc_room_reception": {
+  "en": "The Castle Gate. Where everyone logs in, and everyone forgets something.",
+  "ru": "Врата замка. Здесь все входят, и все что-нибудь забывают.",
+  "kk": "Қамал қақпасы. Мұнда бәрі кіреді, бәрі бірдеңені ұмытады."
+ },
+ "orc_room_server": {
+  "en": "The Rune Server Tower. Old stones, old software. Careful.",
+  "ru": "Башня рунных серверов. Старые камни, старый софт. Осторожно.",
+  "kk": "Руна сервер мұнарасы. Ескі тастар, ескі бағдарлама. Абайла."
+ },
+ "orc_room_vault": {
+  "en": "The Treasure Vault. The door is locked with a cipher. Decrypt it.",
+  "ru": "Хранилище сокровищ. Дверь закрыта шифром. Расшифруй его.",
+  "kk": "Қазына қоймасы. Есік шифрмен жабық. Шифрды аш."
+ },
+ "orc_room_network": {
+  "en": "The Drawbridge Network. Everything connects here. That is the problem.",
+  "ru": "Подъёмный мост сети. Здесь всё соединено. В этом и проблема.",
+  "kk": "Көпір желісі. Мұнда бәрі байланысқан. Мәселе де сонда."
+ },
+ "orc_roll_prompt": {
+  "en": "Roll the dice. Let fate decide.",
+  "ru": "Бросай кубик. Пусть решит судьба.",
+  "kk": "Кубикті лақтыр. Тағдыр шешсін."
+ },
+ "orc_found": {
+  "en": "A weak spot! Look at it glow.",
+  "ru": "Слабое место! Смотри, как светится.",
+  "kk": "Әлсіз жер! Қара, қалай жарқырап тұр."
+ },
+ "orc_found_alt": {
+  "en": "There it is. The crack in the wall.",
+  "ru": "Вот оно. Трещина в стене.",
+  "kk": "Міне. Қабырғадағы жарық."
+ },
+ "orc_nothing": {
+  "en": "Nothing here. Try again.",
+  "ru": "Здесь ничего. Попробуй ещё.",
+  "kk": "Мұнда ештеңе жоқ. Қайта көр."
+ },
+ "orc_crit_success": {
+  "en": "A perfect roll! Even I am impressed.",
+  "ru": "Идеальный бросок! Даже я впечатлён.",
+  "kk": "Тамаша лақтыру! Тіпті мен таң қалдым."
+ },
+ "orc_crit_fail": {
+  "en": "A natural one. The dice have a sense of humor.",
+  "ru": "Единица. У кубиков есть чувство юмора.",
+  "kk": "Бір ғана ұпай. Кубиктердің әзіл сезімі бар."
+ },
+ "orc_room_clear": {
+  "en": "Nothing more to find here. On to the next room.",
+  "ru": "Больше здесь ничего нет. Идём дальше.",
+  "kk": "Мұнда енді ештеңе жоқ. Келесі бөлмеге."
+ },
+ "orc_tokens_refill": {
+  "en": "Tokens refilled. A good rest is also a skill.",
+  "ru": "Токены восстановлены. Хороший отдых тоже навык.",
+  "kk": "Токендер қалпына келді. Жақсы демалу да дағды."
+ },
+ "orc_no_tokens": {
+  "en": "Out of Tokens. Even magic needs a nap.",
+  "ru": "Токены кончились. Даже магии нужен сон.",
+  "kk": "Токендер таусылды. Сиқырға да ұйқы керек."
+ },
+ "orc_decide": {
+  "en": "Report it, or sell it? Choose wisely.",
+  "ru": "Сообщить или продать? Выбирай мудро.",
+  "kk": "Хабарлайсың ба, әлде сатасың ба? Ақылмен таңда."
+ },
+ "orc_reported": {
+  "en": "Reported. The company is safer, and your name means something.",
+  "ru": "Сообщено. Компания в безопасности, а твоё имя чего-то стоит.",
+  "kk": "Хабарланды. Компания қауіпсіз, сенің атың бағалы."
+ },
+ "orc_sold": {
+  "en": "Sold. Enjoy the gold. Somebody else is enjoying your weak spot.",
+  "ru": "Продано. Наслаждайся золотом. Кто-то другой наслаждается твоим слабым местом.",
+  "kk": "Сатылды. Алтынға қуан. Ал сенің әлсіз жеріңе басқа біреу қуанып жатыр."
+ },
+ "orc_trust_up": {
+  "en": "Trust goes up. Better contracts are coming.",
+  "ru": "Доверие растёт. Скоро будут лучшие контракты.",
+  "kk": "Сенім өсті. Жақсырақ келісімшарттар келеді."
+ },
+ "orc_greed_up": {
+  "en": "Greed is rising. Gold feels good, but it is not free.",
+  "ru": "Жадность растёт. Золото приятно, но оно не бесплатно.",
+  "kk": "Ашкөздік өсіп жатыр. Алтын жақсы, бірақ тегін емес."
+ },
+ "brk_hello": {
+  "en": "Welcome to the Auction, friend. No questions, only offers.",
+  "ru": "Добро пожаловать на Аукцион, друг. Никаких вопросов, только предложения.",
+  "kk": "Аукционға қош келдің, дос. Сұрақ жоқ, тек ұсыныс бар."
+ },
+ "brk_offer": {
+  "en": "I will pay good gold for that little weak spot. Very good gold.",
+  "ru": "Я заплачу хорошее золото за это маленькое слабое место. Очень хорошее.",
+  "kk": "Мен сол кішкентай әлсіз жер үшін жақсы алтын төлеймін. Өте жақсы алтын."
+ },
+ "brk_raise": {
+  "en": "Fine, fine. You drive a hard bargain. I go higher.",
+  "ru": "Ладно, ладно. Ты умеешь торговаться. Поднимаю цену.",
+  "kk": "Жарайды, жарайды. Саудаласа білесің. Бағаны көтеремін."
+ },
+ "brk_deal": {
+  "en": "A pleasure doing business. You will not see me again. You will see my friend.",
+  "ru": "Приятно иметь дело. Меня ты больше не увидишь. Увидишь моего друга.",
+  "kk": "Саудаңа рақмет. Мені енді көрмейсің. Менің досымды көресің."
+ },
+ "brk_refused": {
+  "en": "You refuse? Everyone says that. Until they see the price.",
+  "ru": "Отказываешься? Все так говорят. Пока не увидят цену.",
+  "kk": "Бас тартасың ба? Бәрі солай дейді. Бағаны көргенше."
+ },
+ "orc_auction_warn": {
+  "en": "Selling helps the bad hacker. Remember that when the boss arrives.",
+  "ru": "Продажа помогает плохому хакеру. Вспомни об этом, когда придёт босс.",
+  "kk": "Сату жаман хакерге көмектеседі. Бас жау келгенде осыны ұмытпа."
+ },
+ "orc_levelup": {
+  "en": "Level up! You get a skill point. Spend it well.",
+  "ru": "Новый уровень! Ты получаешь очко навыка. Потрать с умом.",
+  "kk": "Деңгей өсті! Саған дағды ұпайы берілді. Ақылмен жұмса."
+ },
+ "orc_skill_learned": {
+  "en": "A new skill learned. Power is nice. Now find its curse.",
+  "ru": "Новый навык изучен. Сила это хорошо. Теперь найди его проклятье.",
+  "kk": "Жаңа дағды үйренілді. Күш жақсы. Енді оның қарғысын тап."
+ },
+ "orc_scroll_found": {
+  "en": "A skill scroll! Chests are generous to the curious.",
+  "ru": "Свиток навыка! Сундуки щедры к любопытным.",
+  "kk": "Дағды шиыршығы! Сандықтар қызығушыларға жомарт."
+ },
+ "orc_spell_rune": {
+  "en": "A spell without a rune is a gamble. Learn both.",
+  "ru": "Заклинание без руны это азартная игра. Учи и то, и другое.",
+  "kk": "Рунасыз сиқыр бұл құмар ойын. Екеуін де үйрен."
+ },
+ "orc_curse_hallucination": {
+  "en": "Hallucination. The AI made that up. It sounded so sure, too.",
+  "ru": "Галлюцинация. ИИ это выдумал. И звучал так уверенно.",
+  "kk": "Галлюцинация. ЖИ мұны ойдан шығарды. Қайта сенімді естілді."
+ },
+ "orc_curse_overtrust": {
+  "en": "Over-trust. You let the AI fix it alone, and it broke something that worked.",
+  "ru": "Слепое доверие. Ты дал ИИ всё починить самому, и он сломал то, что работало.",
+  "kk": "Артық сенім. ЖИ-ге жалғыз түзетуге рұқсат бердің, ол жұмыс істеп тұрғанды бұзды."
+ },
+ "orc_curse_prompt_trick": {
+  "en": "A prompt trick. Bad words steered the Oracle. Yes, even me.",
+  "ru": "Подмена запроса. Плохие слова увели Оракула в сторону. Да, даже меня.",
+  "kk": "Сұранысты алдау. Жаман сөздер Оракулды бұрып әкетті. Иә, мені де."
+ },
+ "orc_curse_data_leak": {
+  "en": "Data leak. A secret slipped into the spell. Never feed secrets to a spell.",
+  "ru": "Утечка данных. Секрет попал в заклинание. Никогда не скармливай секреты заклинаниям.",
+  "kk": "Деректер ағып кетті. Құпия сиқырға түсіп кетті. Сиқырға ешқашан құпия берме."
+ },
+ "orc_curse_deepfake": {
+  "en": "Deepfake. A fake voice fooled you. Call back on a number you know.",
+  "ru": "Дипфейк. Тебя обманул поддельный голос. Перезвони на номер, который знаешь.",
+  "kk": "Дипфейк. Жалған дауыс сені алдады. Өзің білетін нөмірге қайта қоңырау шал."
+ },
+ "orc_curse_cured": {
+  "en": "Cured. The right rune breaks the curse.",
+  "ru": "Излечено. Правильная руна снимает проклятье.",
+  "kk": "Емделді. Дұрыс руна қарғысты бұзады."
+ },
+ "orc_curse_cost": {
+  "en": "That curse cost you. Learn the cure rune and it will not happen again.",
+  "ru": "Проклятье тебе дорого обошлось. Выучи руну-противоядие, и этого не повторится.",
+  "kk": "Қарғыс саған қымбатқа түсті. Қарсы руна үйрен, енді қайталанбайды."
+ },
+ "orc_combo": {
+  "en": "A combo! Two skills, one stronger result.",
+  "ru": "Комбо! Два навыка, результат сильнее.",
+  "kk": "Комбо! Екі дағды, нәтиже күштірек."
+ },
+ "orc_lens_unlock": {
+  "en": "The ThreatScope Lens. An enchanted eye. It sees the signals, and the arcs of attack.",
+  "ru": "Линза ThreatScope. Зачарованный глаз. Он видит сигналы и дуги атак.",
+  "kk": "ThreatScope линзасы. Сиқырланған көз. Ол белгілерді және шабуыл доғаларын көреді."
+ },
+ "lens_ready": {
+  "en": "Lens active. Ask me anything about this company.",
+  "ru": "Линза активна. Спроси меня о чём угодно про эту компанию.",
+  "kk": "Линза қосылды. Осы компания туралы кез келген нәрсені сұра."
+ },
+ "lens_thinking": {
+  "en": "Reading the signals. One moment.",
+  "ru": "Читаю сигналы. Одну секунду.",
+  "kk": "Белгілерді оқып жатырмын. Бір сәт."
+ },
+ "lens_weakest_room": {
+  "en": "The weakest room is marked. Follow the red glow.",
+  "ru": "Самая слабая комната отмечена. Следуй за красным свечением.",
+  "kk": "Ең әлсіз бөлме белгіленді. Қызыл жарқылды ізде."
+ },
+ "lens_arcs": {
+  "en": "Attack arcs detected. See how they bounce from room to room.",
+  "ru": "Обнаружены дуги атаки. Смотри, как они отскакивают из комнаты в комнату.",
+  "kk": "Шабуыл доғалары табылды. Олардың бөлмеден бөлмеге қалай секіретінін қара."
+ },
+ "lens_no_tokens": {
+  "en": "Not enough Tokens for the Lens.",
+  "ru": "Не хватает токенов для Линзы.",
+  "kk": "Линза үшін токен жеткіліксіз."
+ },
+ "orc_lens_decoy": {
+  "en": "The Lens was fooled by a fake signal. Never trust one eye. Double-check.",
+  "ru": "Линзу обманул фальшивый сигнал. Не верь одному глазу. Проверяй дважды.",
+  "kk": "Линзаны жалған белгі алдады. Бір көзге сенбе. Қос тексеріс жаса."
+ },
+ "orc_cipher_start": {
+  "en": "The vault door is sealed with a cipher. Decode the word to open it.",
+  "ru": "Дверь хранилища запечатана шифром. Расшифруй слово, чтобы открыть.",
+  "kk": "Қойма есігі шифрмен бекітілген. Ашу үшін сөзді шеш."
+ },
+ "orc_cipher_hint": {
+  "en": "Look at the pattern. Each letter moves the same way.",
+  "ru": "Посмотри на закономерность. Каждая буква сдвигается одинаково.",
+  "kk": "Заңдылыққа қара. Әр әріп бірдей жылжиды."
+ },
+ "orc_cipher_wrong": {
+  "en": "Not quite. Try again.",
+  "ru": "Не совсем. Попробуй ещё.",
+  "kk": "Дәл емес. Қайта көр."
+ },
+ "orc_cipher_open": {
+  "en": "The door opens! Decryption is a hero's skill.",
+  "ru": "Дверь открыта! Расшифровка это навык героя.",
+  "kk": "Есік ашылды! Шифрды ашу ол қаһарманның дағдысы."
+ },
+ "bh_intro": {
+  "en": "Well, well. Another good hacker. I have been waiting.",
+  "ru": "Так, так. Ещё один хороший хакер. Я ждал.",
+  "kk": "Міне, міне. Тағы бір жақсы хакер. Мен күтіп едім."
+ },
+ "bh_intro_sold": {
+  "en": "You sold me the weak spot. Thank you. It was a lovely gift.",
+  "ru": "Ты продал мне слабое место. Спасибо. Это был чудесный подарок.",
+  "kk": "Сен маған әлсіз жерді саттың. Рақмет. Керемет сыйлық болды."
+ },
+ "bh_phish": {
+  "en": "Your weak password is my front door.",
+  "ru": "Твой слабый пароль это моя парадная дверь.",
+  "kk": "Сенің әлсіз құпиясөзің менің кіре берісім."
+ },
+ "bh_malware": {
+  "en": "One click on my gift and your files are mine.",
+  "ru": "Один клик по моему подарку, и твои файлы мои.",
+  "kk": "Менің сыйлығыма бір басу, сонда файлдарың менікі."
+ },
+ "bh_steal": {
+  "en": "Thanks for leaving the vault unlocked.",
+  "ru": "Спасибо, что оставил хранилище открытым.",
+  "kk": "Қойманы ашық қалдырғаныңа рақмет."
+ },
+ "bh_spread": {
+  "en": "This weak spot leads to the next room. And the next.",
+  "ru": "Это слабое место ведёт в следующую комнату. И в следующую.",
+  "kk": "Бұл әлсіз жер келесі бөлмеге апарады. Және одан кейінгісіне."
+ },
+ "bh_ricochet": {
+  "en": "Ricochet. Room to room, system to system. You cannot catch me.",
+  "ru": "Рикошет. Из комнаты в комнату, из системы в систему. Тебе меня не поймать.",
+  "kk": "Рикошет. Бөлмеден бөлмеге, жүйеден жүйеге. Мені ұстай алмайсың."
+ },
+ "bh_hit": {
+  "en": "Your shield cracks. That is only the beginning.",
+  "ru": "Твой щит трещит. Это только начало.",
+  "kk": "Қалқаның жарылды. Бұл жай ғана бастамасы."
+ },
+ "bh_blocked": {
+  "en": "Blocked? Hm. Lucky.",
+  "ru": "Заблокировал? Хм. Повезло.",
+  "kk": "Бөгеп тастадың ба? Хм. Бақытты екенсің."
+ },
+ "bh_defeated": {
+  "en": "No. How did you stop me? I had a perfect plan.",
+  "ru": "Нет. Как ты меня остановил? У меня был идеальный план.",
+  "kk": "Жоқ. Мені қалай тоқтаттың? Менің тамаша жоспарым бар еді."
+ },
+ "orc_boss_algorithm": {
+  "en": "Build your algorithm. Detect, block, fix, recover. The order matters.",
+  "ru": "Построй свой алгоритм. Обнаружь, заблокируй, исправь, восстанови. Порядок важен.",
+  "kk": "Алгоритміңді құр. Анықта, бөгет қой, түзе, қалпына келтір. Реті маңызды."
+ },
+ "orc_boss_tip": {
+  "en": "Tip: detect first. You cannot fix what you cannot see.",
+  "ru": "Совет: сначала обнаружь. Нельзя чинить то, чего не видишь.",
+  "kk": "Кеңес: алдымен анықта. Көрмегенді түзей алмайсың."
+ },
+ "orc_boss_won": {
+  "en": "The attack failed! The company is safe.",
+  "ru": "Атака провалилась! Компания в безопасности.",
+  "kk": "Шабуыл сәтсіз болды! Компания қауіпсіз."
+ },
+ "orc_boss_no_hits": {
+  "en": "The attack never even started. You reported everything. That is how it is done.",
+  "ru": "Атака даже не началась. Ты сообщил обо всём. Вот как это делается.",
+  "kk": "Шабуыл тіпті басталмады. Бәрін хабарладың. Дұрысы осы."
+ },
+ "orc_boss_lost": {
+  "en": "The company was hit hard. Learn, then try again.",
+  "ru": "Компания сильно пострадала. Учись и попробуй снова.",
+  "kk": "Компания қатты зардап шекті. Үйрен де, қайта көр."
+ },
+ "orc_end_won": {
+  "en": "Well done, hero. Another company sleeps safely tonight.",
+  "ru": "Отлично, герой. Ещё одна компания спит спокойно.",
+  "kk": "Жарайсың, қаһарман. Тағы бір компания бүгін тыныш ұйықтайды."
+ },
+ "orc_rank_apprentice": {
+  "en": "Apprentice. Everyone starts somewhere.",
+  "ru": "Ученик. Все с чего-то начинают.",
+  "kk": "Шәкірт. Бәрі бір жерден бастайды."
+ },
+ "orc_rank_scout": {
+  "en": "Scout. You are starting to see the cracks.",
+  "ru": "Разведчик. Ты начинаешь видеть трещины.",
+  "kk": "Барлаушы. Жарықтарды көре бастадың."
+ },
+ "orc_rank_warden": {
+  "en": "Warden. The company trusts you now.",
+  "ru": "Страж. Теперь компания тебе доверяет.",
+  "kk": "Күзетші. Енді компания саған сенеді."
+ },
+ "orc_rank_dm": {
+  "en": "Dungeon Master. You did it. The title is yours.",
+  "ru": "Мастер подземелий. Ты сделал это. Титул твой.",
+  "kk": "Зындан шебері. Сен жасадың. Атақ сенікі."
+ },
+ "orc_habits_intro": {
+  "en": "Five habits for tomorrow. Take them out of the game.",
+  "ru": "Пять привычек на завтра. Забери их из игры с собой.",
+  "kk": "Ертеңге бес әдет. Оларды ойыннан өзіңмен ала кет."
+ },
+ "orc_habit_1": {
+  "en": "Use strong, different passwords.",
+  "ru": "Используй сильные, разные пароли.",
+  "kk": "Күшті, әртүрлі құпиясөздерді қолдан."
+ },
+ "orc_habit_2": {
+  "en": "Turn on two-step login.",
+  "ru": "Включи двухэтапный вход.",
+  "kk": "Екі қадамды кіруді қос."
+ },
+ "orc_habit_3": {
+  "en": "Install updates quickly.",
+  "ru": "Быстро ставь обновления.",
+  "kk": "Жаңартуларды тез орнат."
+ },
+ "orc_habit_4": {
+  "en": "Keep backups you can restore.",
+  "ru": "Храни резервные копии, которые можно восстановить.",
+  "kk": "Қалпына келетін сақтық көшірмелерді сақта."
+ },
+ "orc_habit_5": {
+  "en": "Double-check what AI tells you.",
+  "ru": "Перепроверяй то, что говорит ИИ.",
+  "kk": "ЖИ айтқанды қайта тексер."
+ },
+ "orc_outro_threatscope": {
+  "en": "You learned these habits. ThreatScope shows them live.",
+  "ru": "Ты выучил эти привычки. ThreatScope показывает их вживую.",
+  "kk": "Сен бұл әдеттерді үйрендің. ThreatScope оларды тікелей көрсетеді."
+ },
+ "orc_outro_retry": {
+  "en": "Care for another contract? The companies keep calling.",
+  "ru": "Возьмёшь ещё один контракт? Компании продолжают звонить.",
+  "kk": "Тағы бір келісімшарт аласың ба? Компаниялар қоңырау шалып тұр."
+ },
+ "orc_idle_01": {
+  "en": "The logs never lie. People do.",
+  "ru": "Логи не лгут. Люди лгут.",
+  "kk": "Логтар өтірік айтпайды. Адамдар айтады."
+ },
+ "orc_idle_02": {
+  "en": "Double-check the answer. Even good magic makes things up.",
+  "ru": "Перепроверь ответ. Даже хорошая магия выдумывает.",
+  "kk": "Жауапты қайта тексер. Жақсы сиқыр да ойдан шығарады."
+ },
+ "orc_idle_03": {
+  "en": "Report first, brag later. Trust is worth more than gold.",
+  "ru": "Сначала сообщи, хвастайся потом. Доверие дороже золота.",
+  "kk": "Алдымен хабарла, мақтан кейін. Сенім алтыннан қымбат."
+ },
+ "orc_idle_04": {
+  "en": "Weak spots are like cracks in ice. Better to find them on a calm day.",
+  "ru": "Слабые места как трещины во льду. Лучше найти их в спокойный день.",
+  "kk": "Әлсіз жерлер мұздағы жарық сияқты. Оларды тыныш күні тапқан жөн."
+ },
+ "orc_idle_05": {
+  "en": "Small habits beat big heroes: updates, backups, two-step login.",
+  "ru": "Маленькие привычки сильнее больших героев: обновления, копии, двухэтапный вход.",
+  "kk": "Кішкентай әдеттер үлкен қаһармандардан күшті: жаңарту, көшірме, екі қадамды кіру."
+ },
+ "orc_idle_06": {
+  "en": "The Auction pays fast, but the bill comes with the boss.",
+  "ru": "Аукцион платит быстро, но счёт приходит вместе с боссом.",
+  "kk": "Аукцион тез төлейді, бірақ шот босспен бірге келеді."
+ },
+ "orc_idle_07": {
+  "en": "Ask the Lens before you move. Then ask it again.",
+  "ru": "Спроси Линзу, прежде чем идти. А потом спроси ещё раз.",
+  "kk": "Жүрмес бұрын линзадан сұра. Сосын қайта сұра."
+ }
+}

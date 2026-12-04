@@ -1,4 +1,4 @@
-import type { DefenseCard } from '../core/boss';
+import type { BossResult, DefenseCard } from '../core/boss';
 import { resolveBoss } from '../core/boss';
 import type { Dungeon } from '../core/dungeon';
 import { play } from '../audio/sound';
@@ -15,6 +15,7 @@ export function show(
   root: HTMLElement,
   dungeon: Dungeon,
   onDone: (algorithm: DefenseCard[]) => void,
+  onResult?: (r: BossResult) => void,
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center');
   const chosen: DefenseCard[] = [];
@@ -60,6 +61,7 @@ export function show(
   const renderResult = (): void => {
     finished = true;
     const r = resolveBoss(dungeon, chosen);
+    onResult?.(r);
     if (r.hits.length > 0) play('hit');
     node.replaceChildren();
     const panel = el('div', 'panel col');

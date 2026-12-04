@@ -9,6 +9,7 @@ export interface HeroBuilderOptions {
   world: World;
   onPlay(hero: Hero): void;
   onBack(): void;
+  onClass?(c: HeroClass): void;
 }
 
 const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
@@ -43,6 +44,7 @@ export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): voi
     (['guardian', 'scout', 'analyst'] as HeroClass[]).forEach((c, i) => {
       const b = button('', () => {
         cls = c;
+        opts.onClass?.(c);
         preview();
         render();
       }, c === cls ? 'active' : '', String(i + 1));
