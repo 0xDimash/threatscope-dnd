@@ -96,12 +96,21 @@ export function showTiming(
   const markerEl = el('i', 'task-marker');
   bar.append(zoneEl, markerEl);
   const status = el('p', 'muted');
+  const keycap = el('button', 'keycap', t('task.key.space'));
+  keycap.type = 'button';
+  keycap.setAttribute('aria-label', t('task.key.space'));
+  const pulse = (): void => {
+    keycap.classList.remove('pressed');
+    void keycap.offsetWidth;
+    keycap.classList.add('pressed');
+  };
 
   const panel = el('div', 'panel col');
   panel.append(
     el('h2', '', t('task.title.timing')),
     el('p', 'muted', t('task.hint.timing')),
     bar,
+    keycap,
     count,
     status,
     button(t('task.escape'), () => finish(false), '', 'Escape'),
@@ -118,6 +127,7 @@ export function showTiming(
 
   const hit = (): void => {
     if (finished) return;
+    pulse();
     const r = press(state, marker, zone);
     state = r.state;
     count.textContent = `${state.hits}/${state.need}`;
@@ -129,6 +139,7 @@ export function showTiming(
     if (r.done) finish(true);
   };
   bar.addEventListener('click', hit);
+  keycap.addEventListener('click', hit);
 
   const onKey = (e: KeyboardEvent): void => {
     if (finished || e.repeat || e.code !== 'Space' || !isTop(node)) return;
