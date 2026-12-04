@@ -7,7 +7,7 @@ import { PALETTE } from './palette';
 import { buildRoom, type SpotView } from './rooms';
 import type { Stage } from './stage';
 import { buildVoxelModel, VOXEL } from './voxel';
-import { CHAMBER_STEP, chamberZ, ROOM_HALF_D, searchPoints, type Vec2 } from './walkLogic';
+import { chamberZ, ROOM_HALF_D, searchPoints, type Vec2 } from './walkLogic';
 
 const FLOOR_W = 70; // 7 m
 const FLOOR_D = 50; // 5 m
@@ -144,21 +144,56 @@ const PITCH_MAX = 1.0;
 const YAW_MAX = 1.4;
 const DRAG_YAW = 0.006;
 const DRAG_PITCH = 0.005;
+/** How fast the camera catches up with the hero (per second): low = it trails behind. */
+const FOLLOW = 2.4;
+const LOOK_FOLLOW = 5;
+/** While walking the camera drifts back to straight behind the hero at this rate (per second). */
+const RECENTRE = 1.1;
+/** A wall starts fading this far before the hero reaches it, so it is clear by the time the camera swings through. */
+const FADE_LEAD = 0.3;
+/** Seconds a passed wall takes to fade out completely. */
+const FADE_TIME = 1.6;
+
+/**
+ * Sets one opacity on every material under an object (instanced voxel meshes). It uses dithered
+ * (hashed) transparency: a plain blend piles up on every cube face of a thick wall and stays
+ * looking solid until the last moment, while the hash drops a matching share of pixels instead,
+ * so 50% opacity really looks half there.
+ */
+function setOpacity(obj: THREE.Object3D, opacity: number): void {
+  obj.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach((m) => {
+      const hashed = opacity < 0.999;
+      if (m.alphaHash !== hashed) {
+        m.alphaHash = hashed;
+        m.needsUpdate = true;
+      }
+      m.opacity = opacity;
+    });
+  });
+}
 
 export function createCastle(stage: Stage): Castle {
   const root = new THREE.Group();
   root.visible = false;
   stage.scene.add(root);
 
-  root.add(courtyard(), facade());
+  const facadeGroup = facade();
+  root.add(courtyard(), facadeGroup);
+  // the gate wall and what hangs on it fade out together once the hero is inside
+  const gateWall: THREE.Object3D[] = [facadeGroup];
   [-2.3, 2.3].forEach((x) => {
     const torch = buildModel(torchDef());
     torch.position.set(x, 1.2, ROOM_HALF_D + 0.22);
     root.add(torch);
+    gateWall.push(torch);
   });
   const banner = buildModel(bannerDef());
   banner.position.set(0, 1.7, ROOM_HALF_D + 0.22);
   root.add(banner);
+  gateWall.push(banner);
 
   const light = new THREE.PointLight(PALETTE.amber, 2.2, 10);
   light.position.set(0, 2.2, 4);
@@ -176,6 +211,17 @@ export function createCastle(stage: Stage): Castle {
   let yaw = 0;
   let pitch = PITCH_DEFAULT;
   let dragging = false;
+  let walkingNow = false;
+  const opacities = new Map<THREE.Object3D, number>();
+  /** Fades an object's opacity in or out evenly over FADE_TIME seconds, whatever the walking speed. */
+  const fadeTo = (obj: THREE.Object3D, target: 0 | 1, dt: number): void => {
+    const cur = opacities.get(obj) ?? 1;
+    if (cur === target) return;
+    const level = target > cur ? Math.min(1, cur + dt / FADE_TIME) : Math.max(0, cur - dt / FADE_TIME);
+    opacities.set(obj, level);
+    setOpacity(obj, level);
+    obj.visible = level > 0;
+  };
 
   const desired = new THREE.Vector3();
   const lookAt = new THREE.Vector3(0, 0.9, 5);
@@ -198,27 +244,41 @@ export function createCastle(stage: Stage): Castle {
       if (c.t >= 0.4) closing.splice(i, 1);
     }
     if (!on || suspended) return;
+    // The wall the hero came through fades out, so the camera can trail well behind him
+    // without a wall in the way (and the portcullis behind him disappears).
+    const inChamber = heroPos.z < ROOM_HALF_D;
+    /** 0 once the hero has walked through the wall at depth `wz` (it then fades away), else 1. */
+    const wallTarget = (wz: number): 0 | 1 => (wz - heroPos.z > -FADE_LEAD ? 0 : 1);
+    gateWall.forEach((o) => fadeTo(o, wallTarget(ROOM_HALF_D), dt));
+    chambers.forEach((g, i) => {
+      const t = wallTarget(chamberZ(i) - ROOM_HALF_D);
+      g.children.forEach((child) => {
+        if (child.name === 'backWall' || child.name === 'wallDecor') fadeTo(child, t, dt);
+      });
+    });
+    // the portcullis hangs in the wall in front of its chamber and fades with it
+    portcullis.forEach((g, i) => fadeTo(g, wallTarget(chamberZ(i) + ROOM_HALF_D), dt));
+
+    // Follow camera: mostly straight behind the hero. It trails a little, and while the hero
+    // walks it drifts back behind him after being dragged around with the mouse.
     const cam = stage.camera;
     const back = cam.aspect < 1 ? Math.min(2, 1 / cam.aspect) : 1;
-    // Orbit camera: behind the hero by default, dragged around with the mouse. It is kept inside
-    // the chamber the hero is in, so the dividing walls and the portcullis never block the view.
+    if (walkingNow && !dragging) {
+      const r = 1 - Math.exp(-RECENTRE * dt);
+      yaw -= yaw * r;
+      pitch += (PITCH_DEFAULT - pitch) * r;
+    }
     const dist = CAM_DIST * back;
     const horiz = Math.cos(pitch) * dist;
-    const inChamber = heroPos.z < ROOM_HALF_D;
-    const idx = inChamber ? Math.floor((ROOM_HALF_D - heroPos.z) / CHAMBER_STEP) : -1;
-    const minX = inChamber ? -1.7 : -3.4;
-    const maxX = -minX;
-    const minZ = inChamber ? chamberZ(idx) - ROOM_HALF_D + 0.2 : 1.7;
-    const maxZ = inChamber ? chamberZ(idx) + ROOM_HALF_D - 0.15 : 7.8;
+    const side = inChamber ? 3.4 : 5;
     desired.set(
-      Math.min(maxX, Math.max(minX, heroPos.x + Math.sin(yaw) * horiz)),
+      Math.min(side, Math.max(-side, heroPos.x + Math.sin(yaw) * horiz)),
       Math.max(0.5, Math.min(3.2, 0.9 + Math.sin(pitch) * dist)),
-      Math.min(maxZ, Math.max(minZ, heroPos.z + Math.cos(yaw) * horiz)),
+      Math.min(12, heroPos.z + Math.cos(yaw) * horiz),
     );
     lookAt.set(heroPos.x, 0.9, heroPos.z);
-    const k = 1 - Math.exp(-8 * dt);
-    cam.position.lerp(desired, k);
-    smoothLook.lerp(lookAt, k);
+    cam.position.lerp(desired, 1 - Math.exp(-FOLLOW * dt));
+    smoothLook.lerp(lookAt, 1 - Math.exp(-LOOK_FOLLOW * dt));
     cam.lookAt(smoothLook);
     light.position.set(heroPos.x, 2.0, heroPos.z + 0.4);
   });
@@ -288,6 +348,11 @@ export function createCastle(stage: Stage): Castle {
       heroPos.set(0, 0, 5);
       on = true;
       suspended = false;
+      opacities.clear();
+      gateWall.forEach((o) => {
+        setOpacity(o, 1);
+        o.visible = true;
+      });
       root.visible = true;
 
       // snap the chase camera and its look target instead of easing in from the old scene
@@ -310,8 +375,7 @@ export function createCastle(stage: Stage): Castle {
     },
 
     moveHero(pos, nextHeading, walking) {
-      // walking bob and tilt land in Task 5
-      void walking;
+      walkingNow = walking;
       heroPos.set(pos.x, 0, pos.z);
       if (!heroGroup) return;
       heroGroup.position.set(pos.x, 0, pos.z);

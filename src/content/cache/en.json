@@ -5,9 +5,206 @@
       "name": "ThreatScope Labs",
       "story": "A small company with big plans and a very old server.",
       "worry": "The team is growing faster than its passwords.",
-      "spots": ["weak_password", "no_two_step", "old_software"]
+      "spots": [
+        "weak_password",
+        "no_two_step",
+        "old_software"
+      ]
+    },
+    {
+      "companyId": "cache-en-2",
+      "name": "Dragon Bread Bakery",
+      "story": "A cozy bakery chain that just started online orders.",
+      "worry": "One bad email and the order system could vanish.",
+      "spots": [
+        "weak_password",
+        "no_backups",
+        "phishing"
+      ]
+    },
+    {
+      "companyId": "cache-en-3",
+      "name": "Moonlight Clinic",
+      "story": "A night clinic that keeps patient notes on shared screens.",
+      "worry": "Too many people can open records they do not need.",
+      "spots": [
+        "open_data",
+        "too_many_admins",
+        "no_two_step"
+      ]
+    },
+    {
+      "companyId": "cache-en-4",
+      "name": "Iron Gate Logistics",
+      "story": "A trucking firm whose warehouse runs on forgotten machines.",
+      "worry": "Nobody remembers when the router was last updated.",
+      "spots": [
+        "old_software",
+        "unpatched_router",
+        "shared_password"
+      ]
+    },
+    {
+      "companyId": "cache-en-5",
+      "name": "Starlight Academy",
+      "story": "An online school with thousands of student accounts.",
+      "worry": "Students reuse the same simple password everywhere.",
+      "spots": [
+        "phishing",
+        "weak_password",
+        "open_data"
+      ]
+    },
+    {
+      "companyId": "cache-en-6",
+      "name": "Copper Coin Bank",
+      "story": "A tiny village bank with a shiny new mobile app.",
+      "worry": "Staff share admin rights and nobody checks the logs.",
+      "spots": [
+        "too_many_admins",
+        "no_two_step",
+        "data_leak"
+      ]
+    },
+    {
+      "companyId": "cache-en-7",
+      "name": "Pixel Forge Studio",
+      "story": "A game studio that lets an AI helper write its code.",
+      "worry": "Secret keys end up inside chats with the helper.",
+      "spots": [
+        "ai_mistake",
+        "data_leak",
+        "shared_password"
+      ]
+    },
+    {
+      "companyId": "cache-en-8",
+      "name": "Green Leaf Farms",
+      "story": "A farm co-op with smart irrigation and old computers.",
+      "worry": "If the field controller stops, the harvest is at risk.",
+      "spots": [
+        "unpatched_router",
+        "no_backups",
+        "old_software"
+      ]
+    },
+    {
+      "companyId": "cache-en-9",
+      "name": "Silver Harbor Hotel",
+      "story": "A seaside hotel that stores guest passports in a shared folder.",
+      "worry": "A backup copy sits open for anyone who finds it.",
+      "spots": [
+        "phishing",
+        "exposed_backup",
+        "weak_password"
+      ]
+    },
+    {
+      "companyId": "cache-en-10",
+      "name": "Whisper Radio Network",
+      "story": "A radio group using AI to write news and answer listeners.",
+      "worry": "The AI sometimes states things that are simply not true.",
+      "spots": [
+        "ai_mistake",
+        "phishing",
+        "too_many_admins"
+      ]
+    },
+    {
+      "companyId": "cache-en-11",
+      "name": "Blue Whale Insurance",
+      "story": "An insurer with a mountain of customer files.",
+      "worry": "Old exports of customer data are lying around.",
+      "spots": [
+        "open_data",
+        "data_leak",
+        "exposed_backup",
+        "no_two_step"
+      ]
+    },
+    {
+      "companyId": "cache-en-12",
+      "name": "Falcon Delivery Drones",
+      "story": "A startup whose drones deliver parcels across town.",
+      "worry": "One shared password controls the whole fleet.",
+      "spots": [
+        "old_software",
+        "shared_password",
+        "unpatched_router",
+        "no_backups"
+      ]
     }
   ],
-  "oracle": [{ "text": "The logs never lie. People do." }],
-  "boss": [{ "step": "phish", "line": "Your weak password is my front door." }]
+  "oracle": [
+    {
+      "text": "The logs never lie. People do."
+    },
+    {
+      "text": "A spell without a rune is a gamble. Learn both."
+    },
+    {
+      "text": "Double-check the answer. Even good magic makes things up."
+    },
+    {
+      "text": "Report first, brag later. Trust is worth more than gold."
+    },
+    {
+      "text": "Weak spots are like cracks in ice. Better to find them on a calm day."
+    },
+    {
+      "text": "Never feed secrets to a spell. It may remember."
+    },
+    {
+      "text": "A fake voice can sound very friendly. Call back on a number you know."
+    },
+    {
+      "text": "Small habits beat big heroes: updates, backups, two-step login."
+    },
+    {
+      "text": "The Auction pays fast, but the bill comes with the boss."
+    },
+    {
+      "text": "Ask the Lens before you move. Then ask it again."
+    },
+    {
+      "text": "Strong passwords are long, not clever."
+    },
+    {
+      "text": "Rest, refill your Tokens, and look again."
+    }
+  ],
+  "boss": [
+    {
+      "step": "phish",
+      "line": "Your weak password is my front door."
+    },
+    {
+      "step": "malware",
+      "line": "One click on my gift and your files are mine."
+    },
+    {
+      "step": "steal",
+      "line": "Thanks for leaving the vault unlocked."
+    },
+    {
+      "step": "spread",
+      "line": "This weak spot leads to the next room. And the next."
+    },
+    {
+      "step": "phish",
+      "line": "A friendly email, a rushed click. Works every time."
+    },
+    {
+      "step": "malware",
+      "line": "Your old software never learned to say no."
+    },
+    {
+      "step": "steal",
+      "line": "Nobody checks the logs. I can take my time."
+    },
+    {
+      "step": "spread",
+      "line": "Shared admin rights, shared trouble. I will keep going."
+    }
+  ]
 }
