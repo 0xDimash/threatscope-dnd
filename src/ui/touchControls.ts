@@ -87,7 +87,14 @@ export function createTouchControls(root: HTMLElement): TouchControls {
   const act = el('button', 'tc-act', 'E');
   act.type = 'button';
   act.setAttribute('aria-label', 'interact');
-  wrap.append(stick, act);
+  const pauseBtn = el('button', 'tc-act tc-pause', 'II');
+  pauseBtn.type = 'button';
+  pauseBtn.setAttribute('aria-label', 'pause');
+  // same as pressing Esc: the game opens its pause menu
+  pauseBtn.addEventListener('click', () =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' })),
+  );
+  wrap.append(stick, act, pauseBtn);
 
   const dir: Vec2 = { x: 0, z: 0 };
   let interact = false;

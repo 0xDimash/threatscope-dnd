@@ -736,3 +736,12 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .aiterm-linkbox:hover { transform: translateY(-3px); border-color: var(--teal); box-shadow: 0 0 18px rgba(45, 226, 230, 0.35); }
 .aiterm-qr { width: 120px; height: 120px; image-rendering: pixelated; border-radius: 6px; }
 .aiterm-link { color: var(--teal); font-size: 0.72em; word-break: break-all; }
+
+/* on-screen buttons for the board: E (talk) and pause */
+.board-acts { position: fixed; right: 1.2em; bottom: 6.2em; display: none; flex-direction: column; gap: 0.6em; align-items: center; }
+.board-acts.shown { display: flex; }
+#ui .board-ui > .board-acts { pointer-events: none; }
+#ui .board-ui > .board-acts .btn { pointer-events: auto; }
+.board-acts .act-btn { width: 3.4em; height: 3.4em; min-height: 0; padding: 0; border-radius: 50%; font-weight: 800; color: var(--amber); border: 3px solid var(--amber); background: rgba(13, 27, 68, 0.8); }
+.board-acts .act-btn:not(.talk) { width: 2.6em; height: 2.6em; color: var(--text); border-color: var(--edge); font-size: 0.9em; }
+.tc-pause { width: 3.2em; height: 3.2em; bottom: calc(15vh + 6em); color: var(--text); border-color: var(--edge); font-size: 0.95em; }

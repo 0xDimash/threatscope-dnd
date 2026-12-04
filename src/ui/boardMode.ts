@@ -283,6 +283,11 @@ export function createBoardMode(
     syncHud(now);
   };
 
+  /** What Esc does: the game listens for it and opens the pause menu. */
+  const pauseGame = (): void => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }));
+  };
+
   const onKey = (e: KeyboardEvent): void => {
     if (!on || e.repeat || cb.isBlocked()) return;
     if (TALK_KEYS.includes(e.code)) {
@@ -370,11 +375,26 @@ export function createBoardMode(
 
     const pad = el('div', 'board-pad');
     // Settings > Touch controls: Auto follows the device, On and Off force the arrow pad
+    // the other keys have buttons too: E talks, II opens the pause menu (same as Esc)
+    const acts = el('div', 'board-acts');
+    const talk = button('E', () => {
+      if (!on || cb.isBlocked()) return;
+      ensureGame();
+      if (game?.nearNpc()) cb.onTalk();
+    }, 'act-btn talk');
+    talk.title = t('world.talk');
+    talk.setAttribute('aria-label', t('world.talk'));
+    const pauseBtn = button('II', pauseGame, 'act-btn');
+    pauseBtn.title = t('pause.title');
+    pauseBtn.setAttribute('aria-label', t('pause.title'));
+    acts.append(pauseBtn, talk);
     const syncPad = (): void => {
       if (!pad.isConnected) return;
       pad.classList.toggle('shown', touchControlsOn());
+      acts.classList.toggle('shown', touchControlsOn());
     };
     pad.classList.toggle('shown', touchControlsOn());
+    acts.classList.toggle('shown', touchControlsOn());
     window.addEventListener(TOUCH_EVENT, syncPad);
     padCleanup = () => window.removeEventListener(TOUCH_EVENT, syncPad);
     const padButton = (dir: Dir, glyph: string, label: string): HTMLButtonElement => {
@@ -391,7 +411,7 @@ export function createBoardMode(
     );
 
     hint = el('div', 'walk-hint', t(easy ? 'board.hintEasy' : 'board.hint'));
-    ui.node.append(top, judge, compassBox, prompt, bar, pad, hint);
+    ui.node.append(top, judge, compassBox, prompt, bar, pad, acts, hint);
     hintTimer = window.setTimeout(clearHint, HINT_MS);
   };
 
