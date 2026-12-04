@@ -236,6 +236,10 @@ All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*,
 - lens.thinking: Ойланып жатыр...
 - lens.noTokens: Линзаға Токен жеткіліксіз.
 - lens.cost: -1 Токен
+- room.reception: Қамал қақпасы
+- room.server: Руна сервер мұнарасы
+- room.vault: Қазына қоймасы
+- room.network: Көтерме көпір желісі
 - settings.on: Қосулы
 - settings.off: Өшірулі
 - settings.offline.hint: Сақталған контентпен ойна, интернетсіз.
