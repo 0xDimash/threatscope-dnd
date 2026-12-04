@@ -1,8 +1,17 @@
 import * as THREE from 'three';
 import type { HeroLook } from '../core/hero';
 import type { HeroClass } from '../core/types';
-import { chunkContent, chunkKey, chunkOf, GATE_KEEP_OUT, NPC_POS, SPAWN, type ChunkContent } from '../world/gen';
-import { chunkPlan, MAX_BUILDS_PER_FRAME } from '../world/streaming';
+import {
+  CHUNK_SIZE,
+  chunkContent,
+  chunkKey,
+  chunkOf,
+  GATE_KEEP_OUT,
+  NPC_POS,
+  SPAWN,
+  type ChunkContent,
+} from '../world/gen';
+import { chunkPlan, LOAD_RADIUS, MAX_BUILDS_PER_FRAME } from '../world/streaming';
 import { applyLook, buildModel, buildRiggedHero, NPC_MODEL, updateWalkRig } from './models';
 import { getQuality } from './quality';
 import type { Stage } from './stage';
@@ -22,10 +31,18 @@ const LOOK_FOLLOW = 5;
 /** Pitch drifts back to the default while walking (per second). */
 const PITCH_RECENTRE = 1.1;
 /** Fog closes in around the wilds so the streaming edge stays hidden. */
-const WILD_FOG_FAR = 22;
+export const WILD_FOG_FAR = 22;
+/** Furthest the chase camera can sit behind the hero (narrow window). */
+export const MAX_CAM_BACK = CAM_DIST * 2;
 const NPC_RADIUS = 0.4;
-/** The chunks around the hero are built by `show`; the rest stream in at MAX_BUILDS_PER_FRAME. */
-const INITIAL_RADIUS = 1;
+/** Clear space kept around the hero when `show` builds the first chunks. */
+const SPAWN_KEEP_OUT = 1.5;
+/** Largest collision radius a generated prop can have (a hut); used to bound gate rebuilds. */
+const MAX_PROP_RADIUS = 1;
+/** Props this close to the hero are kept for this frame's collision checks. */
+const BLOCKER_RANGE = 4;
+/** Blockers are cached while the hero moves less than this; the range is extended by it. */
+const BLOCKER_MARGIN = 1;
 
 /** Keeps an angle in -PI..PI so the camera can orbit all the way round. */
 const wrapPi = (a: number): number => {
@@ -33,11 +50,18 @@ const wrapPi = (a: number): number => {
   return ((((a + Math.PI) % turn) + turn) % turn) - Math.PI;
 };
 
+/** Distance from a point to a chunk's rectangle (0 inside it). */
+function chunkRectDistance(cx: number, cz: number, p: Vec2): number {
+  const dx = Math.max(Math.abs(p.x - cx * CHUNK_SIZE) - CHUNK_SIZE / 2, 0);
+  const dz = Math.max(Math.abs(p.z - cz * CHUNK_SIZE) - CHUNK_SIZE / 2, 0);
+  return Math.hypot(dx, dz);
+}
+
 export interface Wilds {
   show(opts: { seed: number; hero: { cls: HeroClass; look: HeroLook }; at: Vec2 }): void;
   hide(): void;
   moveHero(pos: Vec2, heading: number, walking: boolean): void;
-  /** Places or removes the gate; reloads loaded chunks with the keep-out. */
+  /** Places or removes the gate; rebuilds loaded chunks the keep-out can change. */
   setGate(pos: Vec2 | null): void;
   /** Props of loaded chunks near the hero plus the NPC. */
   blockers(): readonly Blocker[];
@@ -63,6 +87,8 @@ export function createWilds(stage: Stage): Wilds {
   let density = 1;
   let gatePos: Vec2 | null = null;
   let gate: THREE.Group | null = null;
+  /** A temporary keep-out around the hero while the first chunks are built. */
+  let spawnKeepOut: Vec2 | null = null;
 
   const npc = buildModel(NPC_MODEL);
   npc.name = 'wilds-npc';
@@ -78,9 +104,22 @@ export function createWilds(stage: Stage): Wilds {
 
   let blockersCache: Blocker[] = [];
   let blockersDirty = true;
+  let blockersChunk = '';
+  let blockersX = Infinity;
+  let blockersZ = Infinity;
 
-  const keepOut = (): Array<{ x: number; z: number; r: number }> =>
-    gatePos ? [{ x: gatePos.x, z: gatePos.z, r: GATE_KEEP_OUT }] : [];
+  /** Loaded chunks waiting for a keep-out rebuild; drained at MAX_BUILDS_PER_FRAME. */
+  let rebuildQueue: string[] = [];
+  /** Missing chunks nearest the hero, drained at MAX_BUILDS_PER_FRAME. */
+  let pendingLoad: Array<{ cx: number; cz: number }> = [];
+  let lastChunkKey = '';
+
+  const keepOut = (): Array<{ x: number; z: number; r: number }> => {
+    const out: Array<{ x: number; z: number; r: number }> = [];
+    if (gatePos) out.push({ x: gatePos.x, z: gatePos.z, r: GATE_KEEP_OUT });
+    if (spawnKeepOut) out.push({ x: spawnKeepOut.x, z: spawnKeepOut.z, r: SPAWN_KEEP_OUT });
+    return out;
+  };
 
   const addChunk = (cx: number, cz: number): boolean => {
     const key = chunkKey(cx, cz);
@@ -111,12 +150,12 @@ export function createWilds(stage: Stage): Wilds {
     for (const key of [...chunks.keys()]) dropChunk(key);
   };
 
-  const rebuildLoaded = (): void => {
-    for (const key of [...chunks.keys()]) {
-      const content = contents.get(key);
-      dropChunk(key);
-      if (content) addChunk(content.cx, content.cz);
-    }
+  /** True when a gate at `p` (or its removal) can add or drop props in this chunk. */
+  const gateChanges = (content: ChunkContent, p: Vec2 | null): boolean => {
+    if (!p) return false;
+    // The village is hand-placed and ignores keep-outs.
+    if (content.cx === 0 && content.cz === 0) return false;
+    return chunkRectDistance(content.cx, content.cz, p) <= GATE_KEEP_OUT + MAX_PROP_RADIUS;
   };
 
   let yaw = 0;
@@ -130,12 +169,25 @@ export function createWilds(stage: Stage): Wilds {
     if (heroGroup) updateWalkRig(heroGroup, dt, walkingNow);
     if (!on) return;
 
-    const here = chunkOf(heroPos.x, heroPos.z);
-    const plan = chunkPlan(new Set(chunks.keys()), here.cx, here.cz);
-    plan.unload.forEach(dropChunk);
     let budget = MAX_BUILDS_PER_FRAME;
-    for (const c of plan.load) {
-      if (budget <= 0) break;
+    while (budget > 0 && rebuildQueue.length > 0) {
+      const key = rebuildQueue.shift() as string;
+      const content = contents.get(key);
+      if (!content) continue;
+      dropChunk(key);
+      if (addChunk(content.cx, content.cz)) budget--;
+    }
+
+    const here = chunkOf(heroPos.x, heroPos.z);
+    const hereKey = chunkKey(here.cx, here.cz);
+    if (hereKey !== lastChunkKey) {
+      lastChunkKey = hereKey;
+      const plan = chunkPlan(new Set(chunks.keys()), here.cx, here.cz);
+      plan.unload.forEach(dropChunk);
+      pendingLoad = plan.load;
+    }
+    while (budget > 0 && pendingLoad.length > 0) {
+      const c = pendingLoad.shift() as { cx: number; cz: number };
       if (addChunk(c.cx, c.cz)) budget--;
     }
 
@@ -189,6 +241,16 @@ export function createWilds(stage: Stage): Wilds {
       seed = opts.seed;
       density = getQuality() === 'high' ? 1 : 0.6;
 
+      // A fresh run must not inherit the previous gate or hero.
+      if (gate) {
+        root.remove(gate);
+        disposeVoxelModel(gate);
+        gate = null;
+      }
+      gatePos = null;
+      rebuildQueue = [];
+      pendingLoad = [];
+
       clearChunks();
       if (heroGroup) {
         root.remove(heroGroup);
@@ -208,10 +270,15 @@ export function createWilds(stage: Stage): Wilds {
       root.visible = true;
       if (fog instanceof THREE.Fog) fog.far = WILD_FOG_FAR;
 
+      // Build the whole load radius before the first frame: the fog covers its edge.
+      spawnKeepOut = opts.at;
       const here = chunkOf(opts.at.x, opts.at.z);
-      for (let dx = -INITIAL_RADIUS; dx <= INITIAL_RADIUS; dx++) {
-        for (let dz = -INITIAL_RADIUS; dz <= INITIAL_RADIUS; dz++) addChunk(here.cx + dx, here.cz + dz);
+      for (let dx = -LOAD_RADIUS; dx <= LOAD_RADIUS; dx++) {
+        for (let dz = -LOAD_RADIUS; dz <= LOAD_RADIUS; dz++) addChunk(here.cx + dx, here.cz + dz);
       }
+      spawnKeepOut = null;
+      lastChunkKey = chunkKey(here.cx, here.cz);
+      blockersChunk = '';
 
       // snap the chase camera instead of easing in from the dungeon
       yaw = 0;
@@ -231,6 +298,21 @@ export function createWilds(stage: Stage): Wilds {
       on = false;
       root.visible = false;
       clearChunks();
+      if (gate) {
+        root.remove(gate);
+        disposeVoxelModel(gate);
+        gate = null;
+      }
+      gatePos = null;
+      if (heroGroup) {
+        root.remove(heroGroup);
+        disposeVoxelModel(heroGroup);
+        heroGroup = null;
+      }
+      rebuildQueue = [];
+      pendingLoad = [];
+      lastChunkKey = '';
+      blockersDirty = true;
       if (fog instanceof THREE.Fog) fog.far = fogFar;
     },
 
@@ -243,6 +325,7 @@ export function createWilds(stage: Stage): Wilds {
     },
 
     setGate(pos) {
+      const old = gatePos;
       if (gate) {
         root.remove(gate);
         disposeVoxelModel(gate);
@@ -255,18 +338,38 @@ export function createWilds(stage: Stage): Wilds {
         gate.position.set(pos.x, 0, pos.z);
         root.add(gate);
       }
-      rebuildLoaded();
+
+      // Only chunks the old or new keep-out can change need rebuilding, and only over frames.
+      rebuildQueue = [];
+      contents.forEach((content, key) => {
+        if (gateChanges(content, old) || gateChanges(content, gatePos)) rebuildQueue.push(key);
+      });
     },
 
     blockers() {
-      if (!blockersDirty) return blockersCache;
+      const here = chunkOf(heroPos.x, heroPos.z);
+      const hereKey = chunkKey(here.cx, here.cz);
+      const moved = Math.hypot(heroPos.x - blockersX, heroPos.z - blockersZ) > BLOCKER_MARGIN;
+      if (!blockersDirty && hereKey === blockersChunk && !moved) return blockersCache;
+
+      const reach = BLOCKER_RANGE + BLOCKER_MARGIN;
       const list: Blocker[] = [];
-      contents.forEach((content) => {
-        for (const p of content.props) list.push({ x: p.x, z: p.z, r: p.radius });
+      contents.forEach((content, key) => {
+        const own = key === hereKey;
+        for (const p of content.props) {
+          if (own || Math.hypot(p.x - heroPos.x, p.z - heroPos.z) <= reach) {
+            list.push({ x: p.x, z: p.z, r: p.radius });
+          }
+        }
       });
-      list.push({ x: NPC_POS.x, z: NPC_POS.z, r: NPC_RADIUS });
+      if (Math.hypot(NPC_POS.x - heroPos.x, NPC_POS.z - heroPos.z) <= reach) {
+        list.push({ x: NPC_POS.x, z: NPC_POS.z, r: NPC_RADIUS });
+      }
       blockersCache = list;
       blockersDirty = false;
+      blockersChunk = hereKey;
+      blockersX = heroPos.x;
+      blockersZ = heroPos.z;
       return blockersCache;
     },
 

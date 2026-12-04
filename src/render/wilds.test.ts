@@ -1,8 +1,25 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
-import { chunkOf, NPC_POS, SPAWN } from '../world/gen';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  CHUNK_SIZE,
+  chunkOf,
+  exitPoint,
+  gatePlacement,
+  GATE_KEEP_OUT,
+  NPC_POS,
+  SPAWN,
+} from '../world/gen';
+import { LOAD_RADIUS, MAX_BUILDS_PER_FRAME } from '../world/streaming';
 import type { Stage } from './stage';
-import { createWilds } from './wilds';
+import { HERO_RADIUS } from './walkLogic';
+import { createWilds, MAX_CAM_BACK, WILD_FOG_FAR } from './wilds';
+import { buildChunk } from './wildsChunks';
+
+vi.mock('./wildsChunks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./wildsChunks')>();
+  return { ...actual, buildChunk: vi.fn(actual.buildChunk) };
+});
+const buildChunkSpy = vi.mocked(buildChunk);
 
 const HERO = { cls: 'scout' as const, look: { skin: 0, hair: 0, color: 0 } };
 const AT = { x: 0, z: 0 };
@@ -177,5 +194,92 @@ describe('createWilds', () => {
       expect(new Set(all).size).toBe(all.length);
     }
     expect(wilds.active).toBe(true);
+  });
+
+  it('builds the whole load radius before the first frame and keeps it inside the fog', () => {
+    const { stage, scene } = makeStage();
+    const wilds = createWilds(stage);
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+
+    expect(chunksIn(scene).length).toBe((LOAD_RADIUS * 2 + 1) ** 2);
+    expect((LOAD_RADIUS + 0.5) * CHUNK_SIZE).toBeGreaterThanOrEqual(WILD_FOG_FAR + MAX_CAM_BACK);
+  });
+
+  it('never spawns the hero inside a prop after returning through the gate', () => {
+    const { stage, frames } = makeStage();
+    const wilds = createWilds(stage);
+
+    for (const seed of [1, 2, 3, 11, 57, 2026]) {
+      wilds.show({ seed, hero: HERO, at: AT });
+      runFrames(frames, 10);
+      const gate = gatePlacement(seed, NPC_POS);
+      wilds.setGate(gate);
+      runFrames(frames, 5);
+      wilds.setGate(null);
+      runFrames(frames, 5);
+
+      const exit = exitPoint(gate);
+      wilds.show({ seed, hero: HERO, at: exit });
+      for (const b of wilds.blockers()) {
+        expect(Math.hypot(exit.x - b.x, exit.z - b.z)).toBeGreaterThanOrEqual(HERO_RADIUS + b.r - 1e-9);
+      }
+    }
+  });
+
+  it('only rebuilds chunks the old or new gate keep-out can change', () => {
+    const { stage, frames } = makeStage();
+    const wilds = createWilds(stage);
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+    runFrames(frames, 10);
+
+    buildChunkSpy.mockClear();
+    wilds.setGate({ x: 40, z: 40 });
+    runFrames(frames, 5);
+    expect(buildChunkSpy).not.toHaveBeenCalled();
+
+    wilds.setGate(null);
+    runFrames(frames, 5);
+    expect(buildChunkSpy).not.toHaveBeenCalled();
+  });
+
+  it('rebuilds only the changed chunks and stays inside the per-frame build budget', () => {
+    const { stage, frames } = makeStage();
+    const wilds = createWilds(stage);
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+    runFrames(frames, 10);
+
+    buildChunkSpy.mockClear();
+    const gate = { x: 18, z: 18 };
+    wilds.setGate(gate);
+
+    runFrames(frames, 1);
+    expect(buildChunkSpy.mock.calls.length).toBeLessThanOrEqual(MAX_BUILDS_PER_FRAME);
+    expect(buildChunkSpy.mock.calls.length).toBeGreaterThan(0);
+
+    runFrames(frames, 10);
+    for (const [content] of buildChunkSpy.mock.calls) {
+      const dx = Math.max(Math.abs(gate.x - content.cx * CHUNK_SIZE) - CHUNK_SIZE / 2, 0);
+      const dz = Math.max(Math.abs(gate.z - content.cz * CHUNK_SIZE) - CHUNK_SIZE / 2, 0);
+      expect(Math.hypot(dx, dz)).toBeLessThanOrEqual(GATE_KEEP_OUT + 1);
+    }
+  });
+
+  it('show twice leaves one hero and no inherited gate', () => {
+    const { stage, scene, frames } = makeStage();
+    const wilds = createWilds(stage);
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+    runFrames(frames, 10);
+    wilds.setGate({ x: 18, z: 18 });
+    expect(namedIn(scene, 'wilds-gate').length).toBe(1);
+
+    wilds.show({ seed: 7, hero: HERO, at: AT });
+    expect(namedIn(scene, 'wilds-hero').length).toBe(1);
+    expect(namedIn(scene, 'wilds-gate').length).toBe(0);
+    expect(chunksIn(scene).length).toBe((LOAD_RADIUS * 2 + 1) ** 2);
+
+    wilds.setGate({ x: 18, z: 18 });
+    wilds.hide();
+    expect(namedIn(scene, 'wilds-hero').length).toBe(0);
+    expect(namedIn(scene, 'wilds-gate').length).toBe(0);
   });
 });

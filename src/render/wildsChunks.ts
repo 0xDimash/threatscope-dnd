@@ -11,20 +11,22 @@ const GROUND_MATERIALS: THREE.MeshStandardMaterial[] = [0x1d4d3a, 0x2a4a2c, 0x3a
   (color) => new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0 }),
 );
 
-/** One shared material per colour key, across every chunk. */
-const MATERIALS: Record<string, THREE.MeshStandardMaterial> = {};
-function materialFor(key: string): THREE.MeshStandardMaterial {
-  if (!MATERIALS[key]) {
-    const glow = WILD_GLOW.includes(key);
-    MATERIALS[key] = new THREE.MeshStandardMaterial({
+/** One shared material for every non-glowing voxel; the colour comes per instance. */
+const PLAIN_MATERIAL = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.05 });
+
+/** One shared material per glowing colour key, across every chunk. */
+const GLOW_MATERIALS: Record<string, THREE.MeshStandardMaterial> = {};
+function glowMaterial(key: string): THREE.MeshStandardMaterial {
+  if (!GLOW_MATERIALS[key]) {
+    GLOW_MATERIALS[key] = new THREE.MeshStandardMaterial({
       color: WILD_PALETTE[key],
       roughness: 0.85,
       metalness: 0.05,
-      emissive: glow ? WILD_PALETTE[key] : 0x000000,
-      emissiveIntensity: glow ? 0.6 : 0,
+      emissive: WILD_PALETTE[key],
+      emissiveIntensity: 0.6,
     });
   }
-  return MATERIALS[key];
+  return GLOW_MATERIALS[key];
 }
 
 /** Per-tint leaf recolours: cheap variety without new geometry. */
@@ -35,8 +37,9 @@ const TINT_KEYS: Record<0 | 1 | 2, Record<string, string>> = {
 };
 
 /**
- * World-space chunk: one ground plane at the chunk centre plus one InstancedMesh per colour
- * key across all props. Instance position = prop position + Y-rotation by `rot` of the voxel
+ * World-space chunk: one ground plane at the chunk centre, one InstancedMesh for all
+ * non-glowing voxels (per-instance colours, one shared material) and one InstancedMesh per
+ * glowing colour key. Instance position = prop position + Y-rotation by `rot` of the voxel
  * offset (centred like `buildVoxelModel`, scaled by `scale`).
  */
 export function buildChunk(content: ChunkContent): THREE.Group {
@@ -48,7 +51,8 @@ export function buildChunk(content: ChunkContent): THREE.Group {
   ground.position.set(centre.x, 0, centre.z);
   group.add(ground);
 
-  const spots = new Map<string, THREE.Matrix4[]>();
+  const plain: Array<{ m: THREE.Matrix4; key: string }> = [];
+  const glow = new Map<string, THREE.Matrix4[]>();
   const quat = new THREE.Quaternion();
   const euler = new THREE.Euler();
   const offset = new THREE.Vector3();
@@ -74,16 +78,32 @@ export function buildChunk(content: ChunkContent): THREE.Group {
           quat.setFromEuler(euler);
           offset.applyQuaternion(quat);
           m.makeTranslation(p.x + offset.x, offset.y, p.z + offset.z);
-          let list = spots.get(key);
-          if (!list) spots.set(key, (list = []));
-          list.push(m.clone());
+          if (WILD_GLOW.includes(key)) {
+            let list = glow.get(key);
+            if (!list) glow.set(key, (list = []));
+            list.push(m.clone());
+          } else {
+            plain.push({ m: m.clone(), key });
+          }
         }
       }
     }
   }
 
-  for (const [key, list] of spots) {
-    const mesh = new THREE.InstancedMesh(SHARED_GEOMETRY, materialFor(key), list.length);
+  if (plain.length > 0) {
+    const mesh = new THREE.InstancedMesh(SHARED_GEOMETRY, PLAIN_MATERIAL, plain.length);
+    const color = new THREE.Color();
+    plain.forEach((spot, i) => {
+      mesh.setMatrixAt(i, spot.m);
+      mesh.setColorAt(i, color.set(WILD_PALETTE[spot.key]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    group.add(mesh);
+  }
+
+  for (const [key, list] of glow) {
+    const mesh = new THREE.InstancedMesh(SHARED_GEOMETRY, glowMaterial(key), list.length);
     list.forEach((mat, i) => mesh.setMatrixAt(i, mat));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.userData.key = key;

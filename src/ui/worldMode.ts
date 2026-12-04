@@ -29,6 +29,9 @@ export interface WorldMode {
 const VILLAGE: Vec2 = { x: 0, z: 0 };
 /** Keyboard camera orbit speed, radians per second, held on Q (left) and R (right). */
 const ORBIT_SPEED = 2.2;
+/** Only nudge the compass DOM when the arrow moved this much (radians). */
+const COMPASS_STEP = 0.02;
+const TALK_KEYS = ['KeyE', 'Space'];
 
 /** Drives the hero through the open world: keys, tick, hero and the HUD overlays. */
 export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, cb: WorldCallbacks): WorldMode {
@@ -54,6 +57,11 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
   let label: HTMLElement | null = null;
   let hint: HTMLElement | null = null;
   let hintTimer = 0;
+  let nearNpc = false;
+  let compassAngle = NaN;
+  let compassDist = -1;
+  let compassName = '';
+  let compassNear = false;
 
   const clearHint = (): void => {
     window.clearTimeout(hintTimer);
@@ -69,6 +77,10 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     arrow = null;
     label = null;
     promptShown = false;
+    compassAngle = NaN;
+    compassDist = -1;
+    compassName = '';
+    compassNear = false;
   };
 
   const setPrompt = (show: boolean): void => {
@@ -81,12 +93,29 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     if (!arrow || !label) return;
     const target = gate ?? VILLAGE;
     const { angle, dist } = compass(pos, target, wilds.yaw);
-    arrow.style.transform = `rotate(${angle}rad)`;
+    const rounded = Math.round(dist);
     const name = gate ? t('world.compass.gate') : t('world.compass.village');
-    label.textContent = `${name} ${Math.round(dist)} m`;
+    const turned = !(Math.abs(angle - compassAngle) < COMPASS_STEP);
+    if (turned || rounded !== compassDist || name !== compassName) {
+      arrow.style.transform = `rotate(${angle}rad)`;
+      label.textContent = `${name} ${rounded} m`;
+      compassAngle = angle;
+      compassDist = rounded;
+      compassName = name;
+    }
     const near = !gate && dist < 3;
     const box = arrow.parentElement;
-    if (box) box.style.display = near ? 'none' : '';
+    if (box && near !== compassNear) {
+      box.style.display = near ? 'none' : '';
+      compassNear = near;
+    }
+  };
+
+  /** Talking is edge-triggered and ignores auto-repeat, so holding E cannot re-open the dialog. */
+  const onTalkKey = (e: KeyboardEvent): void => {
+    if (!on || e.repeat || !TALK_KEYS.includes(e.code)) return;
+    if (!nearNpc || cb.isBlocked()) return;
+    cb.onTalk();
   };
 
   stage.onFrame((_t, dt) => {
@@ -113,11 +142,11 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     });
     pos = out.pos;
     heading = out.heading;
+    nearNpc = out.nearNpc;
     wilds.moveHero(pos, heading, out.moving);
 
     setPrompt(out.nearNpc);
     updateCompass();
-    if (k.interact && out.nearNpc) cb.onTalk();
     if (!on) return;
     if (out.atGate && !gateFired) {
       gateFired = true;
@@ -129,13 +158,17 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     start(o) {
       input.clear();
       clearCameraKeys();
+      window.removeEventListener('keydown', onTalkKey);
       window.addEventListener('keydown', onCameraKeyDown);
+      window.addEventListener('keydown', onTalkKey);
       window.addEventListener('keyup', onCameraKeyUp);
       window.addEventListener('blur', clearCameraKeys);
       seed = o.seed;
       pos = o.at ? { ...o.at } : { ...SPAWN };
       heading = 0;
+      gate = null;
       gateFired = false;
+      nearNpc = false;
       on = true;
       clearUi();
 
@@ -166,10 +199,14 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     },
 
     stop() {
+      gate = null;
+      gateFired = false;
+      nearNpc = false;
       if (!on) return;
       on = false;
       input.clear();
       window.removeEventListener('keydown', onCameraKeyDown);
+      window.removeEventListener('keydown', onTalkKey);
       window.removeEventListener('keyup', onCameraKeyUp);
       window.removeEventListener('blur', clearCameraKeys);
       clearCameraKeys();

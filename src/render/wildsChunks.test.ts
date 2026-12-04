@@ -30,7 +30,7 @@ describe('wildsProps', () => {
   });
 
   it('tint 2 uses the autumn leaf keys, tint 0 the base keys', () => {
-    const keys = (tint: 0 | 2): string[] => {
+    const colors = (tint: 0 | 2): string[] => {
       const content: ChunkContent = {
         cx: 5,
         cz: 5,
@@ -38,15 +38,21 @@ describe('wildsProps', () => {
         props: [{ kind: 'tree', x: 60, z: 60, rot: 0, scale: 1, radius: 0.35 }],
       };
       const out: string[] = [];
+      const color = new THREE.Color();
       buildChunk(content).traverse((o) => {
-        if (o instanceof THREE.InstancedMesh) out.push(String(o.userData.key));
+        if (!(o instanceof THREE.InstancedMesh) || !o.instanceColor) return;
+        for (let i = 0; i < o.count; i++) {
+          o.getColorAt(i, color);
+          out.push(color.getHexString());
+        }
       });
       return out;
     };
-    expect(keys(0)).toContain('L');
-    expect(keys(0)).not.toContain('A');
-    expect(keys(2)).toContain('A');
-    expect(keys(2)).toContain('B');
+    const hex = (key: string): string => new THREE.Color(WILD_PALETTE[key]).getHexString();
+    expect(colors(0)).toContain(hex('L'));
+    expect(colors(0)).not.toContain(hex('A'));
+    expect(colors(2)).toContain(hex('A'));
+    expect(colors(2)).toContain(hex('B'));
   });
 
   it('the gate builds a model with glowing parts', () => {
@@ -65,6 +71,16 @@ describe('buildChunk', () => {
     const instanced = g.children.filter((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh);
     expect(g.children.length).toBeLessThanOrEqual(13);
     expect(instanced.reduce((n, m) => n + m.count, 0)).toBe(content.props.reduce((n, p) => n + voxelCount(p.kind), 0));
+  });
+
+  it('uses one plain InstancedMesh with per-instance colours plus one per glow key', () => {
+    const g = buildChunk(chunkContent(1, 3, 4));
+    const instanced = g.children.filter((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh);
+    const plain = instanced.filter((m) => m.instanceColor !== null);
+    expect(plain.length).toBe(1);
+    const glowKeys = instanced.filter((m) => m.instanceColor === null).map((m) => String(m.userData.key));
+    expect(new Set(glowKeys).size).toBe(glowKeys.length);
+    expect(instanced.length).toBeLessThanOrEqual(4);
   });
 
   it('keeps every voxel near its chunk', () => {
@@ -105,7 +121,7 @@ describe('buildChunk', () => {
 describe('chunk budget', () => {
   const chunkVoxels = (c: ChunkContent): number => c.props.reduce((n, p) => n + voxelCount(p.kind), 0);
 
-  it('a typical chunk stays under 4000 voxels and 12 instanced meshes; the village stays under 8000', () => {
+  it('a typical chunk stays under 4000 voxels and 4 instanced meshes; the village stays under 8000', () => {
     const counts: number[] = [];
     let meshes = 0;
     for (let seed = 1; seed <= 20; seed++) {
@@ -114,7 +130,7 @@ describe('chunk budget', () => {
       meshes = Math.max(meshes, buildChunk(content).children.filter((c) => c instanceof THREE.InstancedMesh).length);
     }
     expect(Math.max(...counts)).toBeLessThan(4000);
-    expect(meshes).toBeLessThanOrEqual(12);
+    expect(meshes).toBeLessThanOrEqual(4);
     expect(chunkVoxels(chunkContent(1, 0, 0))).toBeLessThan(8000);
   });
 });
