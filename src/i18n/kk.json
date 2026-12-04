@@ -323,5 +323,8 @@
   "breach.tier.bad": "Шулы бұзу",
   "breach.effects": "Бөлмеге токен {tokens} · XP x{xp} · Дабыл +{alert}",
   "breach.continue": "Жалғастыру",
-  "hud.alert": "Дабыл"
+  "hud.alert": "Дабыл",
+  "settings.theme": "Тақырып",
+  "settings.theme.night": "Түн",
+  "settings.theme.day": "Күн"
 }

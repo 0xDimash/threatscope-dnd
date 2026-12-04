@@ -3,6 +3,7 @@ import { isMuted, setMuted } from '../audio/sound';
 import { t } from '../i18n';
 import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
+import { getTheme, setTheme } from '../render/theme';
 import { button, el, layer } from './dom';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
@@ -73,10 +74,16 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     panel.append(off, el('p', 'tag', t('settings.offline.hint')));
 
     panel.appendChild(
+      button(`${t('settings.theme')}: ${t(`settings.theme.${getTheme()}`)}`, () => {
+        setTheme(getTheme() === 'night' ? 'day' : 'night');
+        render();
+      }, '', '5'),
+    );
+    panel.appendChild(
       button(`${t('settings.rounded')}: ${t(getRoundedVoxels() ? 'settings.on' : 'settings.off')}`, () => {
         setRoundedVoxels(!getRoundedVoxels());
         render();
-      }, '', '5'),
+      }, '', '6'),
     );
     panel.appendChild(el('p', 'muted', t('settings.roundedNote')));
 

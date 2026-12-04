@@ -381,3 +381,8 @@ Machine drafts, need a native speaker.
 
 - settings.rounded: Дөңгеленген воксельдер
 - settings.roundedNote: Келесі көрініс құрылғанда күшіне енеді: жаңа жүгірісті бастаңыз.
+## Theme toggle
+
+- settings.theme: Тақырып
+- settings.theme.night: Түн
+- settings.theme.day: Күн

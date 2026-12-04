@@ -323,5 +323,8 @@
   "breach.tier.bad": "Шумный взлом",
   "breach.effects": "Токенов на комнату {tokens} · XP x{xp} · Тревога +{alert}",
   "breach.continue": "Продолжить",
-  "hud.alert": "Тревога"
+  "hud.alert": "Тревога",
+  "settings.theme": "Тема",
+  "settings.theme.night": "Ночь",
+  "settings.theme.day": "День"
 }
