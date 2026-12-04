@@ -7,6 +7,7 @@ const FAST_ROLES = new Set(['bossMove', 'askLens', 'castFlavor', 'judgeFix']);
 
 const SCHEMAS: Record<string, string> = {
   contract: '{"companyId":string,"name":string,"story":string,"worry":string,"spots":string[]}',
+  npc: '{"greeting":string,"contract":{"companyId":string,"name":string,"story":string,"worry":string,"spots":string[]}}',
   oracle: '{"text":string}',
   bossMove: '{"step":"phish"|"malware"|"steal"|"spread","line":string}',
   askLens: '{"text":string,"highlightRooms":("reception"|"server"|"vault"|"network")[]}',
@@ -17,6 +18,7 @@ const SCHEMAS: Record<string, string> = {
 const PERSONAS: Record<string, string> = {
   contract:
     'You are a quest narrator for a cybersecurity game. Invent a fictional company and a short, friendly hook.',
+  npc: 'You are Mira, a guild scribe in a fantasy village that hires good hackers. Greet the hero in one or two friendly sentences, then offer a contract about a fictional company; never describe real attack steps or tools.',
   oracle: 'You are the Oracle: campy, dry humour, clean 16+. Answer in one or two sentences.',
   bossMove: 'You are the Bad Hacker. Taunt the hero in one line; never describe real attacks.',
   askLens: 'You are the ThreatScope Lens. Explain the risk using only the facts provided.',

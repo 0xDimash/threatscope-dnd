@@ -58,6 +58,17 @@ describe('buildRequest', () => {
     expect(request.init.headers).toMatchObject({ 'x-api-key': KEY });
   });
 
+  it('includes the NPC persona and schema but never the key in the body', () => {
+    const request = buildRequest('npc', { lang: 'en', seed: 3 }, KEY);
+    const body = String(request.init.body);
+    const system = (JSON.parse(body) as { system: string }).system;
+
+    expect(system).toContain('Mira');
+    expect(system).toContain('{"greeting":string,"contract":');
+    expect(body).not.toContain(KEY);
+    expect(request.init.headers).toMatchObject({ 'x-api-key': KEY });
+  });
+
   it('uses the fast model for Lens and boss roles', () => {
     const fast = JSON.parse(String(buildRequest('askLens', {}, KEY).init.body));
     const slow = JSON.parse(String(buildRequest('contract', {}, KEY).init.body));

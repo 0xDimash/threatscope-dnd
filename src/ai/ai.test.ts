@@ -224,6 +224,53 @@ describe('createAi with a transport', () => {
   })
 })
 
+describe('npc role', () => {
+  it('returns a schema-valid offline npc', async () => {
+    const npc = await createAi(null).npc('en', 1)
+
+    expect(NpcSchema.safeParse(npc).success).toBe(true)
+    expect(npc).toEqual(fallbackNpc('en', 1))
+  })
+
+  it('falls back on every malformed reply', async () => {
+    const contract = fallbackNpc('en', 1).contract
+    const replies: unknown[] = [
+      {},
+      { greeting: 'a'.repeat(5000), contract },
+      { greeting: 'hi', contract: { ...contract, spots: ['weak_password', 'totally_fake', 'phishing'] } },
+      { greeting: 'hi' },
+      'plain string',
+    ]
+
+    for (const reply of replies) {
+      const ai = createAi(async () => reply)
+
+      await expect(ai.npc('en', 1)).resolves.toEqual(fallbackNpc('en', 1))
+    }
+  })
+
+  it('falls back when the transport never resolves', async () => {
+    vi.useFakeTimers()
+
+    try {
+      const pending = createAi(() => new Promise(() => undefined)).npc('en', 1)
+
+      await vi.advanceTimersByTimeAsync(6000)
+
+      await expect(pending).resolves.toEqual(fallbackNpc('en', 1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('passes a valid reply through unchanged', async () => {
+    const valid = fallbackNpc('en', 4)
+    const ai = createAi(async () => valid)
+
+    await expect(ai.npc('en', 4)).resolves.toEqual(valid)
+  })
+})
+
 describe('fallback content', () => {
   it('validates in all three languages', () => {
     for (const lang of ['en', 'kk', 'ru'] as const) {

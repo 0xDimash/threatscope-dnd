@@ -4,12 +4,14 @@ import {
   ContractSchema,
   JudgeSchema,
   LensAnswerSchema,
+  NpcSchema,
   OracleLineSchema,
   type BossMove,
   type Contract,
   type Judge,
   type LensAnswer,
   type LensFacts,
+  type Npc,
   type OracleLine,
 } from './schemas'
 import { withPolicy } from './policy'
@@ -19,6 +21,7 @@ import {
   fallbackContract,
   fallbackJudge,
   fallbackLens,
+  fallbackNpc,
   fallbackOracle,
 } from './fallback'
 
@@ -26,6 +29,7 @@ export type Transport = (role: string, payload: unknown) => Promise<unknown>
 
 export interface Ai {
   contract(lang: Lang, seed: number): Promise<Contract>
+  npc(lang: Lang, seed: number): Promise<Npc>
   oracle(lang: Lang, event: string): Promise<OracleLine>
   bossMove(lang: Lang, round: number): Promise<BossMove>
   askLens(lang: Lang, question: string, facts: LensFacts): Promise<LensAnswer>
@@ -37,6 +41,7 @@ export function createAi(transport: Transport | null): Ai {
   if (!transport) {
     return {
       contract: async (lang, seed) => fallbackContract(lang, seed),
+      npc: async (lang, seed) => fallbackNpc(lang, seed),
       oracle: async (lang, event) => fallbackOracle(lang, event),
       bossMove: async (lang, round) => fallbackBossMove(lang, round),
       askLens: async (lang, _question, facts) => fallbackLens(lang, facts),
@@ -51,6 +56,12 @@ export function createAi(transport: Transport | null): Ai {
         () => transport('contract', { lang, seed }),
         ContractSchema,
         () => fallbackContract(lang, seed),
+      ),
+    npc: (lang, seed) =>
+      withPolicy(
+        () => transport('npc', { lang, seed }),
+        NpcSchema,
+        () => fallbackNpc(lang, seed),
       ),
     oracle: (lang, event) =>
       withPolicy(
