@@ -6,7 +6,7 @@ import type { Castle } from '../render/castle';
 import type { Stage } from '../render/stage';
 import { boundsFor, doorCrossed, nearestPoint, REACH, rotateDir, searchPoints, stepHero, type Vec2 } from '../render/walkLogic';
 import { el } from './dom';
-import { createTouchControls, isTouchDevice, type TouchControls } from './touchControls';
+import { createTouchControls, touchControlsOn, type TouchControls } from './touchControls';
 
 export interface KeyState {
   dir: Vec2;
@@ -236,7 +236,7 @@ export function createWalkMode(
       promptMode = null;
       lockedNear = false;
       root.appendChild(prompt);
-      touch = isTouchDevice() ? createTouchControls(root) : null;
+      touch = touchControlsOn() ? createTouchControls(root) : null;
       clearHint();
       hint = el('div', 'walk-hint', t(touch ? 'walk.hintTouch' : 'walk.hint'));
       root.appendChild(hint);

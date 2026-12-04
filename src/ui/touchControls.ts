@@ -16,6 +16,33 @@ export function isTouchDevice(): boolean {
   return window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
 }
 
+export type TouchMode = 'auto' | 'on' | 'off';
+const MODE_KEY = 'tsdnd.touchControls';
+
+/** The player's choice: follow the device, or force the on-screen stick on or off. */
+export function getTouchMode(): TouchMode {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return v === 'on' || v === 'off' ? v : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function setTouchMode(mode: TouchMode): void {
+  try {
+    localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // not remembered
+  }
+}
+
+/** Whether to show the on-screen stick and E button right now. */
+export function touchControlsOn(): boolean {
+  const mode = getTouchMode();
+  return mode === 'auto' ? isTouchDevice() : mode === 'on';
+}
+
 const DEADZONE = 0.25;
 const SCALE_KEY = 'tsdnd.touchScale';
 

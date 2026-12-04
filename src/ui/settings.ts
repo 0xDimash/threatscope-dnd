@@ -8,7 +8,7 @@ import { getQuality, setQuality } from '../render/quality';
 import { getTheme, setTheme } from '../render/theme';
 import { aiTab } from './aiTab';
 import { button, el, layer } from './dom';
-import { getTouchScale, isTouchDevice, setTouchScale } from './touchControls';
+import { getTouchMode, getTouchScale, setTouchMode, setTouchScale, touchControlsOn, type TouchMode } from './touchControls';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
 export interface SettingsOptions {
@@ -75,6 +75,18 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     ['ru', t('lang.ru')],
   ];
 
+  const touchSize = (): HTMLElement => {
+    const size = el('input');
+    size.type = 'range';
+    size.min = '0.8';
+    size.max = '1.8';
+    size.step = '0.1';
+    size.value = String(getTouchScale());
+    size.setAttribute('aria-label', t('settings.touchScale'));
+    size.addEventListener('input', () => setTouchScale(Number(size.value)));
+    return row(t('settings.touchScale'), size);
+  };
+
   const general = (): HTMLElement[] => [
     row(
       t('settings.textLang'),
@@ -122,6 +134,24 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         render();
       }),
     ),
+    row(
+      t('settings.touch'),
+      segmented(
+        [
+          ['auto', t('settings.touch.auto')],
+          ['on', t('settings.touch.on')],
+          ['off', t('settings.touch.off')],
+        ] as [TouchMode, string][],
+        getTouchMode(),
+        (v) => {
+          setTouchMode(v);
+          render();
+        },
+        t('settings.touch'),
+      ),
+      t('settings.touchNote'),
+    ),
+    ...(touchControlsOn() ? [touchSize()] : []),
   ];
 
   const audio = (): HTMLElement[] => {
@@ -206,17 +236,6 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         t('settings.roundedNote'),
       ),
     ];
-    if (isTouchDevice()) {
-      const size = el('input');
-      size.type = 'range';
-      size.min = '0.8';
-      size.max = '1.8';
-      size.step = '0.1';
-      size.value = String(getTouchScale());
-      size.setAttribute('aria-label', t('settings.touchScale'));
-      size.addEventListener('input', () => setTouchScale(Number(size.value)));
-      out.push(row(t('settings.touchScale'), size));
-    }
     return out;
   };
 

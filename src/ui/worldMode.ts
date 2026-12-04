@@ -8,7 +8,7 @@ import { SPAWN } from '../world/gen';
 import { worldTick } from '../world/tick';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
 import { createInput } from './walkMode';
-import { createTouchControls, isTouchDevice, type TouchControls } from './touchControls';
+import { createTouchControls, touchControlsOn, type TouchControls } from './touchControls';
 
 export interface WorldCallbacks {
   onTalk(): void;
@@ -184,7 +184,7 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       gateFired = false;
       nearNpc = false;
       on = true;
-      touch = isTouchDevice() ? createTouchControls(root) : null;
+      touch = touchControlsOn() ? createTouchControls(root) : null;
       clearUi();
 
       ui = layer(root, 'hud world-ui');
