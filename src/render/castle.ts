@@ -7,7 +7,7 @@ import { PALETTE } from './palette';
 import { buildRoom, type SpotView } from './rooms';
 import type { Stage } from './stage';
 import { buildVoxelModel, VOXEL } from './voxel';
-import { chamberZ, ROOM_HALF_D, searchPoints, type Vec2 } from './walkLogic';
+import { chamberZ, ROOM_HALF_D, searchPoints, snapHeading, type Vec2 } from './walkLogic';
 
 const FLOOR_W = 70; // 7 m
 const FLOOR_D = 50; // 5 m
@@ -380,7 +380,8 @@ export function createCastle(stage: Stage): Castle {
       heroPos.set(pos.x, 0, pos.z);
       if (!heroGroup) return;
       heroGroup.position.set(pos.x, 0, pos.z);
-      heroGroup.rotation.y = Math.PI - nextHeading;
+      // the hero turns in 45 degree steps, instantly
+      heroGroup.rotation.y = Math.PI - snapHeading(nextHeading);
     },
 
     setSpots(index, found, unfound) {
