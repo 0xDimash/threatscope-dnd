@@ -201,12 +201,19 @@ export function buildRoom(room: RoomId, opts?: { walk?: boolean }): THREE.Group 
   const g = new THREE.Group();
   const accent = ACCENT[room];
   g.add(place(floor(accent, room), 0, 0, 0));
-  g.add(place(backWall(accent, walk), 0, 0, -FLOOR_D * VOXEL * 0.5 - 0.05));
+  const wall = place(backWall(accent, walk), 0, 0, -FLOOR_D * VOXEL * 0.5 - 0.05);
+  wall.name = 'backWall';
+  g.add(wall);
   const backZ = -1.1;
   const wallZ = -FLOOR_D * VOXEL * 0.5 + 0.02;
   // wall decorations: banners and torches
-  [-1.7, 1.7].forEach((x) => g.add(place(buildModel(bannerDef(accent)), x, 1.0, wallZ)));
-  [-1.2, 1.2].forEach((x) => g.add(place(buildModel(torchDef()), x, 1.35, wallZ)));
+  const decor: THREE.Object3D[] = [];
+  [-1.7, 1.7].forEach((x) => decor.push(place(buildModel(bannerDef(accent)), x, 1.0, wallZ)));
+  [-1.2, 1.2].forEach((x) => decor.push(place(buildModel(torchDef()), x, 1.35, wallZ)));
+  decor.forEach((d) => {
+    d.name = 'wallDecor'; // castle.ts fades these together with the wall
+    g.add(d);
+  });
   if (room === 'reception') {
     // walk mode leaves the centre line clear for the doorway
     if (!walk) g.add(place(buildModel(gateDef()), -0.2, 0, backZ - 0.2));
