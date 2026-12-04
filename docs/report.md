@@ -20,6 +20,7 @@ A voxel fantasy adventure where a good hacker finds weak spots in fictional comp
 | Spell backfire | curse: hallucination, over-trust, prompt trick, data leak, deepfake |
 | Warding | Guard Runes |
 | Enchanted item | ThreatScope Lens |
+| AI character | the scribe NPC Mira gives the quest |
 
 ![Title screen with language choice](screenshots/01-title.png)
 
@@ -61,13 +62,19 @@ Where each word is a real mechanic (checked in the code on 2026-12-04):
 
    ![End screen](screenshots/10-end.png)
 
+### The open world
+
+The hero starts in a small village. Mira, the guild scribe, is an AI NPC who gives the mission. Accepting it puts a dungeon gate in the wilderness 40 to 60 units away in a seeded direction. A compass arrow and a beacon point to it. The world is flat and built from chunks: a seed sets the ground tint and props, and about 25 chunks stay loaded around the hero while the rest unload. Only one dungeon is built at a time. Walking into the gate enters the existing dungeon; when it ends, the hero returns beside the gate and can take the next mission.
+
+Controls: WASD to move, Shift to run, E to talk to Mira, mouse drag or Q and R to turn the camera. The player can type one question to Mira.
+
 ## 5. AI use
 
-Roles: contract generator, Oracle, Bad Hacker, Ask the Lens, spell flavor. Safety: schema validation, clamped values, 6 s timeout, one retry, offline cache fallback, key never reaches the renderer, facts for the Lens are passed in so it cannot invent rooms or numbers, input length capped, injection attempts get a canned refusal. The game is fully playable offline.
+Roles: contract generator, Oracle, Bad Hacker, Ask the Lens, spell flavor, and the village NPC (`npc`) with NPC chat (`npcChat`). The `npc` role returns Mira's greeting and the contract; `npcChat` answers one typed question. Both are validated by schemas and fall back to hand-written lines in en, kk and ru after a 6 second timeout. The player's text is sent to the model as quoted data. NPC lines never contain real attack steps. Safety: schema validation, clamped values, 6 s timeout, one retry, offline cache fallback, key never reaches the renderer, facts for the Lens are passed in so it cannot invent rooms or numbers, input length capped, injection attempts get a canned refusal. The fallback means the game works with no key and no internet, so it is fully playable offline.
 
 ## 6. Technology
 
-TypeScript, Three.js (all art built from cubes in code), Vite, Electron (portable Windows exe), Vitest (192 tests across 25 files as of 2026-12-04), zod, GitHub Actions on `windows-latest`. Three languages through `src/i18n/*.json` with a bundled Noto Sans that covers Kazakh letters.
+TypeScript, Three.js (all art built from cubes in code), Vite, Electron (portable Windows exe), Vitest (288 tests across 32 files at the last full run, typecheck clean), zod, GitHub Actions on `windows-latest`. Three languages through `src/i18n/*.json` with a bundled Noto Sans that covers Kazakh letters.
 
 ## 7. Assets, tools, licenses
 
@@ -79,19 +86,23 @@ See `docs/ASSETS.md` (reused ThreatScope code, third-party libraries, Noto Sans 
 
 ## 9. Testing
 
-`npm test` runs core, AI, i18n, rendering logic and UI logic tests. Windows exe tested on a clean Windows 10 VM: `TODO` (date, result). 30-second comprehension test with a non-technical player: `TODO`.
+`npm test` runs core, AI, i18n, rendering logic and UI logic tests. At the last full run, 288 tests across 32 test files passed, and `npm run typecheck` was clean. Windows exe tested on a clean Windows 10 VM: `TODO` (date, result). 30-second comprehension test with a non-technical player: `TODO`.
 
 ## 10. Known limits
 
 - Offline cache holds 12 contracts, 12 Oracle lines and 8 boss lines per language; live AI gives more variety.
-- Kazakh texts (UI and offline cache) are machine drafts and await native review; Russian awaits a native read too.
+- Kazakh and Russian strings are machine drafts awaiting a native speaker (see `src/i18n/kk.todo-review.md`).
 - Witness/Alibi mechanics are not built.
 - Sound is synthesized in code (no audio files); it was not listened to by the author of this report, only unit-tested.
 - Quick Mission skips the Data Vault, so the Decryption cipher appears in New Game only.
 - Ricochet arcs are drawn in the ThreatScope Lens view; the boss result screen lists the hits as text.
 - The chosen language is not remembered between launches (English at start).
 - The end screen scrolls at 1280x720 when there are several lessons; the retry button stays pinned.
-- Exe is unsigned (SmartScreen warning, documented in README) and has not been tested on Windows yet.
+- Exe is unsigned (SmartScreen warning, documented in README); the open-world build has not been tested on the Windows exe.
+- The world is flat, with visible seams where per-chunk ground tints meet.
+- There are no touch controls in the world yet.
+- The headless performance check ran at about 2 to 5 frames per second in software rendering, so the real frame rate was only observed in the desktop browser pane at 60 fps on one machine.
+- AI enemies are not implemented.
 
 ## 11. Team and split of work
 
