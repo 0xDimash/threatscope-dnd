@@ -151,9 +151,8 @@ const LOOK_FOLLOW = 5;
 const RECENTRE = 1.1;
 /** A wall starts fading this far before the hero reaches it, so it is clear by the time the camera swings through. */
 const FADE_LEAD = 0.3;
-/** Opacity right after the hero enters; it then drops to zero over FADE_RANGE units of walking. */
-const FADE_START = 0.9;
-const FADE_RANGE = 2.4;
+/** Seconds a passed wall takes to fade out completely. */
+const FADE_TIME = 1.2;
 
 /** Sets one opacity on every material under an object (instanced voxel meshes). */
 function setOpacity(obj: THREE.Object3D, opacity: number): void {
@@ -206,21 +205,18 @@ export function createCastle(stage: Stage): Castle {
   let dragging = false;
   let walkingNow = false;
   const opacities = new Map<THREE.Object3D, number>();
-  /** Eases an object toward a target opacity and only touches materials while it changes. */
-  const fadeTo = (obj: THREE.Object3D, target: number, dt: number): void => {
+  /**
+   * Fades an object in or out over FADE_TIME seconds, whatever the walking speed. `level` is how
+   * solid it looks (1 = solid); blending is in linear light and walls are several cubes deep, so
+   * it is curved down to a real opacity to make the fade look even.
+   */
+  const fadeTo = (obj: THREE.Object3D, target: 0 | 1, dt: number): void => {
     const cur = opacities.get(obj) ?? 1;
-    if (Math.abs(cur - target) < 0.02) {
-      if (cur !== target) {
-        opacities.set(obj, target);
-        setOpacity(obj, target);
-        obj.visible = target > 0.03;
-      }
-      return;
-    }
-    const next = cur + (target - cur) * (1 - Math.exp(-8 * dt));
-    opacities.set(obj, next);
-    setOpacity(obj, next);
-    obj.visible = next > 0.03;
+    if (cur === target) return;
+    const level = target > cur ? Math.min(1, cur + dt / FADE_TIME) : Math.max(0, cur - dt / FADE_TIME);
+    opacities.set(obj, level);
+    setOpacity(obj, level >= 1 ? 1 : Math.pow(level, 3.4));
+    obj.visible = level > 0.03;
   };
 
   const desired = new THREE.Vector3();
@@ -247,15 +243,8 @@ export function createCastle(stage: Stage): Castle {
     // The wall the hero came through fades out, so the camera can trail well behind him
     // without a wall in the way (and the portcullis behind him disappears).
     const inChamber = heroPos.z < ROOM_HALF_D;
-    /** Opacity of a wall at depth `wz`: solid until the hero reaches it, 90% as he enters, then gradually less. */
-    const wallTarget = (wz: number): number => {
-      const d = wz - heroPos.z; // how far past the wall the hero is
-      if (d <= -FADE_LEAD) return 1;
-      const left = 1 - Math.min(1, (d + FADE_LEAD) / FADE_RANGE);
-      // Blending is in linear light and every wall is a few cubes deep, so a plain ramp looks solid
-      // until the very end. Ramp what the eye sees evenly and curve it down to a real opacity.
-      return Math.pow(FADE_START * left, 3.4);
-    };
+    /** 0 once the hero has walked through the wall at depth `wz` (it then fades away), else 1. */
+    const wallTarget = (wz: number): 0 | 1 => (wz - heroPos.z > -FADE_LEAD ? 0 : 1);
     gateWall.forEach((o) => fadeTo(o, wallTarget(ROOM_HALF_D), dt));
     chambers.forEach((g, i) => {
       const t = wallTarget(chamberZ(i) - ROOM_HALF_D);
