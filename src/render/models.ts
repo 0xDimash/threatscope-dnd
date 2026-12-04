@@ -13,6 +13,8 @@ export interface ModelDef {
   /** Optional replacement for the front layer only (eyes and details). */
   face?: string[];
   depth: number;
+  /** Colour keys that are only one voxel thick: they fill the middle layer and nothing else (a staff). */
+  thin?: string;
   palette: Record<string, number>;
   glow: string;
 }
@@ -29,7 +31,11 @@ export function toGrid(def: ModelDef): string[][] {
     const layers: string[] = [];
     for (let z = 0; z < def.depth; z++) {
       const isFront = z === def.depth - 1;
-      layers.push(isFront && faceRows ? faceRows[y] : row);
+      let r = isFront && faceRows ? faceRows[y] : row;
+      if (def.thin && z !== Math.floor((def.depth - 1) / 2)) {
+        r = [...r].map((ch) => (def.thin?.includes(ch) ? '.' : ch)).join('');
+      }
+      layers.push(r);
     }
     return layers;
   });
@@ -126,6 +132,7 @@ export const HERO_MODELS: Record<HeroClass, ModelDef> = {
   analyst: {
     depth: 3,
     glow: 'eo',
+    thin: 'op', // the staff is one voxel thick
     palette: HERO_BASE,
     sprite: [
       '....c....',

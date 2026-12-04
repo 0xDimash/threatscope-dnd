@@ -88,6 +88,7 @@ const HELP = `Voice recording bot
 
 /voice orc|bh|brk|lens|all  (filter by voice)
 /priority 1|2|3  (1 = must-have lines only)
+/all  (all voices, all priorities, jump to the first missing line)
 /skip  /back  /goto <id>  /status  /missing`;
 
 async function onMessage(msg) {
@@ -123,6 +124,7 @@ async function onMessage(msg) {
     case '/voice': if (arg !== 'all' && !VOICES[arg]) return say(chat, 'Use /voice orc, bh, brk, lens or all'); c.voice = arg; return start(chat, c);
     case '/priority': if (!['1', '2', '3'].includes(arg)) return say(chat, 'Use /priority 1, 2 or 3'); c.prio = +arg; return start(chat, c);
     case '/goto': { const l = LINES.find(x => x.id === arg); if (!l) return say(chat, 'Unknown id. Use /missing to list ids.'); c.cur = l.id; c.voice = 'all'; c.prio = 3; return sendLine(chat, c); }
+    case '/all': c.voice = 'all'; c.prio = 3; return start(chat, c);
     case '/skip': return skip(chat, c);
     case '/back': return back(chat, c);
     case '/status': { const parts = Object.keys(LANGS).map(k => { const cc = { ...c, lang: k }; return `${LANGS[k]}: ${progress(cc)}`; }); return say(chat, `Recorded (current filter)\n${parts.join('\n')}\nFiles: ${AUDIO_DIR}`); }

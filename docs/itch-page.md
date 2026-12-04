@@ -78,12 +78,12 @@ Habits for tomorrow:
 - ThreatScope Lens: read a company's signals and ask it questions.
 - Cipher mini-game on the vault door.
 - 3 languages: English, Kazakh, Russian.
-- Plays fully offline; AI is optional with your own key.
+- Plays fully offline. No account or API key needed.
 - Quick Mission mode: under 60 seconds.
 
 ## Windows only, unsigned
 
-Windows only. The .exe is unsigned, so Windows SmartScreen may warn you. Click "More info", then "Run anyway". The game plays fully offline. AI features are optional and use your own API key (set it in Settings). No key needed to play.
+Windows only. The .exe is unsigned, so Windows SmartScreen may warn you. Click "More info", then "Run anyway". The game plays fully offline. No key needed.
 
 ## Credits
 

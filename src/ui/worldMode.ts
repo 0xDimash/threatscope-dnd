@@ -8,6 +8,7 @@ import { SPAWN } from '../world/gen';
 import { worldTick } from '../world/tick';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
 import { createInput } from './walkMode';
+import { createTouchControls, TOUCH_EVENT, touchControlsOn, type TouchControls } from './touchControls';
 
 export interface WorldCallbacks {
   onTalk(): void;
@@ -36,6 +37,16 @@ const TALK_KEYS = ['KeyE', 'Space'];
 /** Drives the hero through the open world: keys, tick, hero and the HUD overlays. */
 export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, cb: WorldCallbacks): WorldMode {
   const input = createInput(window);
+  let touch: TouchControls | null = null;
+  /** The player switched touch controls in Settings while in the world: show or hide them at once. */
+  const syncTouch = (): void => {
+    if (!on) return;
+    if (touchControlsOn() && !touch) touch = createTouchControls(root);
+    else if (!touchControlsOn() && touch) {
+      touch.dispose();
+      touch = null;
+    }
+  };
   const cameraKeys = new Set<string>();
   const onCameraKeyDown = (e: KeyboardEvent): void => {
     if (e.code === 'KeyQ' || e.code === 'KeyR') cameraKeys.add(e.code);
@@ -123,11 +134,21 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     if (cb.isBlocked()) {
       // a key held while a panel opens must not keep the hero walking
       input.clear();
+      touch?.read(); // drop a stale stick position or E tap
       setPrompt(false);
       return;
     }
 
     const k = input.read();
+    let touchTap = false;
+    if (touch) {
+      const tc = touch.read();
+      if (tc.dir.x !== 0 || tc.dir.z !== 0) k.dir = tc.dir;
+      if (tc.interact) {
+        k.interact = true;
+        touchTap = true;
+      }
+    }
     const orbit = Number(cameraKeys.has('KeyQ')) - Number(cameraKeys.has('KeyR'));
     if (orbit !== 0) wilds.orbit(orbit * ORBIT_SPEED * dt);
     const out = worldTick({
@@ -146,6 +167,8 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
     wilds.moveHero(pos, heading, out.moving);
 
     setPrompt(out.nearNpc);
+    // touch has no physical keydown, so the E button talks here; keyboard uses onTalkKey
+    if (touchTap && out.nearNpc) cb.onTalk();
     updateCompass();
     if (!on) return;
     if (out.atGate && !gateFired) {
@@ -170,6 +193,8 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       gateFired = false;
       nearNpc = false;
       on = true;
+      touch = touchControlsOn() ? createTouchControls(root) : null;
+      window.addEventListener(TOUCH_EVENT, syncTouch);
       clearUi();
 
       ui = layer(root, 'hud world-ui');
@@ -184,10 +209,10 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       box.append(arrow, label);
 
       const bar = el('div', 'world-bar');
-      const gear = button('', cb.onSettings, 'icon');
+      const gear = button('', cb.onSettings, 'icon gear');
       gear.title = t('settings.title');
       gear.setAttribute('aria-label', t('settings.title'));
-      gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
+      gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 2));
       bar.append(button(t('skills.title'), cb.onSkills), gear);
 
       hint = el('div', 'walk-hint', t('world.hint'));
@@ -205,6 +230,9 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       if (!on) return;
       on = false;
       input.clear();
+      window.removeEventListener(TOUCH_EVENT, syncTouch);
+      touch?.dispose();
+      touch = null;
       window.removeEventListener('keydown', onCameraKeyDown);
       window.removeEventListener('keydown', onTalkKey);
       window.removeEventListener('keyup', onCameraKeyUp);

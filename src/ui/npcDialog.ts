@@ -1,5 +1,6 @@
 import type { Plan, Risk } from '../board/briefing';
 import { t } from '../i18n';
+import { aiRun, streamText } from './aiRun';
 import { button, el, layer } from './dom';
 
 export interface NpcDialogView {
@@ -37,118 +38,83 @@ export function answerFor(q: BriefQuestion, v: NpcDialogView): string {
 export function show(
   root: HTMLElement,
   v: NpcDialogView,
-  h: { onAccept(plan: Plan): void; onLeave(): void; onAsk?(question: string): Promise<string> },
+  h: { onAccept(plan: Plan): void; onLeave(): void },
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center dim');
   const panel = el('div', 'panel col npc-panel');
-  panel.append(el('h2', '', t('npc.name')), el('p', '', v.greeting));
-  if (v.company) {
-    panel.append(
-      el('h3', '', `${t('contract.company')}: ${v.company.name}`),
-      el('p', '', v.company.story),
-      el('p', 'muted', `${t('contract.worry')}: ${v.company.worry}`),
-    );
-  } else if (v.note) {
-    panel.append(el('p', 'muted', v.note));
-  }
+  const head = el('div', 'row npc-head');
+  head.append(el('h2', '', v.company ? `${t('npc.name')} · ${v.company.name}` : t('npc.name')));
 
-  const stats = el('div', 'row npc-brief-stats');
-  stats.append(
-    el('b', '', t('brief.marks', { n: v.brief.marks })),
-    el('b', `risk ${v.brief.risk}`, t('brief.risk', { risk: t(`brief.risk.${v.brief.risk}`) })),
-  );
-  const brief = el('div', 'npc-brief');
-  brief.append(stats, el('p', 'muted', t('brief.instruction')));
-  panel.append(brief);
+  const stats = el('div', 'npc-brief-stats');
+  const marks = el('b', '', t('brief.marks', { n: v.brief.marks }));
+  const risk = el('b', `risk ${v.brief.risk}`, t('brief.risk', { risk: t(`brief.risk.${v.brief.risk}`) }));
+  stats.append(marks, risk);
+  head.append(stats);
+  panel.append(head);
 
-  const answer = el('p', 'muted npc-answer', '');
-  const qRow = el('div', 'row npc-questions');
-  QUESTIONS.forEach((q, i) => {
-    qRow.append(
-      button(
-        t(`brief.q.${q}`),
-        () => {
-          answer.textContent = answerFor(q, v);
-          answer.classList.remove('muted');
-        },
-        '',
-        String(i + 1),
-      ),
-    );
-  });
-  panel.append(qRow, answer);
+  // one info line shared by the plan hint and the question answers
+  const info = el('p', 'muted npc-answer', '');
+  const say = (text: string, strong = false): void => {
+    info.classList.toggle('muted', !strong);
+    streamText(info, text);
+  };
 
   let plan: Plan = 'steady';
-  const planHint = el('p', 'muted npc-plan-hint', '');
   const planBtns: HTMLButtonElement[] = [];
-  const pick = (p: Plan): void => {
+  const pick = (p: Plan, speak = true): void => {
     plan = p;
     planBtns.forEach((b, i) => {
       const on = PLANS[i] === p;
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    planHint.textContent = t(`brief.plan.${p}.hint`);
+    if (speak) say(`${t(`brief.plan.${p}`)}: ${t(`brief.plan.${p}.hint`)}`);
   };
   const planRow = el('div', 'row npc-plans');
-  planRow.append(el('span', 'muted', `${t('brief.plan')}:`));
-  for (const p of PLANS) {
-    const b = button(t(`brief.plan.${p}`), () => pick(p), '', p[0].toUpperCase());
+  PLANS.forEach((p, i) => {
+    const b = button(t(`brief.plan.${p}`), () => pick(p), '', String(i + 1));
     planBtns.push(b);
     planRow.append(b);
-  }
-  panel.append(planRow, planHint);
-  pick('steady');
+  });
+  panel.append(planRow);
 
-  const ask = h.onAsk;
-  let first: HTMLElement | null = null;
-  if (ask) {
-    const input = el('input');
-    input.type = 'text';
-    input.maxLength = 200;
-    input.placeholder = t('npc.askPlaceholder');
-    const reply = el('p', 'muted npc-reply', '');
-    let asking = false;
-    const send = async (): Promise<void> => {
-      const question = input.value.trim();
-      if (asking || !question) return;
-      asking = true;
-      input.disabled = true;
-      askBtn.disabled = true;
-      reply.textContent = t('npc.thinking');
-      try {
-        reply.textContent = await ask(question);
-        reply.classList.remove('muted');
-      } catch {
-        reply.textContent = '';
-      }
-      asking = false;
-      input.disabled = false;
-      askBtn.disabled = false;
-    };
-    const askBtn = button(t('npc.ask'), () => void send(), 'primary');
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') void send();
-    });
-    input.style.flex = '1 1 12em';
-    const chatRow = el('div', 'row npc-ask');
-    chatRow.append(input, askBtn);
-    panel.append(chatRow, reply);
-    first = input;
+  const qRow = el('div', 'row npc-questions');
+  for (const q of QUESTIONS) {
+    qRow.append(button(t(`brief.q.${q}`), () => say(answerFor(q, v), true), 'quiet'));
   }
+  panel.append(info, qRow);
+  pick('steady', false);
 
-  const accept = button(t('contract.accept'), () => h.onAccept(plan), 'primary', 'A');
-  const row = el('div', 'row');
-  row.append(accept, button(t('npc.leave'), h.onLeave, '', 'Escape'));
+  // three agents run, then each unlocks a part of the brief
+  const run = aiRun(['npc.agent.scout', 'npc.agent.analyst', 'npc.agent.planner'], {
+    parts: [stats, planRow, info, qRow],
+    onDone: () => pick(plan),
+  });
+  head.after(run.strip);
+
+  const accept = button('✓', () => h.onAccept(plan), 'primary icon', 'A');
+  accept.title = accept.ariaLabel = t('contract.accept');
+  const leave = button('✕', h.onLeave, 'icon', 'Escape');
+  leave.title = leave.ariaLabel = t('npc.leave');
+  const row = el('div', 'row npc-actions');
+  row.append(accept, leave);
   panel.append(row);
   node.appendChild(panel);
-  (first ?? accept).focus();
+  accept.focus();
 
-  return { hide };
+  return {
+    hide() {
+      run.stop();
+      hide();
+    },
+  };
 }
 
 export function showThinking(root: HTMLElement): { hide(): void } {
   const { node, hide } = layer(root, 'center dim');
-  node.appendChild(el('div', 'panel npc-panel', t('npc.thinking')));
-  return { hide };
+  const run = aiRun(['npc.agent.scout', 'npc.agent.analyst', 'npc.agent.planner'], { hold: true });
+  const panel = el('div', 'panel npc-panel col');
+  panel.append(el('p', '', t('npc.thinking')), run.strip);
+  node.appendChild(panel);
+  return { hide: () => (run.stop(), hide()) };
 }

@@ -46,10 +46,10 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
   const skillsBtn = button(t('skills.title'), h.onSkills, '', 'K');
   const lensBtn = button(t('lens.title'), h.onLens, 'gold', 'L');
   lensBtn.style.display = 'none';
-  const gear = button('', h.onSettings, 'icon');
+  const gear = button('', h.onSettings, 'icon gear');
   gear.title = t('settings.title');
   gear.setAttribute('aria-label', t('settings.title'));
-  gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
+  gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 2));
   actions.append(gear, lensBtn, skillsBtn, nextBtn, rollBtn);
 
   /** Dungeon HUD hotkeys answer only while no other screen is open above it. */

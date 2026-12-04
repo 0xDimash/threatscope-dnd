@@ -1,6 +1,5 @@
 import { fallbackNpc } from '../ai/fallback';
 import { createAi, type Ai } from '../ai/roles';
-import { getBridge } from '../bridge';
 import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
 import { play, startHum } from '../audio/sound';
@@ -12,16 +11,19 @@ import { chooseDrill } from '../boss/drills';
 import { getLevel } from '../board/level';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
+import { loadCareer, saveCareer } from '../core/career';
 import { quickMission } from '../core/quick';
+import type { Hero } from '../core/hero';
 import { addXp, rankForLevel } from '../core/progression';
 import { castSpell, CURE_RUNE, CURSE_OF } from '../core/curses';
 import * as voice from '../audio/voice';
-import { buildFacts } from '../core/lens';
+import { buildOverview } from '../core/threats';
 import { learn } from '../core/skills';
 import { ROOM_ORDER, type Lang, type RoomId } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
 import { loadFonts } from '../i18n/fonts';
-import { createDice, type Dice } from '../render/dice';
+import { rollOverlay } from './diceRoll';
+import { throughPortal, portalIn, type Origin } from './portal';
 import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
 import { createCastle, type Castle } from '../render/castle';
@@ -30,8 +32,8 @@ import { createBoardView, type BoardView } from '../render/board';
 import { createMusic, type Music } from '../audio/music';
 import type { Vec2 } from '../render/walkLogic';
 import { exitPoint, gatePlacement, NPC_POS } from '../world/gen';
-import { hideLens, highlightRooms, showLens } from '../render/lens';
-import { createStage, type Stage } from '../render/stage';
+import { fireLensArc, hideLens, highlightRooms, selectLensRoom, showLens } from '../render/lens';
+import { createStage, worldToScreen, type Stage } from '../render/stage';
 import '../styles/ui.css';
 import * as auction from './auction';
 import * as bossScreen from './bossScreen';
@@ -39,7 +41,6 @@ import * as breachScreen from './breachScreen';
 import * as cipherScreen from './cipherScreen';
 import * as contractScreen from './contract';
 import * as endScreen from './endScreen';
-import * as heroBuilder from './heroBuilder';
 import * as npcDialog from './npcDialog';
 import * as pauseMenu from './pauseMenu';
 import * as hud from './hud';
@@ -47,6 +48,8 @@ import * as lensPanel from './lensPanel';
 import * as lessonCard from './lessonCard';
 import * as settingsScreen from './settings';
 import * as skillTree from './skillTree';
+import { applyBonus, BONUS, takePending } from '../core/linkBonus';
+import { LINK_BONUS_EVENT } from './links';
 import * as titleScreen from './title';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
@@ -62,35 +65,20 @@ type Handle = { hide(): void };
  * Wires the whole flow: Title, language, hero builder, contract, 4 rooms, boss, end screen.
  * The core decides every number; the screens and the 3D scene only show it.
  */
-export function startGame(root: HTMLElement, onlineAi: Ai): void {
+export function startGame(root: HTMLElement, _ai?: Ai, ready?: Promise<void>): void {
   // browsers only allow sound after a click or key press
   const wake = (): void => startHum();
   window.addEventListener('pointerdown', wake, { once: true });
   window.addEventListener('keydown', wake, { once: true });
-  const OFFLINE_KEY = 'tsdnd.offline';
   const offlineAi = createAi(null);
-  let offline = false;
-  try {
-    offline = localStorage.getItem(OFFLINE_KEY) === '1';
-  } catch {
-    // storage unavailable: online (if a key exists)
-  }
-  const ai = (): Ai => (offline ? offlineAi : onlineAi);
+  const ai = (): Ai => offlineAi;
   let settings: Handle | null = null;
   let pause: Handle | null = null;
+  let titleHandle: titleScreen.TitleHandle | null = null;
   function openSettings(): void {
     if (settings) return;
     const mine: Handle = settingsScreen.show(ui, {
-      bridge: getBridge(),
-      offline,
-      onOffline: (v) => {
-        offline = v;
-        try {
-          localStorage.setItem(OFFLINE_KEY, v ? '1' : '0');
-        } catch {
-          // not remembered
-        }
-      },
+      onLang: () => titleHandle?.refresh(),
       onClose: () => {
         mine.hide();
         if (settings === mine) settings = null;
@@ -133,9 +121,13 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   }
   document.getElementById('title')?.remove();
   const canvas = document.getElementById('game') as HTMLCanvasElement;
-  const ui = el('div');
-  ui.id = 'ui';
-  root.appendChild(ui);
+  // main.ts may have made the container already, to show the welcome screen while this loaded
+  const made = document.getElementById('ui');
+  const ui: HTMLElement = made ?? el('div');
+  if (!made) {
+    ui.id = 'ui';
+    root.appendChild(ui);
+  }
 
   let world: World;
   let castle: Castle;
@@ -153,9 +145,10 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let missions = 0;
   let talking = false;
   let lastGate: Vec2 | null = null;
-  let dice: Dice;
   let state: GameState = emptyState();
   let quick = false;
+  /** The hero picked on the title screen, kept for the Quick Mission's ready-made state. */
+  let chosenHero: Hero | null = null;
   let busy = false;
   /** Rooms whose door task has been solved in this mission. */
   let unlocked = new Set<RoomId>();
@@ -164,6 +157,16 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let lensOpen = false;
   let critRoll = false;
   let lensIntroDone = false;
+  const lensStudied = new Set<string>();
+  /** Opening one of our links pays a bonus: now when a hero is in play, else when the next one starts. */
+  window.addEventListener(LINK_BONUS_EVENT, () => {
+    if (!chosenHero) return;
+    const n = takePending();
+    if (n <= 0) return;
+    state = { ...state, hero: applyBonus(state.hero, n) };
+    hudApi?.toast(t('link.gained', { tokens: BONUS.tokens * n, gold: BONUS.gold * n }));
+    sync();
+  });
   let missionPlan: Plan = 'steady';
   // Escape opens the pause menu only during a run, and only when no other screen owns the key.
   window.addEventListener('keydown', (e) => {
@@ -182,6 +185,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   }
 
   const clear = (): void => {
+    titleHandle = null;
     settings = null;
     pause = null;
     ui.replaceChildren();
@@ -194,7 +198,11 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     if (voice.isVoiceOn()) void voice.play(id, { queue });
     else if (fallback) say(fallback);
   };
-  const sync = (): void => hudApi?.update(state);
+  /** Every change of the hero is written down, so it carries over between missions and reloads. */
+  const sync = (): void => {
+    hudApi?.update(state);
+    if (chosenHero) saveCareer(state.hero);
+  };
 
   // ---- screens in order -------------------------------------------------------------
 
@@ -202,6 +210,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     clear();
     voice.stop();
     lensIntroDone = false;
+    lensStudied.clear();
     walk.stop();
     worldMode.stop();
     boardMode.stop();
@@ -211,28 +220,23 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     world.hideAll();
     state = emptyState();
     quick = false;
-    titleScreen.show(ui, {
+    titleHandle = titleScreen.show(ui, {
       lang: lang(),
       onLang: (l) => setLang(l),
-      onNew: toHero,
-      onQuick: startQuick,
-      onSettings: openSettings,
-      onIntro: (k) => speak(`orc_intro_${k}`),
-    });
-  }
-
-  function toHero(): void {
-    clear();
-    speak('orc_welcome');
-    heroBuilder.show(ui, {
       world,
-      onBack: toTitle,
       onClass: (c) => speak(`orc_class_${c}`),
       onPlay: (hero) => {
-        state = { ...state, hero };
+        chosenHero = hero;
+        // the progress this class has earned before (level, XP, skills, tokens, gold) comes back
+        state = { ...state, hero: loadCareer(hero, quickMission(lang()).hero) };
+        // bonuses earned from links before this hero was in play
+        const owed = takePending();
+        if (owed > 0) state = { ...state, hero: applyBonus(state.hero, owed) };
         speak('orc_hero_ready');
-        startRun();
+        startQuick();
       },
+      onSettings: openSettings,
+      onIntro: (k) => speak(`orc_intro_${k}`),
     });
   }
 
@@ -246,7 +250,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       speak('orc_contract_accept');
       if (quick) {
         // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
-        state = quickMission(lang());
+        state = quickState();
         enterDungeon();
         return;
       }
@@ -257,6 +261,12 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       );
       enterDungeon();
     });
+  }
+
+  /** The ready-made Quick Mission, played by the hero set up on the title screen, with the progress it has earned. */
+  function quickState(): GameState {
+    const q = quickMission(lang());
+    return { ...q, hero: chosenHero ? state.hero : q.hero };
   }
 
   function startQuick(): void {
@@ -329,7 +339,6 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       const lessonKey = quick ? undefined : CATALOG.find((c) => c.id === spots[0])?.lessonKey;
       const lessonTitle = lessonKey ? t(`${lessonKey}.title`) : null;
       const firstTime = !briefedBefore();
-      const aiUsable = !offline && (await getBridge().hasKey().catch(() => false));
       if (!worldRun || !talking) return;
       const dialog = npcDialog.show(
         ui,
@@ -339,7 +348,6 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
           brief: { marks, risk, lessonTitle, firstTime },
         },
         {
-          ...(aiUsable ? { onAsk: (q: string) => ai().npcChat(lang(), q).then((l) => l.text) } : {}),
           onAccept: (plan) => {
             missionPlan = plan;
             markBriefed();
@@ -348,7 +356,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
             speak('orc_contract_accept');
             if (quick) {
               // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
-              state = quickMission(lang());
+              state = quickState();
             } else {
               state = dispatch(
                 { ...state, phase: 'contract' },
@@ -378,45 +386,81 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     }
   }
 
+  /**
+   * Change the screen behind the portal. A call that comes while another portal is working is ignored,
+   * or with `wait` it is held until that one is done (so a quick press of Continue is never lost).
+   */
+  let warping = false;
+  async function warp(change: () => void, from?: Origin | null, wait = false): Promise<void> {
+    while (warping && wait) await sleep(60);
+    if (warping) return;
+    warping = true;
+    try {
+      await throughPortal(change, from);
+    } finally {
+      warping = false;
+    }
+  }
+
+  /** Where the portal stands on the screen right now, so the glow can come out of it. */
+  function portalOrigin(): Origin | null {
+    if (!stage) return null;
+    const at = boardRun ? boardMode.gatePoint() : worldMode.gate;
+    return at ? worldToScreen(stage, at.x, 1, at.z) : null;
+  }
+
   /** The hero walks into the gate: only this mission's dungeon gets built. */
   function enterGate(): void {
+    if (warping) return;
+    play('doorBoom'); // the gate swings shut behind the hero
     if (boardRun) {
       const stats = boardMode.stats();
       const bonus = breachBonus(stats) + planBonus(missionPlan);
       const lines = breachScreen.bonusLines(stats, t, missionPlan);
-      boardMode.stop();
-      openBreach(bonus, lines);
+      void openBreach(bonus, lines, portalOrigin());
       return;
     }
-    // stop() clears the mission, so remember where the gate was for the way back
-    lastGate = worldMode.gate;
-    worldMode.stop();
-    enterDungeon();
+    void warp(() => {
+      // stop() clears the mission, so remember where the gate was for the way back
+      lastGate = worldMode.gate;
+      worldMode.stop();
+      enterDungeon();
+    }, portalOrigin());
   }
 
-  /** The board's result: bonus lines, one 3D d20, then the tier's tokens, XP and Alert. */
-  function openBreach(bonus: number, lines: string[]): void {
-    breachScreen.show(ui, {
-      bonus,
-      bonusLines: lines,
-      roll: async () => {
-        const x = Math.random();
-        const rolled = breachRoll(() => x, bonus);
-        play('roll');
-        await dice.roll();
-        return rolled.roll;
-      },
-      onDone: (r) => {
-        dice.hide();
-        const m = applyPlan(modsFor(r.tier), missionPlan);
-        state = dispatch(
-          state,
-          { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
-          Math.random,
-        );
-        enterDungeon();
-      },
-    });
+  /**
+   * The board's result. We dive into a portal; while it swallows the screen the d20 rolls over it,
+   * then the result screen is built behind it and the portal opens onto it.
+   */
+  async function openBreach(bonus: number, lines: string[], from: Origin | null): Promise<void> {
+    if (warping) return;
+    warping = true;
+    const portal = portalIn(from);
+    try {
+      await portal.closed;
+      boardMode.stop();
+      const x = Math.random();
+      const rolled = breachRoll(() => x, bonus);
+      play('roll');
+      await rollOverlay(ui, rolled.roll, rolled.roll === 20 ? 'crit' : rolled.roll === 1 ? 'fail' : '');
+      breachScreen.show(ui, {
+        bonus,
+        bonusLines: lines,
+        roll: async () => rolled.roll,
+        onDone: (r) => {
+          const m = applyPlan(modsFor(r.tier), missionPlan);
+          state = dispatch(
+            state,
+            { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
+            Math.random,
+          );
+          void warp(() => enterDungeon(), null, true);
+        },
+      });
+    } finally {
+      await portal.open();
+      warping = false;
+    }
   }
 
   /** After the end screen: back outside the gate, the mission gone, the village far behind. */
@@ -483,15 +527,13 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     const found = after.dungeon?.spots.find((s, i) => s.found && !d.spots[i].found) ?? null;
 
     play('roll');
-    await dice.roll();
-    hudApi.showDice(rolled, rolled === 20 ? 'crit' : found ? '' : 'fail');
+    const landed = rollOverlay(ui, rolled, rolled === 20 ? 'crit' : found ? '' : 'fail');
+    await landed;
     critRoll = rolled === 20;
     if (rolled === 20) speak('orc_crit_success');
     else if (rolled === 1) speak('orc_crit_fail');
     else if (!found) speak('orc_nothing');
-    await sleep(900);
-    hudApi.clearDice();
-    dice.hide();
+    await sleep(500);
 
     state = after;
     busy = false;
@@ -609,6 +651,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     }
     state = dispatch(state, { type: 'next' }, Math.random);
     if (state.phase === 'boss') return toBoss();
+    play('doorBoom'); // the door closes behind us as we step into the next room
     const room = state.dungeon?.room;
     if (quick && room === 'vault') {
       // Quick Mission has no vault: pass straight through it.
@@ -622,6 +665,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function toBoss(): void {
     if (!state.dungeon) return;
+    play('bossDoor');
     walk.stop();
     hudApi?.hide();
     hudApi = null;
@@ -655,6 +699,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function toEnd(): void {
     clear();
+    if (chosenHero) saveCareer(state.hero);
     if (state.won) {
       const rank = rankForLevel(state.hero.level);
       speak('orc_end_won', true);
@@ -702,11 +747,19 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     sync();
     world.hideAll();
     castle.suspend(true);
-    showLens(stage, buildFacts(d));
+    showLens(stage, buildOverview(d));
     const panel = lensPanel.show(ui, {
       ai: ai(),
       lang: lang(),
       getDungeon: () => state.dungeon ?? d,
+      studied: lensStudied,
+      onStar: (n) => {
+        state = { ...state, hero: addXp(state.hero, 15 * n) };
+        hudApi?.toast(t('lens.starGain', { xp: 15 * n }));
+        sync();
+      },
+      onSelect: (r) => selectLensRoom(stage, r),
+      onFire: (r, sv) => fireLensArc(stage, r, sv),
       onAnswer: (rooms) => {
         highlightRooms(stage, rooms);
         speak(rooms.length ? 'lens_weakest_room' : 'lens_arcs');
@@ -783,9 +836,9 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     onSettings: openSettings,
     isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
   });
-  dice = createDice(stage);
   watchFrameTime(stage, ui);
-  toTitle();
+  // on a first visit the welcome screen (shown by main.ts while this loaded) comes first
+  void (ready ?? Promise.resolve()).then(toTitle);
 }
 
 export type { Handle };

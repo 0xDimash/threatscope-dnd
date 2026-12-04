@@ -14,10 +14,27 @@ const dicts: Record<Lang, Record<string, string>> = {
   ru: ru as Record<string, string>,
 };
 
-let lang: Lang = 'en';
+const LANG_KEY = 'tsdnd.lang';
+
+/** The language the player picked on an earlier visit, if any. */
+export function savedLang(): Lang | null {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(LANG_KEY) : null;
+    return v === 'en' || v === 'kk' || v === 'ru' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+let lang: Lang = savedLang() ?? 'en';
 
 export function setLang(l: Lang): void {
   lang = l;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(LANG_KEY, l);
+  } catch {
+    // not remembered
+  }
 }
 
 export function getLang(): Lang {

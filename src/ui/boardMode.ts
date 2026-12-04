@@ -1,6 +1,8 @@
 import type { Music } from '../audio/music';
+import { play } from '../audio/sound';
 import { HOP, hopDelay, phase } from '../board/beat';
-import { getLevel } from '../board/level';
+import { getLevel, getSyncRhythm } from '../board/level';
+import { createSyncGrid, type SyncGrid } from '../board/sync';
 import type { BoardStats } from '../board/breach';
 import { generateBoard, MAX_MARKS, same, type Board, type Dir } from '../board/board';
 import { createBoardGame, type BoardGame } from '../board/game';
@@ -8,8 +10,9 @@ import { MAX_ALARM, MAX_HP } from '../board/rules';
 import type { HeroLook } from '../core/hero';
 import type { HeroClass } from '../core/types';
 import { t } from '../i18n';
-import type { BoardView } from '../render/board';
+import { cellToWorld, type BoardView } from '../render/board';
 import type { Stage } from '../render/stage';
+import { boardPadOn, boardSwipeOn, TOUCH_EVENT, touchControlsOn } from './touchControls';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
 
 export interface BoardCallbacks {
@@ -26,6 +29,8 @@ export interface BoardMode {
   setMission(marks: number | null): void;
   /** Best streak, alarm and HP lost since this mission started, for the gate roll. */
   stats(): BoardStats;
+  /** Where the gate stands in the scene (x, z), or null before a board exists. */
+  gatePoint(): { x: number; z: number } | null;
   readonly active: boolean;
   readonly hasMission: boolean;
 }
@@ -87,6 +92,8 @@ export function createBoardMode(
   let best = 0;
   /** Easy level: no rhythm. Read when a board starts. */
   let easy = false;
+  /** The beat grid that follows the player (Sync level), else null: the music's beat is used. */
+  let grid: SyncGrid | null = null;
 
   let ring: HTMLElement | null = null;
   let alarmBox: HTMLElement | null = null;
@@ -108,6 +115,7 @@ export function createBoardMode(
   let hintTimer = 0;
   let judgeTimer = 0;
 
+  let padCleanup: (() => void) | null = null;
   let swipeId: number | null = null;
   let swipeX = 0;
   let swipeY = 0;
@@ -119,6 +127,8 @@ export function createBoardMode(
   };
 
   const clearUi = (): void => {
+    padCleanup?.();
+    padCleanup = null;
     clearHint();
     window.clearTimeout(judgeTimer);
     ui?.hide();
@@ -162,6 +172,7 @@ export function createBoardMode(
   /** Seconds until the next downbeat: every accepted hop lands on it, a late press moves at once. */
   const hopDuration = (now: number): number => {
     if (easy) return EASY_HOP;
+    if (grid) return Math.max(0.12, Math.min(0.25, grid.hop * 0.35));
     const p = phase(now, music.t0);
     return hopDelay((p >= 0.5 ? p - 1 : p) * HOP);
   };
@@ -172,7 +183,7 @@ export function createBoardMode(
   const syncHud = (now: number): void => {
     if (!game) return;
     if (ring && !easy) {
-      const p = phase(now, music.t0);
+      const p = grid ? grid.phase(now) : phase(now, music.t0);
       ring.style.transform = `scale(${1.18 - p * 0.28})`;
       ring.style.opacity = (0.95 - p * 0.5).toFixed(2);
     }
@@ -210,7 +221,8 @@ export function createBoardMode(
   /** The game needs a real t0, which music.start() may set a moment after the call. */
   const ensureGame = (): void => {
     if (game || !board || !on || music.t0 <= 0) return;
-    game = createBoardGame(board, music.t0, Math.random, easy);
+    grid = !easy && getSyncRhythm() ? createSyncGrid(music.t0) : null;
+    game = createBoardGame(board, music.t0, Math.random, easy, grid ?? undefined);
     // The last mission's alarm carries in, so trap saves start hotter too.
     game.run.alarm = startAlarm;
     if (mission !== null && mission > 0) {
@@ -226,6 +238,7 @@ export function createBoardMode(
     if (!game) return;
 
     const now = music.now();
+    const wasOpen = game.gateOpen;
     const out = game.press(dir, now);
     if (out.type === 'ignored') return;
 
@@ -233,6 +246,7 @@ export function createBoardMode(
 
     if (out.type === 'hop') {
       view.hopTo(out.to, hopDuration(now));
+      play('step');
       if (!easy) {
         view.flash(out.judgement);
         showJudge(out.judgement === 'perfect' ? t('board.perfect') : t('board.good'), out.judgement);
@@ -244,6 +258,7 @@ export function createBoardMode(
         showJudge(t('board.markFound', { n, total: game.marks }), easy ? 'good' : out.judgement);
       }
       if (game.gateOpen) view.setGateOpen(true);
+      if (game.gateOpen && !wasOpen) play('gateOpen');
 
       if (out.atGate && !gateFired) {
         gateFired = true;
@@ -251,9 +266,11 @@ export function createBoardMode(
         if (!on) return;
       } else if (game.marks > 0 && !game.gateOpen && same(out.to, game.board.gate)) {
         showJudge(t('board.gateLocked'), 'miss');
+        play('gateLocked');
       }
     } else {
       view.stumble();
+      play('bump');
       view.flash('miss');
       const detail = out.save
         ? t('board.save', {
@@ -273,6 +290,11 @@ export function createBoardMode(
     syncHud(now);
   };
 
+  /** What Esc does: the game listens for it and opens the pause menu. */
+  const pauseGame = (): void => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }));
+  };
+
   const onKey = (e: KeyboardEvent): void => {
     if (!on || e.repeat || cb.isBlocked()) return;
     if (TALK_KEYS.includes(e.code)) {
@@ -290,10 +312,19 @@ export function createBoardMode(
   };
 
   const onPointerDown = (e: PointerEvent): void => {
-    if (!on || cb.isBlocked() || !e.isPrimary) return;
+    if (!on || cb.isBlocked() || !e.isPrimary || !boardSwipeOn()) return;
     swipeId = e.pointerId;
     swipeX = e.clientX;
     swipeY = e.clientY;
+  };
+
+  /** One swipe is one step, taken the moment the finger has travelled far enough (no need to lift it). */
+  const onPointerMove = (e: PointerEvent): void => {
+    if (e.pointerId !== swipeId || !on || cb.isBlocked()) return;
+    const dir = swipeDir(e.clientX - swipeX, e.clientY - swipeY);
+    if (!dir) return;
+    swipeId = null;
+    press(dir);
   };
 
   const onPointerUp = (e: PointerEvent): void => {
@@ -352,13 +383,36 @@ export function createBoardMode(
     promptShown = false;
 
     const bar = el('div', 'world-bar');
-    const gear = button('', cb.onSettings, 'icon');
+    const gear = button('', cb.onSettings, 'icon gear');
     gear.title = t('settings.title');
     gear.setAttribute('aria-label', t('settings.title'));
-    gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
+    gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 2));
     bar.append(button(t('skills.title'), cb.onSkills), gear);
 
     const pad = el('div', 'board-pad');
+    // Settings > Touch controls: Auto follows the device, On and Off force the arrow pad
+    // the other keys have buttons too: E talks, II opens the pause menu (same as Esc)
+    const acts = el('div', 'board-acts');
+    const talk = button('E', () => {
+      if (!on || cb.isBlocked()) return;
+      ensureGame();
+      if (game?.nearNpc()) cb.onTalk();
+    }, 'act-btn talk');
+    talk.title = t('world.talk');
+    talk.setAttribute('aria-label', t('world.talk'));
+    const pauseBtn = button('II', pauseGame, 'act-btn');
+    pauseBtn.title = t('pause.title');
+    pauseBtn.setAttribute('aria-label', t('pause.title'));
+    acts.append(pauseBtn, talk);
+    const syncPad = (): void => {
+      if (!pad.isConnected) return;
+      pad.classList.toggle('shown', boardPadOn());
+      acts.classList.toggle('shown', touchControlsOn());
+    };
+    pad.classList.toggle('shown', boardPadOn());
+    acts.classList.toggle('shown', touchControlsOn());
+    window.addEventListener(TOUCH_EVENT, syncPad);
+    padCleanup = () => window.removeEventListener(TOUCH_EVENT, syncPad);
     const padButton = (dir: Dir, glyph: string, label: string): HTMLButtonElement => {
       const b = button(glyph, () => press(dir), `pad-btn ${dir}`);
       b.title = label;
@@ -372,14 +426,15 @@ export function createBoardMode(
       padButton('right', '→', t('board.pad.right')),
     );
 
-    hint = el('div', 'walk-hint', t(easy ? 'board.hintEasy' : 'board.hint'));
-    ui.node.append(top, judge, compassBox, prompt, bar, pad, hint);
+    hint = el('div', 'walk-hint', t(easy ? 'board.hintEasy' : getSyncRhythm() ? 'board.hintSync' : 'board.hint'));
+    ui.node.append(top, judge, compassBox, prompt, bar, pad, acts, hint);
     hintTimer = window.setTimeout(clearHint, HINT_MS);
   };
 
   const stop = (): void => {
     on = false;
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerCancel);
     stage.renderer.domElement.removeEventListener('pointerdown', onPointerDown);
@@ -433,7 +488,9 @@ export function createBoardMode(
       buildUi();
 
       window.addEventListener('keydown', onKey);
+      window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
+      stage.renderer.domElement.style.touchAction = 'none'; // so a finger swipe is not taken for a scroll
       window.addEventListener('pointercancel', onPointerCancel);
       stage.renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
@@ -453,6 +510,10 @@ export function createBoardMode(
       const cells = mission !== null && mission > 0 ? game.board.marks.slice(0, mission) : null;
       view.setMission(cells, game.gateOpen);
       syncHud(music.now());
+    },
+
+    gatePoint() {
+      return game ? cellToWorld(game.board.gate, game.board.size) : null;
     },
 
     stats() {

@@ -1,40 +1,49 @@
+import type { Hero } from '../core/hero';
 import type { Lang } from '../core/types';
-import { setLang, t } from '../i18n';
+import type { HeroClass } from '../core/types';
+import { getLang, setLang, t } from '../i18n';
+import type { World } from '../render/rooms';
+import { play } from '../audio/sound';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
+import { createHeroEditor } from './heroBuilder';
 
 export interface TitleHandle {
   hide(): void;
+  /** Redraw after the text language was changed elsewhere (Settings). */
+  refresh(): void;
 }
 
 export interface TitleOptions {
   lang: Lang;
+  world: World;
   onLang(l: Lang): void;
-  onNew(): void;
-  onQuick(): void;
+  /** Play: start the mission with the hero that is set up on this screen. */
+  onPlay(hero: Hero): void;
+  onClass?(c: HeroClass): void;
   onSettings(): void;
   onIntro?(key: 'find' | 'fix' | 'level'): void;
 }
 
 /**
- * Title: the name, one short line, and the buttons (Quick Mission, Main character, Settings).
+ * Title: the name, the hero editor (the 3D hero updates live beside it), Play and Settings.
  * The game explanation (FIND / FIX / LEVEL UP) hides behind a "?" button.
  */
 export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
-  const { node, hide: remove } = layer(root, 'center title-layer');
-  let lang = opts.lang;
-
-  // The title drifts a little against the mouse. Cheap, and the screen feels alive.
-  const onMove = (e: MouseEvent): void => {
-    const x = (e.clientX / window.innerWidth - 0.5) * 2;
-    const y = (e.clientY / window.innerHeight - 0.5) * 2;
-    node.style.setProperty('--px', x.toFixed(3));
-    node.style.setProperty('--py', y.toFixed(3));
-  };
-  window.addEventListener('mousemove', onMove);
+  const { node, hide: remove } = layer(root, 'title-layer');
+  // poking the 3D hero (click it) gives a little chirp
+  const onPoke = (): void => play('find');
+  window.addEventListener('hero-poke', onPoke);
   const hide = (): void => {
-    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('hero-poke', onPoke);
     remove();
   };
+  let lang = opts.lang;
+
+  const editor = createHeroEditor({
+    world: opts.world,
+    onSubmit: () => opts.onPlay(editor.hero()),
+    onClass: opts.onClass,
+  });
 
   const render = (): void => {
     node.replaceChildren();
@@ -46,28 +55,28 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
           lang = l;
           setLang(l);
           opts.onLang(l);
+          editor.refresh();
           render();
         }, l === lang ? 'active' : ''),
       );
     });
 
-    const hero = el('div', 'title-hero');
-    const icons = el('div', 'title-icons');
-    (['find', 'fix', 'level'] as const).forEach((icon, i) => {
-      const c = pixelIcon([...ICONS[icon]], ICON_COLORS, 5);
-      c.style.setProperty('--i', String(i));
-      icons.appendChild(c);
-    });
-    hero.append(icons, el('h1', 'title-name', t('title.name')), el('p', 'title-tagline', t('title.tagline')));
+    const head = el('div', 'title-hero');
+    head.append(el('h1', 'title-name', t('title.name')), el('p', 'title-tagline', t('title.tagline')));
 
-    const actions = el('div', 'actions title-actions');
-    actions.append(
-      button(t('title.quick'), opts.onQuick, 'primary', '1'),
-      button(t('title.start'), opts.onNew, '', '2'),
-      button(t('settings.title'), opts.onSettings, '', '3'),
-    );
+    const actions = el('div', 'row title-actions');
+    // Settings is a small gear icon, so Play gets the room; its key (S) still works
+    const gear = button('', opts.onSettings, 'gear-btn');
+    gear.dataset.key = 'S';
+    gear.title = t('settings.title');
+    gear.setAttribute('aria-label', t('settings.title'));
+    gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 4));
+    actions.append(button(t('btn.play'), () => opts.onPlay(editor.hero()), 'primary grow play-btn', 'Enter'), gear);
 
-    const info = button('?', () => toggleInfo(), 'info-btn', '4');
+    const column = el('div', 'title-column col');
+    column.append(head, editor.node, actions);
+
+    const info = button('?', () => toggleInfo(), 'info-btn', 'I');
     info.setAttribute('aria-label', t('title.info'));
     info.title = t('title.info');
 
@@ -101,8 +110,15 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
       node.appendChild(panel);
     };
 
-    node.append(langs, hero, actions, info);
+    node.append(langs, column, info);
   };
   render();
-  return { hide };
+  return {
+    hide,
+    refresh() {
+      lang = getLang();
+      editor.refresh();
+      render();
+    },
+  };
 }

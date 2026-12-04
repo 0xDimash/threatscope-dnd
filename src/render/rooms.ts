@@ -293,6 +293,92 @@ export function createWorld(stage: Stage): World {
   type Mode = 'hidden' | 'preview' | 'room' | 'boss';
   let mode: Mode = 'hidden';
 
+  // ---- title-screen preview: framed to the window, and the hero reacts to the pointer ----
+  const PREVIEW_DIST = 4.6;
+  const canvas = stage.renderer.domElement;
+  const pv = {
+    unitH: 2, // hero height at scale 1
+    unitMinY: 0,
+    scale: 1,
+    x: 1.2,
+    baseY: 0,
+    yaw: 0, // dragged rotation
+    vel: 0,
+    dragging: false,
+    moved: 0,
+    lastT: 0,
+    idleSince: 0,
+    mouse: 0, // pointer x in -1..1: the hero looks that way
+    follow: 0,
+    poke: -1,
+    pokeSeed: 0,
+  };
+  const ray = new THREE.Raycaster();
+
+  /** Size and place the hero so the whole figure fits and sits in the free area beside the menu. */
+  function layoutPreview(aspect: number): void {
+    const fov = (stage.camera.fov * Math.PI) / 180;
+    const viewH = 2 * PREVIEW_DIST * Math.tan(fov / 2);
+    const w = canvas.clientWidth || window.innerWidth;
+    const narrow = w < 700 || aspect < 0.8;
+    // fraction of the window height the hero may use
+    const frac = narrow ? 0.24 : aspect < 1.3 ? 0.62 : 0.78;
+    pv.scale = (frac * viewH) / pv.unitH;
+    // the menu column takes the left side (see .title-column): centre the hero in what is left
+    const fontPx = Math.min(20, Math.max(15, w * 0.0135));
+    const colRight = narrow ? 0 : 0.03 * w + Math.min(0.46 * w, 34 * fontPx);
+    const centreNdc = narrow ? 0 : ((colRight + w) / 2 / w) * 2 - 1;
+    pv.x = centreNdc * (viewH / 2) * aspect;
+    // feet below the middle of the view so the figure is centred vertically
+    // on a phone the hero sits in a gap between the title and the menu, above the middle
+    const centreY = narrow ? 1.0 + 0.28 * (viewH / 2) : 1.0;
+    pv.baseY = centreY - (pv.unitH * pv.scale) / 2 - pv.unitMinY * pv.scale;
+    key.position.x = pv.x;
+  }
+
+  const toNdcX = (clientX: number): number => (clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+  window.addEventListener('pointermove', (e) => {
+    pv.mouse = toNdcX(e.clientX);
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (mode !== 'preview') return;
+    pv.dragging = true;
+    pv.moved = 0;
+    pv.vel = 0;
+    canvas.setPointerCapture?.(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (mode !== 'preview') return;
+    canvas.style.cursor = pv.dragging ? 'grabbing' : 'grab';
+    if (!pv.dragging) return;
+    const d = e.movementX * 0.012;
+    pv.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+    pv.yaw += d;
+    pv.vel = d * 60; // radians per second, kept after release
+  });
+  const release = (e: PointerEvent): void => {
+    if (!pv.dragging) return;
+    pv.dragging = false;
+    canvas.style.cursor = mode === 'preview' ? 'grab' : '';
+    pv.idleSince = pv.lastT;
+    // a click without a drag: poke the hero if it was hit
+    if (pv.moved < 5 && heroGroup) {
+      const r = canvas.getBoundingClientRect();
+      ray.setFromCamera(
+        new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)),
+        stage.camera,
+      );
+      if (ray.intersectObject(heroGroup, true).length > 0) {
+        pv.poke = pv.lastT;
+        pv.pokeSeed += 1;
+        window.dispatchEvent(new CustomEvent('hero-poke'));
+      }
+    }
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+
   function setHero(cls: HeroClass, look: HeroLook): THREE.Group {
     const key = `${cls}:${look.skin}:${look.hair}:${look.color}`;
     if (key !== heroKey || !heroGroup) {
@@ -307,6 +393,7 @@ export function createWorld(stage: Stage): World {
   }
 
   function hideRooms(): void {
+    canvas.style.cursor = '';
     setFog(false);
     rooms.forEach((r) => (r.visible = false));
     crackGroup.clear();
@@ -316,9 +403,9 @@ export function createWorld(stage: Stage): World {
   stage.onFrame((t) => {
     const cam = stage.camera;
     if (mode === 'preview') {
-      // pull back on tall/narrow windows so the hero is never cropped
-      cam.position.set(0, 1.5, cam.aspect < 1 ? 3.6 / Math.max(cam.aspect, 0.4) : 3.6);
-      cam.lookAt(0.2, 1.0, 0);
+      layoutPreview(cam.aspect);
+      cam.position.set(0, 1.0, PREVIEW_DIST);
+      cam.lookAt(0, 1.0, 0);
     } else if (mode === 'room') {
       cam.position.set(Math.sin(t * 0.15) * 0.6, 1.5, 5.4);
       cam.lookAt(0, 1.0, 0);
@@ -327,9 +414,34 @@ export function createWorld(stage: Stage): World {
       cam.lookAt(0, 1.2, 0);
     }
     if (heroGroup?.visible) {
-      heroGroup.position.y = Math.sin(t * 2.2) * 0.02;
-      if (mode === 'preview') heroGroup.rotation.y = Math.sin(t * 0.6) * 0.5;
-      else heroGroup.rotation.y = 0.35 + Math.sin(t * 0.8) * 0.05;
+      if (mode === 'preview') {
+        const dt = Math.min(0.05, t - pv.lastT);
+        pv.lastT = t;
+        if (!pv.dragging) {
+          // let go: the spin eases out, then the hero drifts back to looking at the pointer
+          pv.yaw += pv.vel * dt;
+          pv.vel *= Math.pow(0.04, dt);
+          if (Math.abs(pv.vel) < 0.05) pv.vel = 0;
+          if (t - pv.idleSince > 2.5) pv.yaw *= Math.pow(0.35, dt); // unwind towards the front
+        }
+        pv.follow += (pv.mouse * 0.7 - pv.follow) * Math.min(1, dt * 4);
+        let jump = 0;
+        let spin = 0;
+        if (pv.poke >= 0) {
+          const p = (t - pv.poke) / 0.75;
+          if (p >= 1) pv.poke = -1;
+          else {
+            jump = Math.sin(Math.PI * Math.min(1, p * 1.25)) * 0.32 * pv.scale;
+            spin = (1 - Math.pow(1 - p, 3)) * Math.PI * 2;
+          }
+        }
+        heroGroup.scale.setScalar(pv.scale);
+        heroGroup.position.set(pv.x, pv.baseY + Math.sin(t * 2.2) * 0.02 + jump, 0);
+        heroGroup.rotation.y = -0.25 + pv.follow + pv.yaw + spin;
+      } else {
+        heroGroup.position.y = Math.sin(t * 2.2) * 0.02;
+        heroGroup.rotation.y = 0.35 + Math.sin(t * 0.8) * 0.05;
+      }
     }
     if (bossGroup.visible) {
       bossGroup.position.y = 0.05 + Math.sin(t * 1.6) * 0.06;
@@ -358,10 +470,17 @@ export function createWorld(stage: Stage): World {
       mode = 'preview';
       hideRooms();
       const h = setHero(cls, look);
-      h.scale.setScalar(1.9);
-      h.position.x = 1.5;
+      // measure the figure at scale 1, so the framing works for every class
+      h.scale.setScalar(1);
+      h.position.set(0, 0, 0);
+      h.rotation.y = 0;
+      h.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(h);
+      pv.unitH = Math.max(0.5, box.max.y - box.min.y);
+      pv.unitMinY = box.min.y;
       h.position.z = 0;
-      key.position.set(1.5, 2.4, 2);
+      key.position.set(pv.x, 2.4, 2);
+      canvas.style.cursor = 'grab';
       fill.color.setHex(FILL_COOL);
       fill.position.set(-0.6, 1.6, 1.2);
     },

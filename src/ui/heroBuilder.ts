@@ -3,43 +3,40 @@ import type { HeroClass } from '../core/types';
 import { t } from '../i18n';
 import type { World } from '../render/rooms';
 import { OUTFIT_COLORS, SKIN_TONES } from '../render/palette';
-import { button, el, layer } from './dom';
+import { button, el } from './dom';
 
-export interface HeroBuilderOptions {
+export interface HeroEditorOptions {
   world: World;
-  onPlay(hero: Hero): void;
-  onBack(): void;
+  /** Enter in the name field. */
+  onSubmit(): void;
   onClass?(c: HeroClass): void;
+}
+
+export interface HeroEditor {
+  /** Stable container: put it on a screen once, call refresh() after a language change. */
+  node: HTMLElement;
+  refresh(): void;
+  hero(): Hero;
 }
 
 const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
 
-/** Hero in 20 seconds: name, class, three look picks. The 3D hero updates live. */
-export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): void } {
-  const { node, hide } = layer(root, 'builder');
+/** Hero in 20 seconds: name, class, two look picks. The 3D hero updates live. */
+export function createHeroEditor(opts: HeroEditorOptions): HeroEditor {
+  const node = el('div', 'panel col hero-editor');
   let name = '';
   let cls: HeroClass = 'scout';
   const look: HeroLook = { skin: 0, hair: 0, color: 0 };
 
   const preview = (): void => opts.world.showPreview(cls, look);
-  const play = (): void => opts.onPlay(createHero(name.trim() || 'Aru', cls, { ...look }));
+
+  let open = false;
 
   const render = (): void => {
     node.replaceChildren();
-    const panel = el('div', 'panel col');
-    panel.appendChild(el('h2', '', t('hero.nameLabel')));
-    const input = el('input');
-    input.type = 'text';
-    input.maxLength = 16;
-    input.placeholder = 'Aru';
-    input.value = name;
-    input.addEventListener('input', () => (name = input.value));
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') play();
-    });
-    panel.appendChild(input);
 
-    panel.appendChild(el('h3', '', t('hero.classLabel')));
+    // simple first: just the class, and a button that drops the rest down
+    node.appendChild(el('h2', '', t('hero.classLabel')));
     const classes = el('div', 'classes');
     (['guardian', 'scout', 'analyst'] as HeroClass[]).forEach((c, i) => {
       const b = button('', () => {
@@ -51,7 +48,31 @@ export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): voi
       b.append(el('span', '', t(`hero.class.${c}`)), el('small', '', t(`hero.class.${c}.desc`)));
       classes.appendChild(b);
     });
-    panel.appendChild(classes);
+    node.appendChild(classes);
+
+    const more = el('div', `editor-more${open ? ' open' : ''}`);
+    const inner = el('div', 'editor-more-inner col');
+    const toggle = button(t('hero.customize'), () => {
+      open = !open;
+      more.classList.toggle('open', open);
+      toggle.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) window.setTimeout(() => input.focus(), 260);
+    }, `drop${open ? ' open' : ''}`, 'C');
+    toggle.setAttribute('aria-expanded', String(open));
+    node.appendChild(toggle);
+
+    inner.appendChild(el('h3', '', t('hero.nameLabel')));
+    const input = el('input');
+    input.type = 'text';
+    input.maxLength = 16;
+    input.placeholder = 'Aru';
+    input.value = name;
+    input.addEventListener('input', () => (name = input.value));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') opts.onSubmit();
+    });
+    inner.appendChild(input);
 
     const rows: Array<[keyof HeroLook, string, number[]]> = [
       ['skin', 'hero.look.skin', SKIN_TONES],
@@ -72,18 +93,16 @@ export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): voi
         });
         row.appendChild(s);
       });
-      panel.appendChild(row);
+      inner.appendChild(row);
     });
-
-    const actions = el('div', 'row');
-    actions.append(
-      button(t('btn.back'), opts.onBack, '', 'Escape'),
-      button(t('btn.play'), play, 'primary grow', 'Enter'),
-    );
-    panel.appendChild(actions);
-    node.appendChild(panel);
+    more.appendChild(inner);
+    node.appendChild(more);
   };
   preview();
   render();
-  return { hide };
+  return {
+    node,
+    refresh: render,
+    hero: () => createHero(name.trim() || 'Aru', cls, { ...look }),
+  };
 }

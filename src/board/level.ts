@@ -35,3 +35,30 @@ export function setLevel(next: Level): void {
     // keep in-memory value
   }
 }
+
+const SYNC_KEY = 'tsdnd.syncRhythm';
+let sync = false;
+let syncLoaded = false;
+
+/** Hard level only: the beat follows the player's own rhythm instead of the music's. Off by default. */
+export function getSyncRhythm(): boolean {
+  if (!syncLoaded) {
+    syncLoaded = true;
+    try {
+      if (typeof localStorage !== 'undefined') sync = localStorage.getItem(SYNC_KEY) === '1';
+    } catch {
+      // keep the default
+    }
+  }
+  return sync;
+}
+
+export function setSyncRhythm(on: boolean): void {
+  sync = on;
+  syncLoaded = true;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(SYNC_KEY, on ? '1' : '0');
+  } catch {
+    // keep in-memory value
+  }
+}

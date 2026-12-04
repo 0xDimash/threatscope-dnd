@@ -1,6 +1,7 @@
 import { breachRoll, modsFor, type BoardStats, type Tier } from '../board/breach';
 import type { Plan } from '../board/briefing';
 import { t } from '../i18n';
+import { aiRun } from './aiRun';
 import { button, el, layer } from './dom';
 
 /** The gate screen: show what the board earned, roll the d20, then name the tier and its effects. */
@@ -44,8 +45,10 @@ export function show(root: HTMLElement, o: BreachOptions): { hide(): void } {
   const cont = button(t('breach.continue'), () => finish(), 'primary', 'Enter');
   cont.disabled = true;
 
+  // the agents spin while the dice are still rolling
+  const run = aiRun(['ag.breach.dice', 'ag.breach.bonus', 'ag.breach.fate'], { hold: true, parts: [lines] });
   const panel = el('div', 'panel col');
-  panel.append(el('h2', '', t('breach.title')), lines, result, cont);
+  panel.append(el('h2', '', t('breach.title')), run.strip, lines, result, cont);
   node.appendChild(panel);
 
   const render = (r: { roll: number; total: number; tier: Tier }): void => {
@@ -55,6 +58,7 @@ export function show(root: HTMLElement, o: BreachOptions): { hide(): void } {
       el('div', `breach-tier ${r.tier}`, t(`breach.tier.${r.tier}`)),
       el('div', 'breach-effects', t('breach.effects', { tokens: m.tokens, xp: m.xpMult, alert: m.alert })),
     );
+    run.finish();
     cont.disabled = false;
     cont.focus();
   };
@@ -62,6 +66,7 @@ export function show(root: HTMLElement, o: BreachOptions): { hide(): void } {
   const finish = (): void => {
     if (finished || !done) return;
     finished = true;
+    run.stop();
     hide();
     o.onDone(done);
   };
@@ -75,5 +80,5 @@ export function show(root: HTMLElement, o: BreachOptions): { hide(): void } {
       render(done);
     });
 
-  return { hide };
+  return { hide: () => (run.stop(), hide()) };
 }

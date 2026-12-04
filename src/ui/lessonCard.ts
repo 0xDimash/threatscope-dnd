@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { aiRun } from './aiRun';
 import { button, el, layer } from './dom';
 
 /** One lesson as a block: plain sentence, the real-world tag and the fix. */
@@ -23,9 +24,14 @@ export function show(
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center dim');
   const panel = el('div', 'panel col');
-  panel.append(el('h2', '', t('spot.reported')), lessonBlock(lessonKey));
-  if (bonuses.length) panel.appendChild(el('p', 'tag', bonuses.join('   ')));
+  const lesson = lessonBlock(lessonKey);
+  const bonusLine = bonuses.length ? el('p', 'tag', bonuses.join('   ')) : null;
+  const run = aiRun(['ag.lesson.review', 'ag.lesson.teach', 'ag.lesson.score'], {
+    parts: bonusLine ? [lesson, bonusLine] : [lesson],
+  });
+  panel.append(el('h2', '', t('spot.reported')), run.strip, lesson);
+  if (bonusLine) panel.appendChild(bonusLine);
   panel.append(button(t('btn.next'), onNext, 'primary', 'Enter'));
   node.appendChild(panel);
-  return { hide };
+  return { hide: () => (run.stop(), hide()) };
 }

@@ -10,6 +10,7 @@ import LINES from './voiceLines.json';
 
 const KEY_ON = 'tsdnd.voice';
 const KEY_VOL = 'tsdnd.voiceVolume';
+const KEY_LANG = 'tsdnd.voiceLang';
 
 const read = (k: string): string | null => {
   try {
@@ -29,6 +30,17 @@ const write = (k: string, v: string): void => {
 let enabled = read(KEY_ON) !== '0';
 let volume = Math.min(1, Math.max(0, Number.parseFloat(read(KEY_VOL) ?? '0.9')));
 if (Number.isNaN(volume)) volume = 0.9;
+
+/** 'auto' follows the text language; or pick the language the clips are played in. */
+export type VoiceLang = 'auto' | Lang;
+const savedLang = read(KEY_LANG);
+let voiceLang: VoiceLang = savedLang === 'en' || savedLang === 'ru' || savedLang === 'kk' ? savedLang : 'auto';
+
+export const getVoiceLang = (): VoiceLang => voiceLang;
+export function setVoiceLang(l: VoiceLang): void {
+  voiceLang = l;
+  write(KEY_LANG, l);
+}
 
 let current: HTMLAudioElement | null = null;
 let chain: Promise<void> = Promise.resolve();
@@ -72,7 +84,8 @@ const urlFor = (lang: Lang, id: string): string => `${import.meta.env.BASE_URL}a
 function run(id: string, mine: number): Promise<void> {
   return new Promise((resolve) => {
     if (!enabled || mine !== token) return resolve();
-    const lang = getLang();
+    const lang = getLang(); // subtitles follow the text language
+    const spoken: Lang = voiceLang === 'auto' ? lang : voiceLang;
     const line = (LINES as Record<string, Record<Lang, string>>)[id];
     const a = new Audio();
     a.volume = volume;
@@ -88,7 +101,7 @@ function run(id: string, mine: number): Promise<void> {
       // no clip in this language: keep the subtitle for a moment so the text is still readable
       window.setTimeout(finish, 2500);
     });
-    a.src = urlFor(lang, id);
+    a.src = urlFor(spoken, id);
     current = a;
     subtitle(line?.[lang] ?? null);
     a.play().catch(finish); // autoplay blocked: just skip

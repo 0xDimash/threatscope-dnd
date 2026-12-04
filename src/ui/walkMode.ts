@@ -6,6 +6,7 @@ import type { Castle } from '../render/castle';
 import type { Stage } from '../render/stage';
 import { boundsFor, doorCrossed, nearestPoint, REACH, rotateDir, searchPoints, stepHero, type Vec2 } from '../render/walkLogic';
 import { el } from './dom';
+import { createTouchControls, TOUCH_EVENT, touchControlsOn, type TouchControls } from './touchControls';
 
 export interface KeyState {
   dir: Vec2;
@@ -105,6 +106,16 @@ export function createWalkMode(
   cb: WalkCallbacks,
 ): WalkMode {
   const input = createInput(window);
+  let touch: TouchControls | null = null;
+  /** The player switched touch controls in Settings while walking: show or hide them at once. */
+  const syncTouch = (): void => {
+    if (!on) return;
+    if (touchControlsOn() && !touch) touch = createTouchControls(root);
+    else if (!touchControlsOn() && touch) {
+      touch.dispose();
+      touch = null;
+    }
+  };
   let on = false;
   let route: RoomId[] = [];
   let index = -1;
@@ -158,11 +169,17 @@ export function createWalkMode(
     if (cb.isBlocked()) {
       // a key held while a panel opens must not keep the hero walking
       input.clear();
+      touch?.read(); // drop a stale stick position or E tap
       setPrompt(null);
       return;
     }
 
     const k = input.read();
+    if (touch) {
+      const tc = touch.read();
+      if (tc.dir.x !== 0 || tc.dir.z !== 0) k.dir = tc.dir;
+      if (tc.interact) k.interact = true;
+    }
     const b = boundsFor(index);
     // keys are relative to the camera, which the player can orbit with the mouse
     const dir = rotateDir(k.dir, castle.yaw);
@@ -228,8 +245,10 @@ export function createWalkMode(
       promptMode = null;
       lockedNear = false;
       root.appendChild(prompt);
+      touch = touchControlsOn() ? createTouchControls(root) : null;
+      window.addEventListener(TOUCH_EVENT, syncTouch);
       clearHint();
-      hint = el('div', 'walk-hint', t('walk.hint'));
+      hint = el('div', 'walk-hint', t(touch ? 'walk.hintTouch' : 'walk.hint'));
       root.appendChild(hint);
       hintTimer = window.setTimeout(clearHint, 6000);
       castle.show(route, hero);
@@ -239,6 +258,9 @@ export function createWalkMode(
       if (!on) return;
       on = false;
       input.clear();
+      window.removeEventListener(TOUCH_EVENT, syncTouch);
+      touch?.dispose();
+      touch = null;
       clearHint();
       prompt?.remove();
       prompt = null;
