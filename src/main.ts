@@ -4,6 +4,7 @@ import { loadFonts, showGlyphCheck } from './i18n/fonts';
 import { initTheme } from './render/theme';
 import { t } from './i18n';
 import { createLoading } from './ui/loading';
+import { isFirstRun, show as showWelcome } from './ui/welcome';
 
 initTheme();
 
@@ -59,6 +60,17 @@ if (location.hash === '#models') {
   });
 } else {
   const loading = createLoading();
+  // first visit: the welcome screen is up at once and the game loads behind it
+  let welcomed: Promise<void> | undefined;
+  if (isFirstRun()) {
+    const ui = document.createElement('div');
+    ui.id = 'ui';
+    document.body.appendChild(ui);
+    welcomed = new Promise<void>((resolve) => {
+      showWelcome(ui, { onDone: resolve });
+    });
+    void loading.done();
+  }
   loading.progress(0.1, t('loading.engine'));
   const game = import('./ui/game').then((m) => {
     loading.progress(0.5, t('loading.world'));
@@ -68,8 +80,8 @@ if (location.hash === '#models') {
   void Promise.all([game, fonts])
     .then(([m]) => {
       loading.progress(0.85, t('loading.ready'));
-      m.startGame(document.body, createAi(null));
-      return loading.done();
+      m.startGame(document.body, createAi(null), welcomed);
+      return welcomed ? undefined : loading.done();
     })
     .catch(() => loading.done());
 }

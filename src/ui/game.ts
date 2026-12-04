@@ -49,8 +49,6 @@ import * as lessonCard from './lessonCard';
 import * as settingsScreen from './settings';
 import * as skillTree from './skillTree';
 import * as titleScreen from './title';
-import * as welcomeScreen from './welcome';
-import { isFirstRun } from './welcome';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
 import { taskForRoom } from '../tasks/tasks';
@@ -65,7 +63,7 @@ type Handle = { hide(): void };
  * Wires the whole flow: Title, language, hero builder, contract, 4 rooms, boss, end screen.
  * The core decides every number; the screens and the 3D scene only show it.
  */
-export function startGame(root: HTMLElement, _ai?: Ai): void {
+export function startGame(root: HTMLElement, _ai?: Ai, ready?: Promise<void>): void {
   // browsers only allow sound after a click or key press
   const wake = (): void => startHum();
   window.addEventListener('pointerdown', wake, { once: true });
@@ -121,9 +119,13 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
   }
   document.getElementById('title')?.remove();
   const canvas = document.getElementById('game') as HTMLCanvasElement;
-  const ui = el('div');
-  ui.id = 'ui';
-  root.appendChild(ui);
+  // main.ts may have made the container already, to show the welcome screen while this loaded
+  const made = document.getElementById('ui');
+  const ui: HTMLElement = made ?? el('div');
+  if (!made) {
+    ui.id = 'ui';
+    root.appendChild(ui);
+  }
 
   let world: World;
   let castle: Castle;
@@ -821,8 +823,8 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
   });
   watchFrameTime(stage, ui);
-  if (isFirstRun()) welcomeScreen.show(ui, { onDone: toTitle });
-  else toTitle();
+  // on a first visit the welcome screen (shown by main.ts while this loaded) comes first
+  void (ready ?? Promise.resolve()).then(toTitle);
 }
 
 export type { Handle };

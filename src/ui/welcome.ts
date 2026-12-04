@@ -27,7 +27,7 @@ function markSeen(): void {
  * Both can be changed later in Settings.
  */
 export function show(root: HTMLElement, o: { onLang?(l: Lang): void; onDone(): void }): { hide(): void } {
-  const { node, hide } = layer(root, 'center dim');
+  const { node, hide } = layer(root, 'center');
 
   const seg = <T extends string>(options: [T, string][], current: T, pick: (v: T) => void, label: string): HTMLElement => {
     const g = el('div', 'seg');
@@ -53,8 +53,6 @@ export function show(root: HTMLElement, o: { onLang?(l: Lang): void; onDone(): v
       o.onDone();
     }, 'primary', 'Enter');
     panel.append(
-      el('h2', '', t('welcome.title')),
-      el('p', 'muted', t('welcome.sub')),
       el('div', 'set-label', t('settings.textLang')),
       seg<Lang>([['en', t('lang.en')], ['kk', t('lang.kk')], ['ru', t('lang.ru')]], getLang(), (l) => {
         setLang(l);
@@ -66,7 +64,6 @@ export function show(root: HTMLElement, o: { onLang?(l: Lang): void; onDone(): v
         setLevel(v);
         render();
       }, t('settings.level')),
-      el('p', 'muted', t(level === 'easy' ? 'welcome.easyNote' : 'welcome.hardNote')),
       start,
     );
     node.appendChild(panel);
