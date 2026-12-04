@@ -192,6 +192,41 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 .bar > i { display: block; height: 100%; background: var(--teal); }
 .bar.bad > i { background: var(--red); }
 
+/* boss drills */
+.draggable { touch-action: none; cursor: grab; }
+.draggable.dragging { opacity: 0.55; }
+.drag-ghost {
+  position: fixed; z-index: 20; margin: 0; pointer-events: none;
+  opacity: 0.9; box-shadow: 0 0 18px rgba(45, 226, 230, 0.4);
+}
+.drop-target.drag-over { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.35); }
+.drill-tray { min-height: 3em; border: 3px dashed var(--edge); padding: 0.4em; }
+.drill-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.9em; align-items: start; }
+.drill-alerts { display: flex; flex-direction: column; gap: 0.5em; }
+.drill-alert { text-align: left; }
+.drill-alert.selected { border-color: var(--amber); color: var(--amber); }
+.drill-alert.placed { opacity: 0.72; }
+.drill-bins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5em; }
+.drill-bin { border: 3px dashed var(--edge); padding: 0.4em; display: flex; flex-direction: column; gap: 0.35em; }
+.drill-bin-key { font-size: 0.95em; }
+.drill-bin-body { min-height: 2.4em; color: var(--muted); font-size: 0.88em; }
+.drill-bin-body.filled { color: var(--text); }
+.drill-lines { display: flex; flex-direction: column; gap: 0.5em; }
+.drill-line { text-align: left; display: flex; gap: 0.6em; align-items: center; }
+.drill-line.selected { border-color: var(--amber); }
+.drill-line-num { color: var(--amber); font-weight: 800; }
+.drill-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6em; }
+.drill-room {
+  border: 3px dashed var(--edge); padding: 0.5em; min-height: 4.6em;
+  display: flex; flex-direction: column; gap: 0.25em; align-items: flex-start; text-align: left;
+}
+.drill-room.hit { border-color: var(--red); }
+.drill-room.shielded { border-style: solid; border-color: var(--teal); }
+.drill-room small { color: var(--red); }
+.drill-shield-mark { color: var(--teal); font-weight: 800; }
+.drill-shield-tray { display: flex; gap: 0.5em; flex-wrap: wrap; min-height: 3.4em; border: 3px dashed var(--edge); padding: 0.4em; margin-top: 0.6em; }
+.drill-token { border: 3px solid var(--teal); background: #0b2a4a; color: var(--teal); padding: 0.35em 0.7em; font-weight: 800; display: grid; place-items: center; }
+
 .end-lessons { display: grid; gap: 0.5em; }
 .end-habits { margin: 0.3em 0 0.8em 1.2em; padding: 0; }
 .end-retry { position: sticky; bottom: 0; }
