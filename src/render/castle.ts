@@ -154,15 +154,23 @@ const FADE_LEAD = 0.3;
 /** Seconds a passed wall takes to fade out completely. */
 const FADE_TIME = 1.6;
 
-/** Sets one opacity on every material under an object (instanced voxel meshes). */
+/**
+ * Sets one opacity on every material under an object (instanced voxel meshes). It uses dithered
+ * (hashed) transparency: a plain blend piles up on every cube face of a thick wall and stays
+ * looking solid until the last moment, while the hash drops a matching share of pixels instead,
+ * so 50% opacity really looks half there.
+ */
 function setOpacity(obj: THREE.Object3D, opacity: number): void {
   obj.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     mats.forEach((m) => {
-      m.transparent = opacity < 0.999;
+      const hashed = opacity < 0.999;
+      if (m.alphaHash !== hashed) {
+        m.alphaHash = hashed;
+        m.needsUpdate = true;
+      }
       m.opacity = opacity;
-      m.depthWrite = opacity >= 0.999;
     });
   });
 }
