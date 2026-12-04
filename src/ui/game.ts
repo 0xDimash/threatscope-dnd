@@ -48,6 +48,8 @@ import * as lensPanel from './lensPanel';
 import * as lessonCard from './lessonCard';
 import * as settingsScreen from './settings';
 import * as skillTree from './skillTree';
+import { applyBonus, BONUS, takePending } from '../core/linkBonus';
+import { LINK_BONUS_EVENT } from './links';
 import * as titleScreen from './title';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
@@ -156,6 +158,15 @@ export function startGame(root: HTMLElement, _ai?: Ai, ready?: Promise<void>): v
   let critRoll = false;
   let lensIntroDone = false;
   const lensStudied = new Set<string>();
+  /** Opening one of our links pays a bonus: now when a hero is in play, else when the next one starts. */
+  window.addEventListener(LINK_BONUS_EVENT, () => {
+    if (!chosenHero) return;
+    const n = takePending();
+    if (n <= 0) return;
+    state = { ...state, hero: applyBonus(state.hero, n) };
+    hudApi?.toast(t('link.gained', { tokens: BONUS.tokens * n, gold: BONUS.gold * n }));
+    sync();
+  });
   let missionPlan: Plan = 'steady';
   // Escape opens the pause menu only during a run, and only when no other screen owns the key.
   window.addEventListener('keydown', (e) => {
@@ -218,6 +229,9 @@ export function startGame(root: HTMLElement, _ai?: Ai, ready?: Promise<void>): v
         chosenHero = hero;
         // the progress this class has earned before (level, XP, skills, tokens, gold) comes back
         state = { ...state, hero: loadCareer(hero, quickMission(lang()).hero) };
+        // bonuses earned from links before this hero was in play
+        const owed = takePending();
+        if (owed > 0) state = { ...state, hero: applyBonus(state.hero, owed) };
         speak('orc_hero_ready');
         startQuick();
       },

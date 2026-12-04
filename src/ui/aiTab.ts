@@ -1,4 +1,5 @@
 import qrcode from 'qrcode-generator';
+import { bonusLink, SITE_LINKS } from './links';
 import { play } from '../audio/sound';
 import { streamText } from './aiRun';
 import { el, pixelIcon } from './dom';
@@ -79,10 +80,6 @@ const SHIELD = [
   '...bbbb...',
 ];
 
-const LINKS: { name: string; url: string; tag: string }[] = [
-  { name: 'ThreatScope', url: 'https://github.com/0xDimash/threatscope', tag: 'main project' },
-  { name: 'ThreatScope DnD', url: 'https://github.com/0xDimash/threatscope-dnd', tag: 'this game' },
-];
 
 const TOOLS: Tool[] = [
   {
@@ -267,7 +264,7 @@ export function aiTab(): HTMLElement {
 
   // links and QR codes to the GitHub repos
   const links = el('div', 'aiterm-links');
-  for (const l of LINKS) {
+  for (const l of SITE_LINKS) {
     const qr = qrcode(0, 'M');
     qr.addData(l.url);
     qr.make();
@@ -289,10 +286,7 @@ export function aiTab(): HTMLElement {
     }
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', `QR code: ${l.url}`);
-    const a = el('a', 'aiterm-link', l.url.replace('https://', ''));
-    a.href = l.url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
+    const a = bonusLink(l, l.url.replace('https://', ''));
     const box = el('div', 'aiterm-linkbox');
     box.append(canvas, el('b', '', l.name), el('span', 'aiterm-tag', l.tag), a);
     links.appendChild(box);

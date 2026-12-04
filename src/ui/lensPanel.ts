@@ -8,9 +8,8 @@ import { t } from '../i18n';
 import { aiRun, streamText } from './aiRun';
 import * as limitPopup from './limitPopup';
 import { button, el, layer } from './dom';
+import { bonusLink, SITE_LINKS } from './links';
 import { qrCanvas } from './qr';
-
-const REPO = 'https://github.com/0xDimash/threatscope';
 
 export interface LensPanelOptions {
   ai: Ai;
@@ -218,14 +217,14 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
   const aboutTab = (): HTMLElement => {
     const wrap = el('div', 'ls-body');
     wrap.append(el('div', 'ls-line', t('lens.about.title')), el('p', 'ls-v', t('lens.about.text1')), el('p', 'ls-v', t('lens.about.text2')));
-    const box = el('div', 'ls-qr');
-    const a = el('a', '', REPO.replace('https://', ''));
-    a.href = REPO;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    box.append(qrCanvas(REPO, 'ls-qrimg'), el('div', 'ls-qrtext', ''));
-    box.lastElementChild?.append(el('b', '', 'ThreatScope'), el('span', 'ls-k', t('lens.about.scan')), a);
-    wrap.appendChild(box);
+    for (const l of SITE_LINKS.slice(0, 2)) {
+      const box = el('div', 'ls-qr');
+      const text = el('div', 'ls-qrtext');
+      text.append(el('b', '', l.name), el('span', 'ls-k', t('lens.about.scan')), bonusLink(l, l.url.replace('https://', '')));
+      box.append(qrCanvas(l.url, 'ls-qrimg'), text);
+      wrap.appendChild(box);
+    }
+    wrap.append(el('p', 'muted ls-note', t('link.bonusNote')));
     return wrap;
   };
 

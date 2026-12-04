@@ -508,6 +508,9 @@
   "lens.about.title": "The real ThreatScope",
   "lens.about.text1": "ThreatScope turns security logs into a live 3D city. Servers, gateways and databases are assets; attacks fly between them as arcs, scored by severity and mapped to MITRE ATT&CK.",
   "lens.about.text2": "This Lens is a small copy of it. The real one runs on real events, tracks the kill chain and shows which asset is in danger. It is open source.",
-  "lens.about.scan": "Scan to open the project on GitHub",
-  "welcome.start": "Start"
+  "lens.about.scan": "Scan to open",
+  "welcome.start": "Start",
+  "link.bonus": "+1 Token, +25 gold",
+  "link.bonusNote": "Opening each link for the first time gives a bonus.",
+  "link.gained": "Thanks! +{tokens} Token, +{gold} gold"
 }

@@ -851,3 +851,8 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .welcome-panel { text-align: center; align-items: center; width: min(92vw, 34em); }
 .welcome-panel .seg { justify-content: center; width: auto; max-width: 100%; }
 .welcome-panel .btn.primary { align-self: stretch; }
+
+.link-bonus { margin-left: 0.4em; padding: 0 0.4em; border: 1px solid currentColor; font-size: 0.75em; white-space: nowrap; }
+
+.ls { max-height: 55vh; }
+.ls-qrimg { width: 7rem; height: 7rem; }
