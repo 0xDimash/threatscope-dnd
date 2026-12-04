@@ -152,7 +152,7 @@ const RECENTRE = 1.1;
 /** A wall starts fading this far before the hero reaches it, so it is clear by the time the camera swings through. */
 const FADE_LEAD = 0.3;
 /** Seconds a passed wall takes to fade out completely. */
-const FADE_TIME = 1.2;
+const FADE_TIME = 1.6;
 
 /** Sets one opacity on every material under an object (instanced voxel meshes). */
 function setOpacity(obj: THREE.Object3D, opacity: number): void {
@@ -205,18 +205,14 @@ export function createCastle(stage: Stage): Castle {
   let dragging = false;
   let walkingNow = false;
   const opacities = new Map<THREE.Object3D, number>();
-  /**
-   * Fades an object in or out over FADE_TIME seconds, whatever the walking speed. `level` is how
-   * solid it looks (1 = solid); blending is in linear light and walls are several cubes deep, so
-   * it is curved down to a real opacity to make the fade look even.
-   */
+  /** Fades an object's opacity in or out evenly over FADE_TIME seconds, whatever the walking speed. */
   const fadeTo = (obj: THREE.Object3D, target: 0 | 1, dt: number): void => {
     const cur = opacities.get(obj) ?? 1;
     if (cur === target) return;
     const level = target > cur ? Math.min(1, cur + dt / FADE_TIME) : Math.max(0, cur - dt / FADE_TIME);
     opacities.set(obj, level);
-    setOpacity(obj, level >= 1 ? 1 : Math.pow(level, 3.4));
-    obj.visible = level > 0.03;
+    setOpacity(obj, level);
+    obj.visible = level > 0;
   };
 
   const desired = new THREE.Vector3();
