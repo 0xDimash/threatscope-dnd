@@ -118,6 +118,7 @@
   "settings.offline": "Offline mode",
   "settings.lang": "Language",
   "settings.walk": "Walk mode",
+  "settings.sound": "Sound",
   "walk.search": "Search",
   "walk.hint": "WASD to move, Shift to run, E to interact",
   "walk.gate": "Entering the dungeon",

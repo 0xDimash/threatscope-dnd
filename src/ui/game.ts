@@ -2,6 +2,7 @@ import { createAi, type Ai } from '../ai/roles';
 import { getBridge } from '../bridge';
 import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
+import { play, startHum } from '../audio/sound';
 import { rollD20 } from '../core/dice';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
@@ -41,6 +42,10 @@ type Handle = { hide(): void };
  * The core decides every number; the screens and the 3D scene only show it.
  */
 export function startGame(root: HTMLElement, onlineAi: Ai): void {
+  // browsers only allow sound after a click or key press
+  const wake = (): void => startHum();
+  window.addEventListener('pointerdown', wake, { once: true });
+  window.addEventListener('keydown', wake, { once: true });
   const OFFLINE_KEY = 'tsdnd.offline';
   const offlineAi = createAi(null);
   let offline = false;
@@ -202,6 +207,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     const after = dispatch(state, { type: 'search' }, () => x);
     const found = after.dungeon?.spots.find((s, i) => s.found && !d.spots[i].found) ?? null;
 
+    play('roll');
     await dice.roll();
     hudApi.showDice(rolled, rolled === 20 ? 'crit' : found ? '' : 'fail');
     await sleep(900);
@@ -213,6 +219,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     hudApi.setBusy(false);
     sync();
     if (found) {
+      play('find');
       showRoomScene();
       decide(found.uid, found.catalogId);
     } else {
@@ -233,7 +240,11 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
         state = dispatch(state, { type: 'report', uid }, Math.random);
         showRoomScene();
         sync();
-        if (state.hero.level > before.level) hudApi?.toast(t('hud.level', { level: state.hero.level }));
+        play('report');
+        if (state.hero.level > before.level) {
+          play('levelup');
+          hudApi?.toast(t('hud.level', { level: state.hero.level }));
+        }
         const card = lessonCard.show(
           ui,
           lessonKey,
@@ -250,6 +261,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
         state = dispatch(state, { type: 'sell', uid }, Math.random);
         showRoomScene();
         sync();
+        play('sell');
         hudApi?.toast(t('spot.sold'));
         say('sold');
       },

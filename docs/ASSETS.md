@@ -19,6 +19,8 @@
 
 The only code carried over from earlier work is the rendering look of our own diploma project ThreatScope (renderer setup, lights, rim shader, arc idea). It is adapted, not copied wholesale, and is estimated at under 30% of the game, below the 50% limit. No external art, sound or model files are used; all art is generated from code.
 
+No audio files, all sound synthesized in code (`src/audio/sound.ts`, Web Audio API: dice roll, find, report, sell, hit, level up and a quiet background hum). A Sound on/off switch in Settings is remembered between launches.
+
 ## Notes for the report
 
 - AI tools are unrestricted by the jam rules; we list them above for transparency.

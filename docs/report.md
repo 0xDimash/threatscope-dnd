@@ -82,7 +82,8 @@ See `docs/ASSETS.md` (reused ThreatScope code, third-party libraries, Noto Sans 
 
 - Offline cache holds 12 contracts, 12 Oracle lines and 8 boss lines per language; live AI gives more variety.
 - Kazakh texts (UI and offline cache) are machine drafts and await native review; Russian awaits a native read too.
-- Witness/Alibi and Heir mechanics are not built; there is no sound.
+- Witness/Alibi and Heir mechanics are not built.
+- Sound is synthesized in code (no audio files); it was not listened to by the author of this report, only unit-tested.
 - Quick Mission skips the Data Vault, so the Decryption cipher appears in New Game only.
 - Ricochet arcs are drawn in the ThreatScope Lens view; the boss result screen lists the hits as text.
 - The chosen language is not remembered between launches (English at start).
