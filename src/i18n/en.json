@@ -1,7 +1,8 @@
 {
   "title.name": "ThreatScope DnD",
-  "title.tagline": "Hack the bad guys. Fix the weak spots. Level up your hero.",
-  "title.start": "New Game",
+  "title.tagline": "Hack the bad guys.",
+  "title.start": "Main character",
+  "title.info": "About the game",
   "title.quick": "Quick Mission",
   "title.language": "Language",
   "intro.find.title": "FIND",

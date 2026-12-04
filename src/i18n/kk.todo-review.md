@@ -269,3 +269,9 @@ All 12 contracts (story, worry), 12 Oracle lines and 8 boss lines were drafted b
 
 - auction.heir: Әлсіз тіркелгі мұраға қалады: келесі бөлме де кіру нүктесіне айналады.
 - lens.heir: Мұрагер: қол жеткізу мұраға қалды
+
+## Title screen
+
+- title.tagline: Жаман хакерлерді бұз.
+- title.start: Басты кейіпкер
+- title.info: Ойын туралы
