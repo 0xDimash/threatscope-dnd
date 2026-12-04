@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fallbackContract } from './fallback'
+import { CATALOG } from '../core/dungeon'
+import { fallbackContract, fallbackNpc } from './fallback'
 import { withPolicy } from './policy'
 import { createAi, type Transport } from './roles'
 import {
@@ -7,6 +8,7 @@ import {
   ContractSchema,
   JudgeSchema,
   LensAnswerSchema,
+  NpcSchema,
   OracleLineSchema,
   type LensFacts,
 } from './schemas'
@@ -238,5 +240,20 @@ describe('fallback content', () => {
     first.spots[0] = 'data_leak'
 
     expect(fallbackContract('en', 0).spots[0]).not.toBe('data_leak')
+  })
+
+  it('builds schema-valid NPC offers from catalog spots in all languages', () => {
+    const catalogIds = new Set(CATALOG.map((spot) => spot.id))
+
+    for (const lang of ['en', 'kk', 'ru'] as const) {
+      for (let seed = 0; seed <= 50; seed += 1) {
+        const npc = fallbackNpc(lang, seed)
+
+        expect(NpcSchema.safeParse(npc).success, `${lang}:${seed}`).toBe(true)
+        for (const id of npc.contract.spots) {
+          expect(catalogIds.has(id), `${lang}:${seed}:${id}`).toBe(true)
+        }
+      }
+    }
   })
 })

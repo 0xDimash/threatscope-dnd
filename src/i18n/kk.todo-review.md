@@ -270,6 +270,14 @@ All 12 contracts (story, worry), 12 Oracle lines and 8 boss lines were drafted b
 - auction.heir: Әлсіз тіркелгі мұраға қалады: келесі бөлме де кіру нүктесіне айналады.
 - lens.heir: Мұрагер: қол жеткізу мұраға қалды
 
+## NPC greetings (src/ai/fallback.ts)
+
+Mira is the guild scribe. Machine drafts, need a native speaker.
+
+- npc.greeting.1: Қош келдің, хакер. Гилдияда абай қолдарға арналған тыныш жұмыс бар.
+- npc.greeting.2: Мира, жазушылар гильдиясынан, қызметіңде. Ауылыма әлсіз есіктерді табатын көз керек.
+- npc.greeting.3: Көргеніме қуаныштымын. Гилдия саған лайық келісім жазды.
+
 ## Title screen
 
 - title.tagline: Жаман хакерлерді бұз.

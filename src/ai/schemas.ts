@@ -20,6 +20,13 @@ export const ContractSchema = z.object({
 
 export type Contract = z.infer<typeof ContractSchema>
 
+export const NpcSchema = z.object({
+  greeting: z.string().min(1).max(280),
+  contract: ContractSchema,
+})
+
+export type Npc = z.infer<typeof NpcSchema>
+
 export const OracleLineSchema = z.object({
   text: z.string().min(1).max(240),
 })

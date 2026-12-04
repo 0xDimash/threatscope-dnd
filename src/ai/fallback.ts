@@ -11,6 +11,7 @@ import {
   type Judge,
   type LensAnswer,
   type LensFacts,
+  type Npc,
   type OracleLine,
 } from './schemas'
 
@@ -88,6 +89,24 @@ function validBoss(lang: Lang): BossMove[] {
   return parsed.length > 0 ? parsed : [DEFAULT_BOSS[lang]]
 }
 
+export const NPC_GREETINGS: Record<Lang, string[]> = {
+  en: [
+    'Welcome, hacker. The guild has a quiet job for careful hands.',
+    'Mira of the scribes, at your service. Our village needs your eye for weak doors.',
+    'Good to see you. The guild wrote a contract that suits your talents.',
+  ],
+  kk: [
+    'Қош келдің, хакер. Гилдияда абай қолдарға арналған тыныш жұмыс бар.',
+    'Мира, жазушылар гильдиясынан, қызметіңде. Ауылыма әлсіз есіктерді табатын көз керек.',
+    'Көргеніме қуаныштымын. Гилдия саған лайық келісім жазды.',
+  ],
+  ru: [
+    'Приветствую, хакер. У гильдии есть тихая работа для осторожных рук.',
+    'Мира, писарь гильдии, к твоим услугам. Деревне нужен твой глаз на слабые двери.',
+    'Рад видеть. Гильдия написала контракт, который подойдёт твоим талантам.',
+  ],
+}
+
 export function fallbackContract(lang: Lang, seed: number): Contract {
   const contract = pick(validContracts(lang), seed)
 
@@ -100,6 +119,13 @@ export function fallbackOracle(lang: Lang, event: string): OracleLine {
 
 export function fallbackBossMove(lang: Lang, round: number): BossMove {
   return pick(validBoss(lang), round)
+}
+
+export function fallbackNpc(lang: Lang, seed: number): Npc {
+  return {
+    greeting: pick(NPC_GREETINGS[lang], seed),
+    contract: fallbackContract(lang, seed),
+  }
 }
 
 export function fallbackCastFlavor(lang: Lang, spellId: string): OracleLine {
