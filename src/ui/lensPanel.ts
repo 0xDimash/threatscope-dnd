@@ -16,6 +16,7 @@ export interface LensPanelOptions {
   lang: Lang;
   getDungeon(): Dungeon;
   /** Called with the rooms the answer points at, so the map can pulse them. */
+  onAsk?(): void;
   onAnswer(rooms: RoomId[]): void;
   /** A room card was opened (or closed): the 3D view marks it. */
   onSelect(room: RoomId | null): void;
@@ -182,6 +183,7 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
         return;
       }
       asking = true;
+      o.onAsk?.();
       answer.textContent = t('lens.thinking');
       answer.classList.add('muted');
       run?.stop();
