@@ -5,10 +5,10 @@ import type { RoomId } from '../core/types'
 const catalogIds = new Set(CATALOG.map((spot) => spot.id))
 
 export const ContractSchema = z.object({
-  companyId: z.string().min(1),
-  name: z.string().min(1),
-  story: z.string().min(1),
-  worry: z.string().min(1),
+  companyId: z.string().min(1).max(80),
+  name: z.string().min(1).max(80),
+  story: z.string().min(1).max(400),
+  worry: z.string().min(1).max(300),
   spots: z
     .array(z.string())
     .min(3)

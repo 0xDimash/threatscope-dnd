@@ -25,6 +25,7 @@ export function show(
     panel.append(el('p', 'muted', v.note));
   }
   const ask = h.onAsk;
+  let first: HTMLElement | null = null;
   if (ask) {
     const input = el('input');
     input.type = 'text';
@@ -57,12 +58,29 @@ export function show(
     const chatRow = el('div', 'row npc-ask');
     chatRow.append(input, askBtn);
     panel.append(chatRow, reply);
+    first = input;
   }
+  const accept = button(t('contract.accept'), h.onAccept, 'primary');
   const row = el('div', 'row');
-  row.append(button(t('contract.accept'), h.onAccept, 'primary'), button(t('npc.leave'), h.onLeave));
+  row.append(accept, button(t('npc.leave'), h.onLeave));
   panel.appendChild(row);
   node.appendChild(panel);
-  return { hide };
+
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      h.onLeave();
+    }
+  };
+  window.addEventListener('keydown', onKeyDown);
+  (first ?? accept).focus();
+
+  return {
+    hide() {
+      window.removeEventListener('keydown', onKeyDown);
+      hide();
+    },
+  };
 }
 
 export function showThinking(root: HTMLElement): { hide(): void } {

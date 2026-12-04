@@ -34,9 +34,11 @@ export interface ModelRequest {
   init: RequestInit;
 }
 
+const LANGS = new Set(['en', 'kk', 'ru']);
+
 export function buildRequest(role: string, payload: unknown, apiKey: string): ModelRequest {
   const record = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
-  const lang = typeof record.lang === 'string' ? record.lang : 'en';
+  const lang = typeof record.lang === 'string' && LANGS.has(record.lang) ? record.lang : 'en';
   const persona = PERSONAS[role] ?? 'Stay in character for a family-friendly fantasy game.';
   const schema = SCHEMAS[role] ?? 'the requested object';
 

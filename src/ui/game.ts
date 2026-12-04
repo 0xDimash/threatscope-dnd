@@ -1,3 +1,4 @@
+import { fallbackNpc } from '../ai/fallback';
 import { createAi, type Ai } from '../ai/roles';
 import { getBridge } from '../bridge';
 import { dispatch, type GameState } from '../core/game';
@@ -39,6 +40,7 @@ import * as skillTree from './skillTree';
 import * as titleScreen from './title';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
+import { runMode } from './flow';
 import { createWorldMode, type WorldMode } from './worldMode';
 
 type Handle = { hide(): void };
@@ -98,6 +100,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let worldSeed = 0;
   let missions = 0;
   let talking = false;
+  let lastGate: Vec2 | null = null;
   let dice: Dice;
   let state: GameState = emptyState();
   let quick = false;
@@ -181,12 +184,11 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   /** Starts a run: the open world (village, NPC, gate) or, with walk mode off, the old contract screen. */
   function startRun(): void {
-    if (!isWalkEnabled()) {
-      worldRun = false;
+    worldRun = runMode(isWalkEnabled()) === 'world';
+    if (!worldRun) {
       void toContract();
       return;
     }
-    worldRun = true;
     worldSeed = Math.floor(Math.random() * 2147483647);
     missions = 0;
     enterWorld();
@@ -217,47 +219,58 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     }
     talking = true;
     const thinking = npcDialog.showThinking(ui);
-    const offer = await ai().npc(lang(), Math.floor(Math.random() * 100000));
-    thinking.hide();
-    if (!worldRun || !talking) return;
-    const dialog = npcDialog.show(
-      ui,
-      { greeting: offer.greeting, ...(quick ? { note: t('npc.quick') } : { company: offer.contract }) },
-      {
-        onAccept: () => {
-          dialog.hide();
-          talking = false;
-          if (quick) {
-            // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
-            state = quickMission(lang());
-          } else {
-            state = dispatch(
-              { ...state, phase: 'contract' },
-              { type: 'start', hero: state.hero, companyId: offer.contract.companyId, catalogIds: offer.contract.spots },
-              Math.random,
-            );
-          }
-          missions += 1;
-          worldMode.setMission(gatePlacement(worldSeed + missions, NPC_POS));
+    let opened = false;
+    try {
+      const offer = await ai()
+        .npc(lang(), Math.floor(Math.random() * 100000))
+        .catch(() => fallbackNpc(lang(), 0));
+      if (!worldRun || !talking) return;
+      const dialog = npcDialog.show(
+        ui,
+        { greeting: offer.greeting, ...(quick ? { note: t('npc.quick') } : { company: offer.contract }) },
+        {
+          onAccept: () => {
+            dialog.hide();
+            talking = false;
+            if (quick) {
+              // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
+              state = quickMission(lang());
+            } else {
+              state = dispatch(
+                { ...state, phase: 'contract' },
+                { type: 'start', hero: state.hero, companyId: offer.contract.companyId, catalogIds: offer.contract.spots },
+                Math.random,
+              );
+            }
+            missions += 1;
+            worldMode.setMission(gatePlacement(worldSeed + missions, NPC_POS));
+          },
+          onAsk: (q) => ai().npcChat(lang(), q).then((l) => l.text),
+          onLeave: () => {
+            dialog.hide();
+            talking = false;
+          },
         },
-        onAsk: (q) => ai().npcChat(lang(), q).then((l) => l.text),
-        onLeave: () => {
-          dialog.hide();
-          talking = false;
-        },
-      },
-    );
+      );
+      opened = true;
+    } finally {
+      thinking.hide();
+      if (!opened) talking = false;
+    }
   }
 
   /** The hero walks into the gate: only this mission's dungeon gets built. */
   function enterGate(): void {
+    // stop() clears the mission, so remember where the gate was for the way back
+    lastGate = worldMode.gate;
     worldMode.stop();
     enterDungeon();
   }
 
   /** After the end screen: back outside the gate, the mission gone, the village far behind. */
   function backToWorld(): void {
-    const gate = worldMode.gate;
+    const gate = lastGate;
+    lastGate = null;
     worldMode.setMission(null);
     enterWorld(gate ? exitPoint(gate) : undefined);
     worldToast(t('world.back'));
@@ -266,7 +279,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   function enterDungeon(): void {
     clear();
     hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills, onLens: openLens, onSettings: openSettings });
-    if (isWalkEnabled()) {
+    if (worldRun) {
       world.hideAll();
       hudApi.setWalkMode(true);
       // one chamber per room the core actually visits, in its order

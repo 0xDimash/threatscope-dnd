@@ -271,6 +271,37 @@ describe('npc role', () => {
   })
 })
 
+describe('contract field caps', () => {
+  const spots = ['weak_password', 'no_two_step', 'phishing']
+
+  it('accepts fields at the limits', () => {
+    const atLimit = {
+      companyId: 'c'.repeat(80),
+      name: 'n'.repeat(80),
+      story: 's'.repeat(400),
+      worry: 'w'.repeat(300),
+      spots,
+    }
+
+    expect(ContractSchema.safeParse(atLimit).success).toBe(true)
+  })
+
+  it('rejects and falls back when a field is over the limit', async () => {
+    const over = [
+      { companyId: 'c'.repeat(81), name: 'n', story: 's', worry: 'w' },
+      { companyId: 'c', name: 'n'.repeat(81), story: 's', worry: 'w' },
+      { companyId: 'c', name: 'n', story: 's'.repeat(401), worry: 'w' },
+      { companyId: 'c', name: 'n', story: 's', worry: 'w'.repeat(301) },
+    ]
+
+    for (const fields of over) {
+      const ai = createAi(async () => ({ ...fields, spots }))
+
+      await expect(ai.contract('en', 5)).resolves.toEqual(fallbackContract('en', 5))
+    }
+  })
+})
+
 describe('npcChat role', () => {
   it('returns schema-valid offline text in every language', async () => {
     for (const lang of ['en', 'kk', 'ru'] as const) {

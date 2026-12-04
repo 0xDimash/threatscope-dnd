@@ -256,3 +256,8 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 /* NPC chat */
 .npc-ask { margin-top: 0.6em; }
 .npc-reply { min-height: 2.4em; margin: 0.2em 0; }
+
+/* world overlays must not swallow a camera-drag start; beats '#ui .layer > *' */
+#ui .world-ui > .world-compass,
+#ui .world-ui > .walk-prompt,
+#ui .world-ui > .walk-hint { pointer-events: none; }
