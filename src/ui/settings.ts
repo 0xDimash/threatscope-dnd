@@ -138,8 +138,8 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
       t('settings.level'),
       segmented(
         [
-          ['normal', t('settings.level.normal')],
           ['easy', t('settings.level.easy')],
+          ['normal', t('settings.level.normal')],
         ],
         getLevel(),
         (v) => {
