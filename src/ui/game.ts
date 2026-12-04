@@ -5,6 +5,8 @@ import { rollD20 } from '../core/dice';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
 import { addXp } from '../core/progression';
+import { castSpell } from '../core/curses';
+import { buildFacts } from '../core/lens';
 import { learn } from '../core/skills';
 import type { Lang } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
@@ -12,7 +14,8 @@ import { loadFonts } from '../i18n/fonts';
 import { createDice, type Dice } from '../render/dice';
 import { watchFrameTime } from './qualityControl';
 import { createWorld, type World } from '../render/rooms';
-import { createStage } from '../render/stage';
+import { hideLens, highlightRooms, showLens } from '../render/lens';
+import { createStage, type Stage } from '../render/stage';
 import '../styles/ui.css';
 import * as auction from './auction';
 import * as bossScreen from './bossScreen';
@@ -21,6 +24,7 @@ import * as contractScreen from './contract';
 import * as endScreen from './endScreen';
 import * as heroBuilder from './heroBuilder';
 import * as hud from './hud';
+import * as lensPanel from './lensPanel';
 import * as lessonCard from './lessonCard';
 import * as skillTree from './skillTree';
 import * as titleScreen from './title';
@@ -44,6 +48,8 @@ export function startGame(root: HTMLElement, ai: Ai): void {
   let state: GameState = emptyState();
   let quick = false;
   let busy = false;
+  let lensOpen = false;
+  let stage: Stage;
   let hudApi: hud.Hud | null = null;
   let tree: ReturnType<typeof skillTree.show> | null = null;
   const lang = (): Lang => getLang();
@@ -113,7 +119,7 @@ export function startGame(root: HTMLElement, ai: Ai): void {
 
   function enterDungeon(): void {
     clear();
-    hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills });
+    hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills, onLens: openLens });
     showRoomScene();
     sync();
     say('start');
@@ -248,6 +254,38 @@ export function startGame(root: HTMLElement, ai: Ai): void {
     });
   }
 
+  /** ThreatScope Lens: costs 1 Token (castSpell), shows risk and ricochet arcs, answers questions. */
+  function openLens(): void {
+    const d = state.dungeon;
+    if (busy || lensOpen || !d || !hudApi) return;
+    try {
+      const cast = castSpell(state.hero, 'threatscope_lens', Math.random);
+      state = { ...state, hero: cast.hero };
+    } catch {
+      hudApi.toast(t('lens.noTokens'));
+      return;
+    }
+    lensOpen = true;
+    hudApi.setBusy(true);
+    hudApi.toast(t('lens.cost'));
+    sync();
+    world.hideAll();
+    showLens(stage, buildFacts(d));
+    const panel = lensPanel.show(ui, {
+      ai,
+      lang: lang(),
+      getDungeon: () => state.dungeon ?? d,
+      onAnswer: (rooms) => highlightRooms(stage, rooms),
+      onClose: () => {
+        panel.hide();
+        hideLens(stage);
+        lensOpen = false;
+        hudApi?.setBusy(false);
+        showRoomScene();
+      },
+    });
+  }
+
   function openSkills(): void {
     if (tree) return;
     tree = skillTree.show(ui, {
@@ -273,7 +311,7 @@ export function startGame(root: HTMLElement, ai: Ai): void {
   // ---- boot -------------------------------------------------------------------------
 
   void loadFonts().catch(() => undefined);
-  const stage = createStage(canvas);
+  stage = createStage(canvas);
   world = createWorld(stage);
   dice = createDice(stage);
   watchFrameTime(stage, ui);

@@ -226,5 +226,9 @@
   "lesson.data_leak.title": "Data leak",
   "lesson.data_leak": "Secret data was sent to the wrong place.",
   "lesson.data_leak.real": "Data leak",
-  "lesson.data_leak.fix": "Send data only where needed and check recipients."
+  "lesson.data_leak.fix": "Send data only where needed and check recipients.",
+  "lens.risk": "Risk",
+  "lens.thinking": "Thinking...",
+  "lens.noTokens": "Not enough Tokens for the Lens.",
+  "lens.cost": "-1 Token"
 }
