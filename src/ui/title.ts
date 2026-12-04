@@ -1,7 +1,6 @@
 import type { Lang } from '../core/types';
 import { setLang, t } from '../i18n';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
-import { qualityButton } from './qualityControl';
 
 export interface TitleHandle {
   hide(): void;
@@ -12,6 +11,7 @@ export interface TitleOptions {
   onLang(l: Lang): void;
   onNew(): void;
   onQuick(): void;
+  onSettings(): void;
 }
 
 /** Title: language, three pictures (FIND / FIX / LEVEL UP), Quick Mission above New Game. */
@@ -60,7 +60,7 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
       el('p', 'tagline', t('title.tagline')),
       pics,
       actions,
-      qualityButton(),
+      button(t('settings.title'), opts.onSettings),
     );
     node.appendChild(panel);
   };

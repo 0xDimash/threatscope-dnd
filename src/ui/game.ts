@@ -1,4 +1,5 @@
-import type { Ai } from '../ai/roles';
+import { createAi, type Ai } from '../ai/roles';
+import { getBridge } from '../bridge';
 import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
 import { rollD20 } from '../core/dice';
@@ -26,6 +27,7 @@ import * as heroBuilder from './heroBuilder';
 import * as hud from './hud';
 import * as lensPanel from './lensPanel';
 import * as lessonCard from './lessonCard';
+import * as settingsScreen from './settings';
 import * as skillTree from './skillTree';
 import * as titleScreen from './title';
 import { el } from './dom';
@@ -36,7 +38,37 @@ type Handle = { hide(): void };
  * Wires the whole flow: Title, language, hero builder, contract, 4 rooms, boss, end screen.
  * The core decides every number; the screens and the 3D scene only show it.
  */
-export function startGame(root: HTMLElement, ai: Ai): void {
+export function startGame(root: HTMLElement, onlineAi: Ai): void {
+  const OFFLINE_KEY = 'tsdnd.offline';
+  const offlineAi = createAi(null);
+  let offline = false;
+  try {
+    offline = localStorage.getItem(OFFLINE_KEY) === '1';
+  } catch {
+    // storage unavailable: online (if a key exists)
+  }
+  const ai = (): Ai => (offline ? offlineAi : onlineAi);
+  let settings: Handle | null = null;
+  function openSettings(): void {
+    if (settings) return;
+    const mine: Handle = settingsScreen.show(ui, {
+      bridge: getBridge(),
+      offline,
+      onOffline: (v) => {
+        offline = v;
+        try {
+          localStorage.setItem(OFFLINE_KEY, v ? '1' : '0');
+        } catch {
+          // not remembered
+        }
+      },
+      onClose: () => {
+        mine.hide();
+        if (settings === mine) settings = null;
+      },
+    });
+    settings = mine;
+  }
   document.getElementById('title')?.remove();
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const ui = el('div');
@@ -58,9 +90,12 @@ export function startGame(root: HTMLElement, ai: Ai): void {
     return { phase: 'title', hero: createHero('Aru', 'scout', { skin: 0, hair: 0, color: 0 }), dungeon: null, won: null, lessons: [] };
   }
 
-  const clear = (): void => ui.replaceChildren();
+  const clear = (): void => {
+    settings = null;
+    ui.replaceChildren();
+  };
   const say = (event: string): void => {
-    void ai.oracle(lang(), event).then((l) => hudApi?.say(l.text));
+    void ai().oracle(lang(), event).then((l) => hudApi?.say(l.text));
   };
   const sync = (): void => hudApi?.update(state);
 
@@ -76,6 +111,7 @@ export function startGame(root: HTMLElement, ai: Ai): void {
       onLang: (l) => setLang(l),
       onNew: toHero,
       onQuick: startQuick,
+      onSettings: openSettings,
     });
   }
 
@@ -95,7 +131,7 @@ export function startGame(root: HTMLElement, ai: Ai): void {
     clear();
     world.hideAll();
     const seed = Math.floor(Math.random() * 100000);
-    const contract = await ai.contract(lang(), seed);
+    const contract = await ai().contract(lang(), seed);
     contractScreen.show(ui, contract, () => {
       if (quick) {
         // Quick Mission: Dimash's ready-made state (Aru, 3 rooms, 3 weak spots).
@@ -119,7 +155,7 @@ export function startGame(root: HTMLElement, ai: Ai): void {
 
   function enterDungeon(): void {
     clear();
-    hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills, onLens: openLens });
+    hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills, onLens: openLens, onSettings: openSettings });
     showRoomScene();
     sync();
     say('start');
@@ -272,7 +308,7 @@ export function startGame(root: HTMLElement, ai: Ai): void {
     world.hideAll();
     showLens(stage, buildFacts(d));
     const panel = lensPanel.show(ui, {
-      ai,
+      ai: ai(),
       lang: lang(),
       getDungeon: () => state.dungeon ?? d,
       onAnswer: (rooms) => highlightRooms(stage, rooms),

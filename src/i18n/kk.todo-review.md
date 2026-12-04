@@ -236,3 +236,15 @@ All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*,
 - lens.thinking: Ойланып жатыр...
 - lens.noTokens: Линзаға Токен жеткіліксіз.
 - lens.cost: -1 Токен
+- settings.on: Қосулы
+- settings.off: Өшірулі
+- settings.offline.hint: Сақталған контентпен ойна, интернетсіз.
+- settings.ai: ЖИ
+- settings.key.placeholder: ЖИ кілтін қой
+- settings.key.save: Сақтау
+- settings.key.clear: Жою
+- settings.key.test: Тексеру
+- settings.key.ok: ЖИ қосылған.
+- settings.key.none: ЖИ кілті жоқ. Ойын сақталған контентті қолданады.
+- settings.key.offline: Офлайн режим қосулы.
+- settings.key.web: Браузер нұсқасы: серверде ANTHROPIC_API_KEY орнат.

@@ -1,13 +1,14 @@
 import type { GameState } from '../core/game';
 import { rankForLevel, XP_FOR_LEVEL } from '../core/progression';
 import { t } from '../i18n';
-import { button, el, iconStat, layer } from './dom';
+import { button, el, ICON_COLORS, ICONS, iconStat, layer, pixelIcon } from './dom';
 
 export interface HudHandlers {
   onRoll(): void;
   onNext(): void;
   onSkills(): void;
   onLens(): void;
+  onSettings(): void;
 }
 
 export interface Hud {
@@ -42,7 +43,11 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
   const skillsBtn = button(t('skills.title'), h.onSkills);
   const lensBtn = button(t('lens.title'), h.onLens, 'gold');
   lensBtn.style.display = 'none';
-  actions.append(lensBtn, skillsBtn, nextBtn, rollBtn);
+  const gear = button('', h.onSettings, 'icon');
+  gear.title = t('settings.title');
+  gear.setAttribute('aria-label', t('settings.title'));
+  gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
+  actions.append(gear, lensBtn, skillsBtn, nextBtn, rollBtn);
 
   const apply = (): void => {
     const s = last;
