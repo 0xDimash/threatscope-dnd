@@ -17,7 +17,7 @@ import type { Hero } from '../core/hero';
 import { addXp, rankForLevel } from '../core/progression';
 import { castSpell, CURE_RUNE, CURSE_OF } from '../core/curses';
 import * as voice from '../audio/voice';
-import { buildFacts } from '../core/lens';
+import { buildOverview } from '../core/threats';
 import { learn } from '../core/skills';
 import { ROOM_ORDER, type Lang, type RoomId } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
@@ -32,7 +32,7 @@ import { createBoardView, type BoardView } from '../render/board';
 import { createMusic, type Music } from '../audio/music';
 import type { Vec2 } from '../render/walkLogic';
 import { exitPoint, gatePlacement, NPC_POS } from '../world/gen';
-import { hideLens, highlightRooms, showLens } from '../render/lens';
+import { fireLensArc, hideLens, highlightRooms, selectLensRoom, showLens } from '../render/lens';
 import { createStage, worldToScreen, type Stage } from '../render/stage';
 import '../styles/ui.css';
 import * as auction from './auction';
@@ -727,11 +727,13 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     sync();
     world.hideAll();
     castle.suspend(true);
-    showLens(stage, buildFacts(d));
+    showLens(stage, buildOverview(d));
     const panel = lensPanel.show(ui, {
       ai: ai(),
       lang: lang(),
       getDungeon: () => state.dungeon ?? d,
+      onSelect: (r) => selectLensRoom(stage, r),
+      onFire: (r, sv) => fireLensArc(stage, r, sv),
       onAnswer: (rooms) => {
         highlightRooms(stage, rooms);
         speak(rooms.length ? 'lens_weakest_room' : 'lens_arcs');

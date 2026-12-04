@@ -798,3 +798,42 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
   background: radial-gradient(circle, rgba(150, 240, 244, 0.5) 0, rgba(45, 226, 230, 0.32) 12%, rgba(139, 92, 246, 0.2) 26%, transparent 46%);
 }
 #game { will-change: transform, filter; }
+
+/* ThreatScope Lens console: black, white, monospace, like the real product */
+.ls { background: #000; color: #fff; border: 1px solid #fff; border-radius: 0; font-family: "SF Mono", "JetBrains Mono", Consolas, Menlo, monospace; font-size: 0.85rem; max-height: 62vh; overflow: auto; }
+.ls h2, .ls .panel-head h2 { font-family: inherit; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.95rem; }
+.ls .set-tab { background: #000; color: #fff; border: 1px solid #fff; border-radius: 0; font-family: inherit; text-transform: uppercase; }
+.ls .set-tab.active, .ls .set-tab:hover { background: #fff; color: #000; }
+.ls button { font-family: inherit; border-radius: 0; }
+.ls input { background: #000; color: #fff; border: 1px solid #fff; border-radius: 0; font-family: inherit; }
+.ls .muted, .ls .ls-note { color: #aaa; }
+.ls-body { display: flex; flex-direction: column; gap: 0.35rem; }
+.ls-line { text-transform: uppercase; letter-spacing: 0.08em; color: #aaa; border-bottom: 1px solid #333; padding: 0.3rem 0 0.15rem; }
+.ls-row { display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left; background: #000; color: #fff; border: 1px solid #fff; padding: 0.4rem 0.6rem; cursor: pointer; }
+.ls-row:hover, .ls-row.on { background: #fff; color: #000; }
+.ls-row.done { opacity: 0.45; }
+.ls-name { flex: 1 1 auto; }
+.ls-state { text-transform: uppercase; font-size: 0.75rem; }
+.ls-num { min-width: 2.2em; text-align: right; font-weight: 700; }
+.ls-card { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; border: 1px solid #fff; border-top: 0; padding: 0.5rem 0.7rem; margin-top: -0.35rem; }
+.ls-card.one { grid-template-columns: 1fr; }
+.ls-k { color: #aaa; text-transform: uppercase; font-size: 0.75rem; }
+.ls-v { white-space: pre-wrap; }
+.ls-sev { border: 1px solid currentColor; padding: 0 0.35em; text-transform: uppercase; font-size: 0.7rem; min-width: 3.6em; text-align: center; }
+.ls-sev.critical, .ls-sev.high { background: #fff; color: #000; }
+.ls-row:hover .ls-sev.critical, .ls-row.on .ls-sev.critical, .ls-row:hover .ls-sev.high, .ls-row.on .ls-sev.high { background: #000; color: #fff; }
+.ls-feed { display: flex; flex-direction: column; gap: 0.2rem; min-height: 5.6em; font-size: 0.78rem; }
+.ls-ev { display: flex; gap: 0.5rem; align-items: center; animation: ls-in 0.3s ease-out; }
+.ls-ev.noise { color: #888; }
+.ls-stage { display: grid; grid-template-columns: 11em 1fr; gap: 0.7rem; align-items: center; }
+.ls-bar { height: 0.7rem; border: 1px solid #fff; }
+.ls-bar i { display: block; height: 100%; background: #fff; transition: width 0.5s ease; }
+.ls .real-card { border: 1px solid #fff; padding: 0.5rem; }
+@keyframes ls-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .ls-ev { animation: none; } .ls-bar i { transition: none; } }
+
+.ls { max-height: 42vh; }
+.ls h2, .ls .panel-head h2 { color: #fff; }
+.ls .close, .ls .primary { background: #000; color: #fff; border: 1px solid #fff; box-shadow: none; }
+.ls .close:hover, .ls .primary:hover { background: #fff; color: #000; }
+.ls .key { background: #fff; color: #000; border-color: #fff; }
