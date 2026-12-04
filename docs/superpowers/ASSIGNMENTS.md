@@ -37,19 +37,21 @@ Task 5b adds strings to `en.json`/`kk.json`/`ru.json` and appends CSS to `src/st
 
 ## Status (update this table when you finish a task)
 
+All tasks are done. All of them, including Dimash's 5a, 5b, 9 and 10, were built in one session with OpenCode Flash, then reviewed and merged into `feat/rhythm-board` by the reviewer.
+
 | Task | Worker | Status |
 |---|---|---|
-| 1 Board fixes | Nikita's OpenCode | todo |
-| 2 Keyboard layer | Nikita's OpenCode | todo |
-| 3a Keys, early screens | Nikita's OpenCode | todo (after 2) |
-| 3b Keys, dungeon screens | Nikita's OpenCode | todo (after 2) |
-| 3c HUD keys | Claude | todo (after 2) |
-| 4 Core Alert and mods | Nikita's OpenCode | todo |
-| 5a Task logic | Dimash | todo |
-| 5b Task screens | Dimash | todo (after 5a) |
-| 6 Lock the doors | Claude | todo (after 2, 4, 5b, 3c) |
-| 7 Breach logic | Nikita's OpenCode | todo |
-| 8 Gate roll and carry-over | Claude | todo (after 6, 7) |
-| 9 Rounded voxels | Dimash | todo |
-| 10 Room lighting (stretch) | Dimash | todo (after 9) |
-| 11 Docs and final checks | Claude | todo (last) |
+| 1 Board fixes | Nikita's OpenCode | done |
+| 2 Keyboard layer | Nikita's OpenCode | done |
+| 3a Keys, early screens | Nikita's OpenCode | done |
+| 3b Keys, dungeon screens | Nikita's OpenCode | done |
+| 3c HUD keys | Claude | done |
+| 4 Core Alert and mods | Nikita's OpenCode | done |
+| 5a Task logic | Dimash | done |
+| 5b Task screens | Dimash | done |
+| 6 Lock the doors | Claude | done |
+| 7 Breach logic | Nikita's OpenCode | done |
+| 8 Gate roll and carry-over | Claude | done |
+| 9 Rounded voxels | Dimash | done |
+| 10 Room lighting (stretch) | Dimash | done |
+| 11 Docs and final checks | Claude | done |
