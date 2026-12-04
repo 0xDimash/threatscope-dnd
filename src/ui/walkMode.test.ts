@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInput } from './walkMode';
+import { createInput, shouldFireLocked } from './walkMode';
 
 /** A plain EventTarget stands in for Window: only add/removeEventListener and dispatch are used. */
 const makeTarget = (): EventTarget => new EventTarget();
@@ -94,5 +94,14 @@ describe('createInput', () => {
     press(target, 'keydown', 'Space');
     expect(input.read().interact).toBe(true);
     expect(input.read().interact).toBe(false);
+  });
+});
+
+describe('shouldFireLocked', () => {
+  it('fires only on the transition into a blocked approach', () => {
+    expect(shouldFireLocked(false, true)).toBe(true);
+    expect(shouldFireLocked(true, true)).toBe(false);
+    expect(shouldFireLocked(false, false)).toBe(false);
+    expect(shouldFireLocked(true, false)).toBe(false);
   });
 });

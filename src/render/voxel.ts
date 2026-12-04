@@ -1,7 +1,43 @@
 import * as THREE from 'three';
+import { hash3 } from '../world/gen';
 
 export const VOXEL = 0.1;
-const SHARED_GEOMETRY = new THREE.BoxGeometry(VOXEL * 0.96, VOXEL * 0.96, VOXEL * 0.96);
+
+/**
+ * A cube with its edges pulled in: every vertex is clamped to an inner cube, then pushed back
+ * out by `radius` along the direction of the clamp, which rounds the edges and corners.
+ * The normals point along that direction, so the faces shade flat and the edges shade soft.
+ */
+export function roundedVoxelGeometry(size: number, segments = 2): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(size, size, size, segments, segments, segments);
+  const half = size / 2;
+  const radius = size * 0.18;
+  const inner = half - radius;
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const nor = geo.getAttribute('normal') as THREE.BufferAttribute;
+  const p = new THREE.Vector3();
+  const q = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const clamp = (v: number): number => Math.max(-inner, Math.min(inner, v));
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    q.set(clamp(p.x), clamp(p.y), clamp(p.z));
+    n.copy(p).sub(q).normalize();
+    pos.setXYZ(i, q.x + n.x * radius, q.y + n.y * radius, q.z + n.z * radius);
+    nor.setXYZ(i, n.x, n.y, n.z);
+  }
+  pos.needsUpdate = true;
+  nor.needsUpdate = true;
+  geo.computeBoundingBox();
+  return geo;
+}
+
+const SHARED_GEOMETRY = roundedVoxelGeometry(VOXEL * 0.96);
+
+/** Deterministic per-instance brightness, 0.94 to 1.06, so a flat colour gets some life. */
+export function jitter(index: number): number {
+  return 0.94 + (hash3(0, index, 0) % 13) / 100;
+}
 
 /**
  * Builds a voxel model from a grid: grid[layer][row] is a string, layers go bottom to top,
@@ -35,6 +71,8 @@ export function buildVoxelModel(
 
   const group = new THREE.Group();
   const m = new THREE.Matrix4();
+  const tint = new THREE.Color();
+  let index = 0;
   for (const [key, list] of spots) {
     const isGlow = glow.includes(key);
     const material = new THREE.MeshStandardMaterial({
@@ -48,8 +86,10 @@ export function buildVoxelModel(
     list.forEach(([x, y, z], i) => {
       m.makeTranslation(x * VOXEL, (y + 0.5) * VOXEL, z * VOXEL);
       mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, tint.setScalar(jitter(index++)));
     });
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.userData.key = key;
     group.add(mesh);
   }

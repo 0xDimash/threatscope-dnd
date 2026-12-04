@@ -51,7 +51,7 @@ export function resolveBoss(d: Dungeon, algorithm: DefenseCard[]): BossResult {
   }))
   const integrity = Math.max(
     0,
-    d.integrity - hits.reduce((sum, hit) => sum + hit.damage, 0),
+    d.integrity - 5 * d.alert - hits.reduce((sum, hit) => sum + hit.damage, 0),
   )
 
   return { hits, integrity, victory: integrity >= 50 }

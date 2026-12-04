@@ -24,6 +24,8 @@ export type Action =
   | { type: 'report'; uid: string }
   | { type: 'sell'; uid: string }
   | { type: 'defend'; algorithm: DefenseCard[] }
+  | { type: 'alert'; n: number }
+  | { type: 'mods'; mods: { tokens: number; xpMult: number }; alert: number }
   | { type: 'retry' }
 
 const START_PHASES = new Set<Phase>(['title', 'hero', 'contract'])
@@ -120,6 +122,28 @@ export function dispatch(state: GameState, action: Action, rng: Rng): GameState 
         dungeon: { ...state.dungeon, integrity: result.integrity },
         won: result.victory,
         lessons,
+      }
+    }
+
+    case 'alert': {
+      if (state.phase !== 'dungeon' || !state.dungeon) return state
+
+      return {
+        ...state,
+        dungeon: { ...state.dungeon, alert: state.dungeon.alert + action.n },
+      }
+    }
+
+    case 'mods': {
+      if (state.phase !== 'dungeon' || !state.dungeon) return state
+
+      return {
+        ...state,
+        dungeon: {
+          ...state.dungeon,
+          mods: { tokens: action.mods.tokens, xpMult: action.mods.xpMult },
+          alert: action.alert,
+        },
       }
     }
 

@@ -5,6 +5,7 @@ import { dispatch, type GameState } from '../core/game';
 import { CATALOG } from '../core/dungeon';
 import { play, startHum } from '../audio/sound';
 import { rollD20 } from '../core/dice';
+import { alarmAfter, breachBonus, breachRoll, modsFor } from '../board/breach';
 import { ACCOUNT_SPOTS } from '../core/ricochet';
 import { createHero } from '../core/hero';
 import { quickMission } from '../core/quick';
@@ -12,7 +13,7 @@ import { addXp } from '../core/progression';
 import { castSpell } from '../core/curses';
 import { buildFacts } from '../core/lens';
 import { learn } from '../core/skills';
-import { ROOM_ORDER, type Lang } from '../core/types';
+import { ROOM_ORDER, type Lang, type RoomId } from '../core/types';
 import { getLang, setLang, t } from '../i18n';
 import { loadFonts } from '../i18n/fonts';
 import { createDice, type Dice } from '../render/dice';
@@ -29,6 +30,7 @@ import { createStage, type Stage } from '../render/stage';
 import '../styles/ui.css';
 import * as auction from './auction';
 import * as bossScreen from './bossScreen';
+import * as breachScreen from './breachScreen';
 import * as cipherScreen from './cipherScreen';
 import * as contractScreen from './contract';
 import * as endScreen from './endScreen';
@@ -42,6 +44,8 @@ import * as skillTree from './skillTree';
 import * as titleScreen from './title';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
+import { taskForRoom } from '../tasks/tasks';
+import { showPhish, showSequence, showTiming } from './taskScreens';
 import { runMode } from './flow';
 import { createBoardMode, type BoardMode } from './boardMode';
 import { createWorldMode, type WorldMode } from './worldMode';
@@ -113,6 +117,10 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   let state: GameState = emptyState();
   let quick = false;
   let busy = false;
+  /** Rooms whose door task has been solved in this mission. */
+  let unlocked = new Set<RoomId>();
+  /** The chambers walk mode visits, in order; mirrors the walk route. */
+  let walkRoute: RoomId[] = [];
   let lensOpen = false;
   let stage: Stage;
   let hudApi: hud.Hud | null = null;
@@ -194,6 +202,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   /** Starts a run: the rhythm board, the old village, or, with walk mode off, the contract screen. */
   function startRun(): void {
+    unlocked = new Set<RoomId>();
     const mode = runMode(isWalkEnabled());
     worldRun = mode !== 'rooms';
     boardRun = mode === 'board';
@@ -210,12 +219,12 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   // ---- the open world ---------------------------------------------------------------
 
   /** The board: a fresh 9 by 9 grid, the mission gone until Mira offers one. */
-  function enterBoard(seed = worldSeed): void {
+  function enterBoard(seed = worldSeed, alarm = 0): void {
     clear();
     world.hideAll();
     walk.stop();
     talking = false;
-    boardMode.start({ seed, hero: state.hero });
+    boardMode.start({ seed, hero: state.hero, alarm });
   }
 
   function enterWorld(at?: Vec2): void {
@@ -289,8 +298,11 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
   /** The hero walks into the gate: only this mission's dungeon gets built. */
   function enterGate(): void {
     if (boardRun) {
+      const stats = boardMode.stats();
+      const bonus = breachBonus(stats);
+      const lines = breachScreen.bonusLines(stats, t);
       boardMode.stop();
-      enterDungeon();
+      openBreach(bonus, lines);
       return;
     }
     // stop() clears the mission, so remember where the gate was for the way back
@@ -299,10 +311,36 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     enterDungeon();
   }
 
+  /** The board's result: bonus lines, one 3D d20, then the tier's tokens, XP and Alert. */
+  function openBreach(bonus: number, lines: string[]): void {
+    breachScreen.show(ui, {
+      bonus,
+      bonusLines: lines,
+      roll: async () => {
+        const x = Math.random();
+        const rolled = breachRoll(() => x, bonus);
+        play('roll');
+        await dice.roll();
+        return rolled.roll;
+      },
+      onDone: (r) => {
+        dice.hide();
+        const m = modsFor(r.tier);
+        state = dispatch(
+          state,
+          { type: 'mods', mods: { tokens: m.tokens, xpMult: m.xpMult }, alert: m.alert },
+          Math.random,
+        );
+        enterDungeon();
+      },
+    });
+  }
+
   /** After the end screen: back outside the gate, the mission gone, the village far behind. */
-  function backToWorld(): void {
+  function backToWorld(alarm?: number): void {
+    unlocked = new Set<RoomId>();
     if (boardRun) {
-      enterBoard(worldSeed + missions);
+      enterBoard(worldSeed + missions, alarm);
       worldToast(t('board.back'));
       return;
     }
@@ -315,13 +353,16 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   function enterDungeon(): void {
     clear();
+    // every mission starts with every door locked again
+    unlocked = new Set<RoomId>();
     hudApi = hud.show(ui, { onRoll: () => void roll(), onNext: next, onSkills: openSkills, onLens: openLens, onSettings: openSettings });
     if (worldRun) {
       world.hideAll();
       hudApi.setWalkMode(true);
       // one chamber per room the core actually visits, in its order
       const rooms = new Set(state.dungeon?.spots.map((s) => s.room));
-      walk.start(ROOM_ORDER.filter((r) => r === 'reception' || rooms.has(r)), state.hero);
+      walkRoute = ROOM_ORDER.filter((r) => r === 'reception' || rooms.has(r));
+      walk.start(walkRoute, state.hero);
     } else {
       showRoomScene();
     }
@@ -421,8 +462,50 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
 
   // ---- rooms, vault door, boss, end -------------------------------------------------
 
+  const isUnlocked = (room: RoomId): boolean => unlocked.has(room) || (quick && room === 'vault');
+
+  /** Opens the room's mini-task; solving it unlocks the exit door, a failure only raises Alert. */
+  function openRoomTask(room: RoomId): void {
+    // a pointer click on the HUD can reach the room behind an open task
+    if (ui.querySelector('.layer:not(.hud)')) return;
+    const seed = Math.floor(Math.random() * 1000);
+    const done = (solved: boolean, fails: number): void => {
+      if (fails > 0) {
+        state = dispatch(state, { type: 'alert', n: fails }, Math.random);
+        sync();
+      }
+      if (!solved) return;
+      unlocked.add(room);
+      play('find');
+      hudApi?.toast(t('task.ok'));
+      if (room === 'vault') {
+        state = { ...state, hero: addXp(state.hero, 20) };
+        hudApi?.toast(t('spot.xp', { xp: 20 }));
+        sync();
+      }
+    };
+    const kind = taskForRoom(room);
+    if (kind === 'cipher') {
+      const door = cipherScreen.show(ui, seed, lang(), (solved) => {
+        door.hide();
+        done(solved, 0);
+      });
+    } else if (kind === 'phish') {
+      showPhish(ui, seed, (r) => done(r.solved, r.fails));
+    } else if (kind === 'timing') {
+      showTiming(ui, seed, (r) => done(r.solved, r.fails));
+    } else {
+      showSequence(ui, seed, (r) => done(r.solved, r.fails));
+    }
+  }
+
   function next(): void {
     if (busy || !state.dungeon) return;
+    const current = state.dungeon.room;
+    if (!isUnlocked(current)) {
+      openRoomTask(current);
+      return;
+    }
     state = dispatch(state, { type: 'next' }, Math.random);
     if (state.phase === 'boss') return toBoss();
     const room = state.dungeon?.room;
@@ -433,18 +516,6 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     showRoomScene();
     sync();
     hudApi?.toast(t('dice.tokensRefilled'));
-    if (!quick && room === 'vault') openCipher();
-  }
-
-  function openCipher(): void {
-    const door = cipherScreen.show(ui, Math.floor(Math.random() * 1000), lang(), (solved) => {
-      door.hide();
-      if (solved) {
-        state = { ...state, hero: addXp(state.hero, 20) };
-        hudApi?.toast(t('spot.xp', { xp: 20 }));
-        sync();
-      }
-    });
   }
 
   function toBoss(): void {
@@ -469,8 +540,10 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
       state,
       () => {
         walk.stop();
+        const won = state.won === true;
+        const integrity = state.dungeon?.integrity ?? 100;
         state = dispatch(state, { type: 'retry' }, Math.random);
-        if (worldRun) backToWorld();
+        if (worldRun) backToWorld(alarmAfter(won, integrity));
         else if (quick) startQuick();
         else void toContract();
       },
@@ -544,6 +617,14 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
     onSearch: () => void roll(),
     onDoor: () => next(),
     isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
+    canCross: (index) => {
+      const room = walkRoute[index];
+      return !room || isUnlocked(room);
+    },
+    onLocked: (index) => {
+      const room = walkRoute[index];
+      if (room) openRoomTask(room);
+    },
   });
   wilds = createWilds(stage);
   worldMode = createWorldMode(ui, stage, wilds, {

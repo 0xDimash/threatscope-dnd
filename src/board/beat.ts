@@ -21,6 +21,11 @@ export function phase(t: number, t0: number): number {
   return p < 0 ? p + 1 : p;
 }
 
+/** Seconds a press should spend hopping: an early press lands on the next downbeat, a late one moves at once. */
+export function hopDelay(offset: number): number {
+  return offset < 0 ? -offset : 0.12;
+}
+
 export function judge(press: number, t0: number): { judgement: Judgement; index: number; offset: number } {
   const index = Math.round((press - t0) / HOP);
   const offset = press - (t0 + index * HOP);

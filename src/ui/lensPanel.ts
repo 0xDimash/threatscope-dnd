@@ -60,14 +60,14 @@ export function show(root: HTMLElement, o: LensPanelOptions): { hide(): void } {
   });
 
   const row = el('div', 'row');
-  row.append(input, button(t('btn.send'), () => void send(), 'primary'));
+  row.append(input, button(t('btn.send'), () => void send(), 'primary', 'Enter'));
   input.style.flex = '1 1 12em';
   const actions = el('div', 'row');
   actions.append(
     button(t('realworld.tag'), () => {
       real.style.display = real.style.display === 'none' ? 'block' : 'none';
     }),
-    button(t('btn.close'), o.onClose, 'grow'),
+    button(t('btn.close'), o.onClose, 'grow', 'Escape'),
   );
   panel.append(el('h2', '', t('lens.title')), row, answer, real, actions);
   node.appendChild(panel);

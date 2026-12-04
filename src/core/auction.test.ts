@@ -26,6 +26,16 @@ describe('report', () => {
     expect(result.lessonKey).toBe('lesson.weak_password')
   })
 
+  it('scales xp by the dungeon xp multiplier', () => {
+    const dungeon = {
+      ...foundDungeon(),
+      mods: { tokens: 3, xpMult: 1.5 },
+    }
+    const result = report(dungeon, createHero('A', 'scout', look), dungeon.spots[0].uid)
+
+    expect(result.hero.xp).toBe(60)
+  })
+
   it('throws already decided on a second report', () => {
     const dungeon = foundDungeon()
     const first = report(dungeon, createHero('A', 'scout', look), dungeon.spots[0].uid)

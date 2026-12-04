@@ -2,6 +2,7 @@ import type { GameState } from '../core/game';
 import { rankForLevel, XP_FOR_LEVEL } from '../core/progression';
 import { t } from '../i18n';
 import { button, el, ICON_COLORS, ICONS, iconStat, layer, pixelIcon } from './dom';
+import { hotkeyOf } from './keys';
 
 export interface HudHandlers {
   onRoll(): void;
@@ -40,16 +41,31 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
   let busy = false;
   let walkMode = false;
   let last: GameState | null = null;
-  const rollBtn = button(t('btn.roll'), h.onRoll, 'primary');
-  const nextBtn = button(t('hud.nextRoom'), h.onNext);
-  const skillsBtn = button(t('skills.title'), h.onSkills);
-  const lensBtn = button(t('lens.title'), h.onLens, 'gold');
+  const rollBtn = button(t('btn.roll'), h.onRoll, 'primary', 'R');
+  const nextBtn = button(t('hud.nextRoom'), h.onNext, '', 'N');
+  const skillsBtn = button(t('skills.title'), h.onSkills, '', 'K');
+  const lensBtn = button(t('lens.title'), h.onLens, 'gold', 'L');
   lensBtn.style.display = 'none';
-  const gear = button('', h.onSettings, 'icon');
+  const gear = button('', h.onSettings, 'icon', 'Escape');
   gear.title = t('settings.title');
   gear.setAttribute('aria-label', t('settings.title'));
   gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
   actions.append(gear, lensBtn, skillsBtn, nextBtn, rollBtn);
+
+  /** Dungeon HUD hotkeys answer only while no other screen is open above it. */
+  const onKey = (e: KeyboardEvent): void => {
+    if (!node.isConnected) {
+      window.removeEventListener('keydown', onKey);
+      return;
+    }
+    if (e.repeat || root.querySelectorAll('.layer').length !== 1) return;
+    const key = hotkeyOf(e.code);
+    const btn = key ? node.querySelector<HTMLButtonElement>(`button[data-key="${key}"]:not(:disabled)`) : null;
+    if (!btn) return;
+    e.preventDefault();
+    btn.click();
+  };
+  window.addEventListener('keydown', onKey);
 
   const apply = (): void => {
     const s = last;
@@ -88,14 +104,22 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
         f.append(iconStat('find', t('hud.foundTip'), `${inRoom.filter((x) => x.found).length}/${inRoom.length}`));
         return f;
       })(),
+      (() => {
+        const a = el('div', 'stat hud-alert');
+        a.classList.toggle('hot', d.alert > 0);
+        a.append(el('span', '', t('hud.alert')), el('b', '', String(d.alert)));
+        return a;
+      })(),
     );
     skillsBtn.classList.toggle('pulse', hero.skillPoints > 0);
     // the Lens is only available once the skill is learned (level 2)
-    lensBtn.style.display = hero.skills.includes('threatscope_lens') ? '' : 'none';
-    lensBtn.disabled = busy;
+    const hasLens = hero.skills.includes('threatscope_lens');
+    lensBtn.style.display = hasLens ? '' : 'none';
+    lensBtn.disabled = busy || !hasLens;
     rollBtn.disabled = busy;
     nextBtn.disabled = busy;
-    nextBtn.textContent = d.room === 'network' ? t('hud.toBoss') : t('hud.nextRoom');
+    const nextLabel = nextBtn.firstChild;
+    if (nextLabel) nextLabel.textContent = d.room === 'network' ? t('hud.toBoss') : t('hud.nextRoom');
     // Walk mode drives search and room changes from the keyboard.
     rollBtn.style.display = walkMode ? 'none' : '';
     nextBtn.style.display = walkMode ? 'none' : '';
@@ -131,6 +155,9 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
       walkMode = v;
       apply();
     },
-    hide,
+    hide: () => {
+      window.removeEventListener('keydown', onKey);
+      hide();
+    },
   };
 }

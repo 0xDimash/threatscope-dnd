@@ -61,12 +61,12 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
 
     const actions = el('div', 'actions title-actions');
     actions.append(
-      button(t('title.quick'), opts.onQuick, 'primary'),
-      button(t('title.start'), opts.onNew),
-      button(t('settings.title'), opts.onSettings),
+      button(t('title.quick'), opts.onQuick, 'primary', '1'),
+      button(t('title.start'), opts.onNew, '', '2'),
+      button(t('settings.title'), opts.onSettings, '', '3'),
     );
 
-    const info = button('?', () => toggleInfo(), 'info-btn');
+    const info = button('?', () => toggleInfo(), 'info-btn', '4');
     info.setAttribute('aria-label', t('title.info'));
     info.title = t('title.info');
 

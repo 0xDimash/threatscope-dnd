@@ -27,7 +27,7 @@ export function show(root: HTMLElement, state: GameState, onRetry: () => void, r
   panel.appendChild(el('h3', '', t('end.habits')));
   const ul = el('ul', 'end-habits');
   for (let i = 1; i <= 5; i++) ul.appendChild(el('li', '', t(`end.habit.${i}`)));
-  panel.append(ul, el('p', 'muted', `${t('end.scope')} ${t('end.learnMore')}`), button(retryLabel ?? t('btn.retry'), onRetry, 'primary end-retry'));
+  panel.append(ul, el('p', 'muted', `${t('end.scope')} ${t('end.learnMore')}`), button(retryLabel ?? t('btn.retry'), onRetry, 'primary end-retry', 'Enter'));
   node.appendChild(panel);
   return { hide };
 }

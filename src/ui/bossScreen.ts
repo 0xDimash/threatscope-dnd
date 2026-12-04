@@ -18,6 +18,7 @@ export function show(
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center');
   const chosen: DefenseCard[] = [];
+  let finished = false;
 
   const renderBuild = (): void => {
     node.replaceChildren();
@@ -31,11 +32,11 @@ export function show(
     }
     panel.appendChild(slots);
     const cards = el('div', 'cards');
-    CARDS.forEach((c) => {
+    CARDS.forEach((c, i) => {
       const b = button(t(`card.${c}`), () => {
         if (chosen.length < CARDS.length && !chosen.includes(c)) chosen.push(c);
         renderBuild();
-      });
+      }, '', String(i + 1));
       b.disabled = chosen.includes(c);
       cards.appendChild(b);
     });
@@ -47,7 +48,7 @@ export function show(
         renderBuild();
       }),
       (() => {
-        const b = button(t('boss.play'), renderResult, 'primary grow');
+        const b = button(t('boss.play'), renderResult, 'primary grow', 'Enter');
         b.disabled = chosen.length < CARDS.length;
         return b;
       })(),
@@ -57,6 +58,7 @@ export function show(
   };
 
   const renderResult = (): void => {
+    finished = true;
     const r = resolveBoss(dungeon, chosen);
     if (r.hits.length > 0) play('hit');
     node.replaceChildren();
@@ -73,10 +75,25 @@ export function show(
     const fill = el('i');
     fill.style.width = `${r.integrity}%`;
     bar.appendChild(fill);
-    panel.append(bar, button(t('btn.next'), () => onDone([...chosen]), 'primary'));
+    panel.append(bar, button(t('btn.next'), () => onDone([...chosen]), 'primary', 'Enter'));
     node.appendChild(panel);
   };
 
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.code !== 'Backspace' || e.repeat || finished || chosen.length === 0) return;
+    const layers = document.querySelectorAll('.layer:not(.hud):not(.world-ui)');
+    if (layers[layers.length - 1] !== node) return;
+    e.preventDefault();
+    chosen.pop();
+    renderBuild();
+  };
+  window.addEventListener('keydown', onKey);
+
   renderBuild();
-  return { hide };
+  return {
+    hide: () => {
+      window.removeEventListener('keydown', onKey);
+      hide();
+    },
+  };
 }

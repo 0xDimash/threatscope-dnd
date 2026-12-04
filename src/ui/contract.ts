@@ -15,7 +15,7 @@ export function show(root: HTMLElement, c: ContractView, onAccept: () => void): 
     el('h3', '', `${t('contract.company')}: ${c.name}`),
     el('p', '', c.story),
     el('p', 'muted', `${t('contract.worry')}: ${c.worry}`),
-    button(t('contract.accept'), onAccept, 'primary'),
+    button(t('contract.accept'), onAccept, 'primary', 'Enter'),
   );
   node.appendChild(panel);
   return { hide };

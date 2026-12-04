@@ -14,7 +14,7 @@ export interface SkillTreeOptions {
 export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void; hide(): void } {
   const { node, hide } = layer(root, 'center dim');
 
-  const card = (h: Hero, id: string): HTMLElement => {
+  const card = (h: Hero, id: string, hotkey?: string): HTMLElement => {
     const s = SKILLS[id];
     const learned = h.skills.includes(id);
     const can = canLearn(h, id);
@@ -33,7 +33,7 @@ export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void;
     if (learned) {
       c.appendChild(el('small', '', t('skills.learned')));
     } else {
-      const b = button(t('btn.learn'), () => o.onLearn(id), can ? 'primary' : '');
+      const b = button(t('btn.learn'), () => o.onLearn(id), can ? 'primary' : '', hotkey);
       b.disabled = !can;
       c.appendChild(b);
     }
@@ -45,11 +45,12 @@ export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void;
     node.replaceChildren();
     const panel = el('div', 'panel col');
     const head = el('div', 'panel-head');
-    const x = button('×', o.onClose, 'close');
+    const x = button('×', o.onClose, 'close', 'Escape');
     x.setAttribute('aria-label', t('btn.close'));
     head.append(el('h2', '', t('skills.title')), iconStat('star', t('skills.points', { points: h.skillPoints }), h.skillPoints), x);
     panel.append(head, el('p', 'tag', t('skills.how')));
     const ids = Object.keys(SKILLS);
+    let slot = 0;
     (
       [
         ['skills.spells', 'spell'],
@@ -58,7 +59,12 @@ export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void;
     ).forEach(([key, kind]) => {
       panel.appendChild(el('h3', '', t(key)));
       const grid = el('div', 'skills-grid');
-      ids.filter((id) => SKILLS[id].kind === kind).forEach((id) => grid.appendChild(card(h, id)));
+      ids
+        .filter((id) => SKILLS[id].kind === kind)
+        .forEach((id) => {
+          slot += 1;
+          grid.appendChild(card(h, id, slot <= 9 ? String(slot) : undefined));
+        });
       panel.appendChild(grid);
     });
     const combos = activeCombos(h);
@@ -66,22 +72,15 @@ export function show(root: HTMLElement, o: SkillTreeOptions): { refresh(): void;
       panel.appendChild(el('h3', '', t('skills.combos')));
       panel.appendChild(el('p', '', combos.map((c) => t(`combo.${c}`)).join(' · ')));
     }
-    panel.appendChild(button(t('btn.close'), o.onClose, 'primary'));
+    panel.appendChild(button(t('btn.close'), o.onClose, 'primary', 'Escape'));
     node.appendChild(panel);
   };
   render();
   node.addEventListener('click', (e) => {
     if (e.target === node) o.onClose();
   });
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') o.onClose();
-  };
-  window.addEventListener('keydown', onKey);
   return {
     refresh: render,
-    hide: () => {
-      window.removeEventListener('keydown', onKey);
-      hide();
-    },
+    hide,
   };
 }
