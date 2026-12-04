@@ -15,6 +15,13 @@ const ACCENT: Record<RoomId, number> = {
   network: PALETTE.green,
 };
 
+/** Fog depth shared by the dungeon views (walk mode and the room scenes). */
+export const DUNGEON_FOG = { near: 9.5, far: 32 } as const;
+
+/** Warm key and cool fill: the pair every room is lit with. */
+const KEY_WARM = 0xffc27a;
+const FILL_COOL = 0x6f89e0;
+
 const FLOOR_W = 40;
 const FLOOR_D = 30;
 const WALL_H = 22;
@@ -259,9 +266,20 @@ export function createWorld(stage: Stage): World {
     return g;
   };
 
-  const light = new THREE.PointLight(PALETTE.teal, 2.2, 9);
-  light.position.set(0, 2.2, 1.5);
-  root.add(light);
+  const key = new THREE.PointLight(KEY_WARM, 2.3, 10);
+  key.position.set(0.4, 2.4, 1.6);
+  const fill = new THREE.PointLight(FILL_COOL, 1.0, 12);
+  fill.position.set(-1.6, 1.6, 0.4);
+  root.add(key, fill);
+
+  const fog = stage.scene.fog;
+  const baseFog = fog instanceof THREE.Fog ? { near: fog.near, far: fog.far } : null;
+  /** Deepens the fog for a dungeon view and restores it when we leave. */
+  const setFog = (deep: boolean): void => {
+    if (!(fog instanceof THREE.Fog) || !baseFog) return;
+    fog.near = deep ? DUNGEON_FOG.near : baseFog.near;
+    fog.far = deep ? DUNGEON_FOG.far : baseFog.far;
+  };
 
   const crackGroup = new THREE.Group();
   root.add(crackGroup);
@@ -289,6 +307,7 @@ export function createWorld(stage: Stage): World {
   }
 
   function hideRooms(): void {
+    setFog(false);
     rooms.forEach((r) => (r.visible = false));
     crackGroup.clear();
     bossGroup.visible = false;
@@ -342,14 +361,18 @@ export function createWorld(stage: Stage): World {
       h.scale.setScalar(1.9);
       h.position.x = 1.5;
       h.position.z = 0;
-      light.position.set(1.5, 2.4, 2);
+      key.position.set(1.5, 2.4, 2);
+      fill.color.setHex(FILL_COOL);
+      fill.position.set(-0.6, 1.6, 1.2);
     },
     showRoom(room, hero, spots) {
       mode = 'room';
       hideRooms();
+      setFog(true);
       getRoom(room).visible = true;
-      light.color.setHex(ACCENT[room]);
-      light.position.set(0, 2.2, 1.5);
+      key.position.set(0.4, 2.4, 1.6);
+      fill.color.setHex(FILL_COOL).lerp(new THREE.Color(ACCENT[room]), 0.35);
+      fill.position.set(-1.6, 1.6, 0.4);
       const h = setHero(hero.cls, hero.look);
       h.scale.setScalar(1.35);
       h.position.x = -1.5;
@@ -359,6 +382,7 @@ export function createWorld(stage: Stage): World {
     showBoss(hero) {
       mode = 'boss';
       hideRooms();
+      setFog(true);
       const h = setHero(hero.cls, hero.look);
       h.scale.setScalar(1.2);
       h.position.x = -2.0;
@@ -366,8 +390,9 @@ export function createWorld(stage: Stage): World {
       bossGroup.visible = true;
       bossGroup.scale.setScalar(1.9);
       bossGroup.position.set(1.1, 0, -0.2);
-      light.color.setHex(PALETTE.red);
-      light.position.set(1.1, 2.6, 1.5);
+      key.position.set(0.6, 2.6, 1.6);
+      fill.color.setHex(FILL_COOL).lerp(new THREE.Color(PALETTE.red), 0.5);
+      fill.position.set(1.4, 1.8, 1.0);
     },
     setCracks,
     hideAll() {

@@ -4,7 +4,7 @@ import type { HeroClass, RoomId } from '../core/types';
 import { crackMaterial } from './fx';
 import { applyLook, buildModel, buildRiggedHero, type ModelDef, updateWalkRig } from './models';
 import { PALETTE } from './palette';
-import { buildRoom, type SpotView } from './rooms';
+import { buildRoom, DUNGEON_FOG, type SpotView } from './rooms';
 import type { Stage } from './stage';
 import { buildVoxelModel, VOXEL } from './voxel';
 import { chamberZ, ROOM_HALF_D, searchPoints, snapHeading, type Vec2 } from './walkLogic';
@@ -198,6 +198,19 @@ export function createCastle(stage: Stage): Castle {
   const light = new THREE.PointLight(PALETTE.amber, 2.2, 10);
   light.position.set(0, 2.2, 4);
   root.add(light);
+  // cool fill on the other side of the hero, so props and doors keep their shape
+  const fill = new THREE.PointLight(0x6f89e0, 0.9, 11);
+  fill.position.set(-1.4, 1.6, 3);
+  root.add(fill);
+
+  const fog = stage.scene.fog;
+  const baseFog = fog instanceof THREE.Fog ? { near: fog.near, far: fog.far } : null;
+  /** Deepens the fog while the castle is up and restores it on hide. */
+  const setFog = (deep: boolean): void => {
+    if (!(fog instanceof THREE.Fog) || !baseFog) return;
+    fog.near = deep ? DUNGEON_FOG.near : baseFog.near;
+    fog.far = deep ? DUNGEON_FOG.far : baseFog.far;
+  };
 
   const chambers = new Map<number, THREE.Group>();
   const spotGroups = new Map<number, THREE.Group>();
@@ -282,6 +295,7 @@ export function createCastle(stage: Stage): Castle {
     smoothLook.lerp(lookAt, 1 - Math.exp(-LOOK_FOLLOW * dt));
     cam.lookAt(smoothLook);
     light.position.set(heroPos.x, 2.0, heroPos.z + 0.4);
+    fill.position.set(heroPos.x - 1.4, 1.6, heroPos.z - 0.6);
   });
 
   // Mouse: hold a button and drag to orbit the camera around the hero.
@@ -355,6 +369,7 @@ export function createCastle(stage: Stage): Castle {
         o.visible = true;
       });
       root.visible = true;
+      setFog(true);
 
       // snap the chase camera and its look target instead of easing in from the old scene
       yaw = 0;
@@ -373,6 +388,7 @@ export function createCastle(stage: Stage): Castle {
     hide() {
       on = false;
       root.visible = false;
+      setFog(false);
     },
 
     moveHero(pos, nextHeading, walking) {
