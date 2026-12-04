@@ -1,4 +1,5 @@
 import { breachRoll, modsFor, type BoardStats, type Tier } from '../board/breach';
+import type { Plan } from '../board/briefing';
 import { t } from '../i18n';
 import { button, el, layer } from './dom';
 
@@ -16,12 +17,15 @@ const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 export function bonusLines(
   s: BoardStats,
   tr: (k: string, p?: Record<string, string | number>) => string,
+  plan: Plan = 'steady',
 ): string[] {
-  return [
+  const lines = [
     tr('breach.streak', { n: s.best, bonus: signed(Math.min(4, Math.floor(s.best / 3))) }),
     tr('breach.alarm', { n: s.alarm, bonus: signed(-Math.floor(s.alarm / 25)) }),
     tr('breach.hp', { n: s.hpLost, bonus: signed(-s.hpLost) }),
   ];
+  if (plan !== 'steady') lines.push(tr('breach.plan', { plan: tr(`brief.plan.${plan}`) }));
+  return lines;
 }
 
 /** Score the number the 3D dice landed on with the same bands as `breachRoll`. */

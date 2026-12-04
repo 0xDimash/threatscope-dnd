@@ -25,6 +25,25 @@ describe('bonusLines', () => {
   });
 });
 
+describe('bonusLines plan', () => {
+  const trPlan = (k: string, p?: Record<string, string | number>): string =>
+    p?.plan === undefined ? k : `${k}:${p.plan}`;
+
+  it('adds no plan line for the steady plan', () => {
+    expect(bonusLines({ best: 0, alarm: 0, hpLost: 0 }, trPlan)).toHaveLength(3);
+    expect(bonusLines({ best: 0, alarm: 0, hpLost: 0 }, trPlan, 'steady')).toHaveLength(3);
+  });
+
+  it('names the chosen plan when it is not steady', () => {
+    expect(bonusLines({ best: 6, alarm: 0, hpLost: 0 }, trPlan, 'careful')[3]).toBe(
+      'breach.plan:brief.plan.careful',
+    );
+    expect(bonusLines({ best: 0, alarm: 0, hpLost: 0 }, trPlan, 'bold')[3]).toBe(
+      'breach.plan:brief.plan.bold',
+    );
+  });
+});
+
 describe('scoreRoll', () => {
   it('keeps the roll the dice showed', () => {
     expect(scoreRoll(20, 0)).toEqual({ roll: 20, total: 20, tier: 'crit' });
