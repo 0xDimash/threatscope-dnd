@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { chooseClock, layersFor, scheduleAhead, STEP } from './music';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { audioContext } from './sound';
+import { chooseClock, createMusic, layersFor, pickMode, scheduleAhead, STEP } from './music';
+
+vi.mock('./sound', () => ({
+  audioContext: vi.fn(() => null),
+  isMuted: vi.fn(() => false),
+}));
 
 describe('music', () => {
   it('layersFor keeps the kick always on', () => {
@@ -51,5 +57,64 @@ describe('music', () => {
     expect(chooseClock({ state: 'suspended', currentTime: 3 })).toBe('performance');
     expect(chooseClock({ state: 'closed', currentTime: 0 })).toBe('performance');
     expect(chooseClock({ state: 'running', currentTime: 3 })).toBe('audio');
+  });
+
+  it('pickMode treats a suspended context as audio only after a resume', () => {
+    expect(pickMode(null, false)).toBe('performance');
+    expect(pickMode('running', false)).toBe('audio');
+    expect(pickMode('suspended', false)).toBe('performance');
+    expect(pickMode('suspended', true)).toBe('audio');
+    expect(pickMode('closed', true)).toBe('performance');
+  });
+});
+
+describe('createMusic', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(audioContext).mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
+
+  function suspendedContext(): { ctx: AudioContext; resume: () => void } {
+    let settle: () => void = () => {};
+    const ctx = {
+      state: 'suspended',
+      currentTime: 5,
+      resume: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            settle = resolve;
+          }),
+      ),
+    } as unknown as AudioContext;
+    return { ctx, resume: () => settle() };
+  }
+
+  it('does not start until resume settles', async () => {
+    const { ctx, resume } = suspendedContext();
+    vi.mocked(audioContext).mockReturnValue(ctx);
+    const music = createMusic();
+    music.start();
+    expect(music.running).toBe(false);
+    resume();
+    await Promise.resolve();
+    expect(music.running).toBe(true);
+    music.stop();
+  });
+
+  it('stop cancels a start that is still waiting for resume', async () => {
+    const { ctx, resume } = suspendedContext();
+    vi.mocked(audioContext).mockReturnValue(ctx);
+    const music = createMusic();
+    music.start();
+    music.stop();
+    resume();
+    await Promise.resolve();
+    vi.advanceTimersByTime(300);
+    expect(music.running).toBe(false);
   });
 });

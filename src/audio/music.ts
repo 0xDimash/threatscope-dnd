@@ -58,7 +58,12 @@ export function scheduleAhead(
 }
 
 export function chooseClock(ctx: { state: string; currentTime: number } | null): 'audio' | 'performance' {
-  return ctx !== null && ctx.state === 'running' ? 'audio' : 'performance';
+  return pickMode(ctx?.state ?? null, false);
+}
+
+/** Audio time is usable only once the context is (or has become) running. */
+export function pickMode(state: string | null, resumed: boolean): 'audio' | 'performance' {
+  return state === 'running' || (state === 'suspended' && resumed) ? 'audio' : 'performance';
 }
 
 export interface Music {
@@ -111,8 +116,11 @@ function playStep(ctx: AudioContext, time: number, i: number, layers: Layers): v
 
 export function createMusic(): Music {
   let running = false;
+  let starting = false;
   let t0 = 0;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let pending: ReturnType<typeof setTimeout> | null = null;
+  let startId = 0;
   let mode: 'audio' | 'performance' = 'performance';
   let nextTime = 0;
   let layers = layersFor(0, 0);
@@ -140,11 +148,8 @@ export function createMusic(): Music {
     }
   };
 
-  const start = (): void => {
-    if (running) return;
-    const ctx = audioContext();
-    if (ctx && ctx.state === 'suspended') void ctx.resume();
-    mode = chooseClock(ctx);
+  const begin = (ctx: AudioContext | null, resumed: boolean): void => {
+    mode = pickMode(ctx?.state ?? null, resumed);
     running = true;
     const base = clockNow();
     t0 = Math.ceil((base + 0.5) / HOP) * HOP;
@@ -152,8 +157,44 @@ export function createMusic(): Music {
     timer = setInterval(tick, TICK_MS);
   };
 
+  const start = (): void => {
+    if (running || starting) return;
+    // Until the clock is decided, now() must stay on the performance clock.
+    mode = 'performance';
+    const ctx = audioContext();
+    if (!ctx || ctx.state !== 'suspended') {
+      begin(ctx, false);
+      return;
+    }
+    starting = true;
+    const id = ++startId;
+    let settled = false;
+    const finish = (resumed: boolean): void => {
+      if (settled || id !== startId) return;
+      settled = true;
+      starting = false;
+      if (pending !== null) {
+        clearTimeout(pending);
+        pending = null;
+      }
+      begin(ctx, resumed);
+    };
+    // Never wait forever for a browser that may not resolve resume().
+    pending = setTimeout(() => finish(false), 300);
+    void ctx.resume().then(
+      () => finish(true),
+      () => finish(false),
+    );
+  };
+
   const stop = (): void => {
     running = false;
+    starting = false;
+    startId++;
+    if (pending !== null) {
+      clearTimeout(pending);
+      pending = null;
+    }
     if (timer !== null) {
       clearInterval(timer);
       timer = null;
