@@ -48,6 +48,8 @@ let token = 0;
 let sub: HTMLElement | null = null;
 
 export const isVoiceOn = (): boolean => enabled;
+/** True while a clip is playing (used to keep idle chatter from talking over anything). */
+export const isPlaying = (): boolean => current !== null;
 export const getVolume = (): number => volume;
 
 export function setVoiceOn(on: boolean): void {
