@@ -270,20 +270,64 @@ const LEG_KEYS = 'dm';
 
 export type WalkFrameName = 'idle' | 'stepL' | 'stepR';
 
-/** A copy of the sprite with one leg lifted by one voxel (a step). null keeps both legs down. */
-export function poseRows(rows: string[], lift: 'left' | 'right' | null): string[] {
-  if (!lift) return [...rows];
-  const grid = rows.map((r) => [...r]);
-  const mid = Math.floor(rows[0].length / 2);
+/**
+ * A copy of the sprite posed for a step. Every voxel that moves, moves by whole voxels:
+ * the lifted leg goes up one, the hand on the same side goes down one and the other hand up one,
+ * and everything above the legs leans one column toward the planted foot.
+ * Rows are padded by one empty column on each side so a leaning body keeps its voxels.
+ * `null` returns the sprite untouched (the standing pose).
+ */
+export function poseRows(rows: string[], step: 'left' | 'right' | null): string[] {
+  if (!step) return [...rows];
+  const w = rows[0].length;
+  const grid = rows.map((r) => ['.', ...r, '.']);
+  const mid = Math.floor(w / 2) + 1;
   const legStart = rows.length - LEG_ROWS;
+  const sideOf = (x: number): 'left' | 'right' => (x < mid ? 'left' : 'right');
+
+  // 1. the lifted leg moves up one voxel (its foot row becomes free)
   for (let y = legStart; y < rows.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
       const ch = grid[y][x];
-      if (!LEG_KEYS.includes(ch) || x === mid) continue;
-      if ((x < mid) !== (lift === 'left')) continue;
+      if (!LEG_KEYS.includes(ch) || x === mid || sideOf(x) !== step) continue;
       if (grid[y - 1][x] === '.') grid[y - 1][x] = ch;
       grid[y][x] = '.';
     }
+  }
+
+  // 2. hands swing: the hand on the lifted side drops one voxel, the other rises one
+  const handRows = [Math.max(0, legStart - 5), legStart - 1];
+  const hands: Array<[number, number]> = [];
+  for (let y = handRows[0]; y <= handRows[1]; y++) {
+    for (let x = 0; x < grid[y].length; x++) {
+      if (grid[y][x] !== 's') continue;
+      if (x > 2 && x < grid[y].length - 3) continue; // skin in the middle is the face
+      hands.push([y, x]);
+    }
+  }
+  // move the lower ones first when going down and the upper ones first when going up, so none collide
+  for (const down of [true, false]) {
+    const side = down ? step : step === 'left' ? 'right' : 'left';
+    const mine = hands.filter(([, x]) => sideOf(x) === side).sort((p, q) => (down ? q[0] - p[0] : p[0] - q[0]));
+    for (const [y, x] of mine) {
+      const ty = y + (down ? 1 : -1);
+      if (ty < 0 || ty >= legStart || grid[ty][x] !== '.') continue;
+      grid[ty][x] = 's';
+      grid[y][x] = '.';
+    }
+  }
+
+  // 3. the upper body leans one column toward the planted foot
+  const dx = step === 'left' ? 1 : -1;
+  for (let y = 0; y < legStart; y++) {
+    const row = grid[y];
+    const moved = row.map(() => '.');
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === '.') continue;
+      const nx = x + dx;
+      if (nx >= 0 && nx < row.length) moved[nx] = row[x];
+    }
+    grid[y] = moved;
   }
   return grid.map((r) => r.join(''));
 }
@@ -326,9 +370,7 @@ export function buildRiggedHero(cls: HeroClass): THREE.Group {
 }
 
 /** Seconds each walk frame stays on screen. */
-export const FRAME_TIME = 0.13;
-/** Lean of the body on a step, in radians. */
-export const LEAN = 0.09;
+export const FRAME_TIME = 0.14;
 /** How far the whole body rises on the passing frames, in voxels. */
 export const BOB_VOXELS = 1;
 
@@ -356,10 +398,6 @@ export function updateWalkRig(group: THREE.Group, dt: number, walking: boolean):
     rig.frames[pose.frame].visible = true;
     rig.current = pose.frame;
   }
-  // the body hops on the passing frames and leans toward the planted foot on the steps
-  const lean = pose.frame === 'stepL' ? LEAN : pose.frame === 'stepR' ? -LEAN : 0;
-  group.children.forEach((c) => {
-    c.position.y = pose.lift * 0.1;
-    c.rotation.z = lean;
-  });
+  // the body hops one voxel on the passing frames
+  group.children.forEach((c) => (c.position.y = pose.lift * 0.1));
 }

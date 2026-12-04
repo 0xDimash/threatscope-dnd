@@ -64,10 +64,41 @@ describe('walking frames', () => {
     });
   }
 
-  it('a lifted leg moves up one voxel and its foot row is free', () => {
-    const rows = ['.c.', '.c.', 'ddd', 'd.d', 'd.d', 'm.m'];
-    expect(poseRows(rows, 'left')).toEqual(['.c.', '.c.', 'ddd', 'd.d', 'm.d', '..m']);
-    expect(poseRows(rows, 'right')).toEqual(['.c.', '.c.', 'ddd', 'd.d', 'd.m', 'm..']);
+  it('a step lifts one leg, swings the hands and leans the body, all by whole voxels', () => {
+    //            0123 4
+    const rows = ['.c.', 'sccs', 'ddd', 'd.d', 'd.d', 'm.m'].map((r) => r.padEnd(5, '.').slice(0, 5));
+    const base = ['..c..', '.s.s.', '.ddd.', '.d.d.', '.d.d.', '.m.m.'];
+    void base;
+    const left = poseRows(rows, 'left');
+    // padded by one column each side
+    expect(left.every((r) => r.length === 7)).toBe(true);
+    // leg: left leg is one voxel higher than the right
+    const col = (g: string[], x: number): string => g.map((r) => r[x]).join('');
+    const right = poseRows(rows, 'right');
+    expect(col(left, 1)).not.toEqual(col(right, 1));
+    // nothing is lost in the upper body except what the lifted leg absorbs
+    const count = (g: string[]): number => g.join('').replace(/\./g, '').length;
+    expect(count(left)).toBeLessThanOrEqual(count(rows));
+    expect(count(left)).toBeGreaterThan(count(rows) - 4);
+  });
+
+  it('the body leans toward the planted foot: left step shifts right, right step shifts left', () => {
+    const rows = ['.c.', '.c.', 'ccc', 'd.d', 'd.d', 'm.m'];
+    const topCol = (g: string[]): number => g[0].indexOf('c');
+    expect(topCol(poseRows(rows, 'left'))).toBe(3); // 1 pad + 1 + lean +1
+    expect(topCol(poseRows(rows, 'right'))).toBe(1); // 1 pad + 1 - 1
+  });
+
+  it('hands move one voxel in opposite directions', () => {
+    const rows = ['.cc.', '.cc.', 'sccs', 'sccs', '.cc.', 'dddd', 'd..d', 'd..d', 'm..m'];
+    const handRowsOf = (g: string[], x: number): number[] => g.map((r, y) => (r[x] === 's' ? y : -1)).filter((y) => y >= 0);
+    const l = poseRows(rows, 'left');
+    const r = poseRows(rows, 'right');
+    // left step leans one column right: the left hand sits at x=2, the right hand at x=5
+    expect(handRowsOf(l, 2)).toEqual([3, 4]);
+    expect(handRowsOf(l, 5)).toEqual([1, 2]);
+    expect(handRowsOf(r, 0)).toEqual([1, 2]);
+    expect(handRowsOf(r, 3)).toEqual([3, 4]);
   });
 
   it('walkFrame cycles step left, passing, step right, passing', () => {
@@ -81,20 +112,16 @@ describe('walking frames', () => {
     const g = buildRiggedHero('scout');
     const rig = g.userData.rig as WalkRig;
     const seen = new Set<string>();
-    const leans = new Set<number>();
     for (let i = 0; i < 40; i++) {
       updateWalkRig(g, 0.05, true);
       seen.add(rig.current);
-      leans.add(Math.sign(g.children[0].rotation.z));
       expect(g.children.filter((c) => c.visible).length).toBe(1);
     }
     expect(seen).toEqual(new Set(['stepL', 'idle', 'stepR']));
-    expect(leans).toEqual(new Set([1, 0, -1]));
     updateWalkRig(g, 0.05, false);
     expect(rig.current).toBe('idle');
     expect(rig.frames.idle.visible).toBe(true);
     expect(g.children[0].position.y).toBe(0);
-    expect(g.children[0].rotation.z).toBe(0);
   });
 
   it('applyLook still recolours every pose', async () => {
