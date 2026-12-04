@@ -113,8 +113,6 @@ function makeDice(): HTMLElement {
   return cube;
 }
 
-const ease = (p: number): number => 1 - Math.pow(1 - p, 3);
-
 export type RollKind = '' | 'crit' | 'fail';
 
 /** Shows the roll. Resolves when the dice has landed and the number is on its way to the side. */
@@ -139,22 +137,32 @@ export function rollOverlay(root: HTMLElement, value: number, kind: RollKind = '
   // the face that shows `value` ends up facing the viewer, upright: that is the transpose
   const final = [land[0], land[3], land[6], land[1], land[4], land[7], land[2], land[5], land[8]];
   const axis = norm([0.6, 1, 0.35]);
-  const startX = Math.max(window.innerWidth * 0.55, 320);
-  const spinTurns = 5.5 * Math.PI;
+  const startX = Math.max(window.innerWidth * 0.6, 340);
+  const spinTurns = 7 * Math.PI;
+  const CLOSE = 1.55; // how big (close to the camera) it gets while it settles
 
-  const setPose = (p: number): void => {
-    const k = ease(p);
-    const angle = spinTurns * Math.pow(1 - p, 2.2);
-    const bounce = Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p) * 70;
-    const x = (1 - k) * startX;
-    const scale = 0.55 + 0.45 * Math.min(1, p * 1.6);
-    holder.style.transform = `translate3d(${x}px, ${-bounce}px, 0) scale(${scale})`;
+  const draw = (x: number, scale: number, angle: number): void => {
+    holder.style.transform = `translate3d(${x}px, 0, 0) scale(${scale})`;
     cube.style.transform = css(mul(axisAngle(axis, angle), final));
+  };
+
+  // 1. in from the left: fast spin, coming closer, spin slowing down
+  const IN = 1900;
+  const flyIn = (p: number): void => {
+    const k = 1 - Math.pow(1 - p, 3);
+    draw(-(1 - k) * startX, 0.45 + (CLOSE - 0.45) * k, spinTurns * Math.pow(1 - p, 2.4));
+  };
+  // 2. away to the right: speeds up, a last quarter turn, a little closer still
+  const OUT = 650;
+  const flyOut = (p: number): void => {
+    const k = p * p * p;
+    draw(k * startX * 1.2, CLOSE + 0.35 * k, k * Math.PI * 1.5);
+    holder.style.opacity = String(1 - Math.max(0, p - 0.7) / 0.3);
   };
 
   return new Promise<void>((resolve) => {
     const finish = (): void => {
-      // the number pops out of the dice, then flies to the side and stays there
+      // the number pops out of the dice and flies to the side, where it stays for a while
       memo.style.visibility = 'visible';
       const to = memo.querySelector('b')!.getBoundingClientRect();
       const from = pop.getBoundingClientRect();
@@ -163,45 +171,55 @@ export function rollOverlay(root: HTMLElement, value: number, kind: RollKind = '
       const shrink = Math.max(0.2, to.height / Math.max(1, from.height));
       memo.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], {
         duration: 400,
-        delay: 450,
+        delay: 650,
         easing: 'ease-out',
         fill: 'both',
       });
       pop.animate(
         [
           { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0, offset: 0 },
-          { transform: 'translate(-50%, -50%) scale(1.35)', opacity: 1, offset: 0.3 },
-          { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.5 },
+          { transform: 'translate(-50%, -50%) scale(1.3)', opacity: 1, offset: 0.35 },
+          { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.55 },
           { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${shrink})`, opacity: 0.9, offset: 1 },
         ],
-        { duration: 1000, easing: 'ease-in-out', fill: 'forwards' },
+        { duration: 1100, easing: 'ease-in-out', fill: 'forwards' },
       );
-      holder.animate(
-        [
-          { transform: holder.style.transform, opacity: 1 },
-          { transform: `${holder.style.transform} translateY(-30px) scale(0.6)`, opacity: 0 },
-        ],
-        { duration: 700, delay: 650, easing: 'ease-in', fill: 'forwards' },
-      );
-      window.setTimeout(() => stage.remove(), 1700);
+      window.setTimeout(() => stage.remove(), 1500);
       memo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 5200, fill: 'forwards' });
       window.setTimeout(() => memo.remove(), 5900);
-      window.setTimeout(resolve, 600);
     };
 
     if (reduced()) {
-      setPose(1);
-      window.setTimeout(finish, 250);
+      draw(0, CLOSE, 0);
+      window.setTimeout(() => {
+        finish();
+        window.setTimeout(resolve, 400);
+      }, 250);
       return;
     }
     const t0 = performance.now();
-    const TUMBLE = 1700;
     const step = (now: number): void => {
       if (!stage.isConnected) return resolve();
-      const p = Math.min(1, (now - t0) / TUMBLE);
-      setPose(p);
-      if (p < 1) requestAnimationFrame(step);
-      else window.setTimeout(finish, 350); // let the number sit on the dice for a beat
+      const ms = now - t0;
+      if (ms < IN) {
+        flyIn(ms / IN);
+      } else if (ms < IN + 500) {
+        flyIn(1); // rest, facing the camera, while the number pops out
+        if (!memo.dataset.popped) {
+          memo.dataset.popped = '1';
+          finish();
+        }
+      } else if (ms < IN + 500 + OUT) {
+        flyOut((ms - IN - 500) / OUT);
+        if (!stage.dataset.freed) {
+          stage.dataset.freed = '1';
+          resolve(); // the game can go on while the dice leaves
+        }
+      } else {
+        holder.style.opacity = '0';
+        return;
+      }
+      requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
