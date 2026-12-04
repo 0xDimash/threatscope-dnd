@@ -515,3 +515,8 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 .pause-panel { width: min(26em, 86vw); }
 .pause-panel .btn { width: 100%; }
 .pause-panel .muted { margin-top: -0.3em; }
+
+.keycap { align-self: center; min-width: 11em; padding: 0.55em 2em; border: 3px solid var(--edge); border-bottom-width: 7px; background: #0b2a4a; color: var(--text); font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; animation: keycap-hint 1.1s ease-in-out infinite; }
+.keycap.pressed { animation: keycap-press 0.18s ease-out; }
+@keyframes keycap-hint { 0%, 100% { border-color: var(--edge); transform: translateY(0); } 50% { border-color: var(--teal); transform: translateY(2px); } }
+@keyframes keycap-press { 0% { border-bottom-width: 2px; transform: translateY(5px); background: var(--teal); } 100% { border-bottom-width: 7px; transform: translateY(0); } }

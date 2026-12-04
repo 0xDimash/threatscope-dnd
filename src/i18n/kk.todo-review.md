@@ -471,3 +471,5 @@ Machine drafts, need a native speaker.
 - pause.exit: Басты мәзірге шығу
 - pause.quit: Ойыннан шығу
 >>>>>>> origin/main
+
+- task.key.space: Бос орын (draft, key cap label for the timing task)

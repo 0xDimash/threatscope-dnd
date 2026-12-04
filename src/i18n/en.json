@@ -105,6 +105,7 @@
   "task.title.timing": "Patch timing",
   "task.title.sequence": "Signal relay",
   "task.hint.phish": "Pick the suspicious message. A wrong pick raises Alert and deals a new round.",
+  "task.key.space": "Space",
   "task.hint.timing": "Press Space when the marker is inside the green zone, three times.",
   "task.hint.sequence": "Watch the arrows, then repeat them with the arrow keys.",
   "task.ok": "Hit!",
