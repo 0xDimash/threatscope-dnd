@@ -3,13 +3,12 @@
  * with no beat to hit, no alarm and no patrols. Stored like the other switches (localStorage, in-memory fallback).
  */
 
-/** `sync` is the rhythm board with a beat that follows the player's own rhythm. */
-export type Level = 'normal' | 'easy' | 'sync';
+export type Level = 'normal' | 'easy';
 
 const KEY = 'tsdnd.level';
 
 export function parseLevel(v: unknown): Level {
-  return v === 'easy' || v === 'sync' ? v : 'normal';
+  return v === 'easy' ? 'easy' : 'normal';
 }
 
 let level: Level = 'normal';
@@ -32,6 +31,33 @@ export function setLevel(next: Level): void {
   loaded = true;
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, next);
+  } catch {
+    // keep in-memory value
+  }
+}
+
+const SYNC_KEY = 'tsdnd.syncRhythm';
+let sync = false;
+let syncLoaded = false;
+
+/** Hard level only: the beat follows the player's own rhythm instead of the music's. Off by default. */
+export function getSyncRhythm(): boolean {
+  if (!syncLoaded) {
+    syncLoaded = true;
+    try {
+      if (typeof localStorage !== 'undefined') sync = localStorage.getItem(SYNC_KEY) === '1';
+    } catch {
+      // keep the default
+    }
+  }
+  return sync;
+}
+
+export function setSyncRhythm(on: boolean): void {
+  sync = on;
+  syncLoaded = true;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(SYNC_KEY, on ? '1' : '0');
   } catch {
     // keep in-memory value
   }

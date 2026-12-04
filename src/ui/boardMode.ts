@@ -1,7 +1,7 @@
 import type { Music } from '../audio/music';
 import { play } from '../audio/sound';
 import { HOP, hopDelay, phase } from '../board/beat';
-import { getLevel } from '../board/level';
+import { getLevel, getSyncRhythm } from '../board/level';
 import { createSyncGrid, type SyncGrid } from '../board/sync';
 import type { BoardStats } from '../board/breach';
 import { generateBoard, MAX_MARKS, same, type Board, type Dir } from '../board/board';
@@ -221,7 +221,7 @@ export function createBoardMode(
   /** The game needs a real t0, which music.start() may set a moment after the call. */
   const ensureGame = (): void => {
     if (game || !board || !on || music.t0 <= 0) return;
-    grid = getLevel() === 'sync' ? createSyncGrid(music.t0) : null;
+    grid = !easy && getSyncRhythm() ? createSyncGrid(music.t0) : null;
     game = createBoardGame(board, music.t0, Math.random, easy, grid ?? undefined);
     // The last mission's alarm carries in, so trap saves start hotter too.
     game.run.alarm = startAlarm;
@@ -426,7 +426,7 @@ export function createBoardMode(
       padButton('right', '→', t('board.pad.right')),
     );
 
-    hint = el('div', 'walk-hint', t(easy ? 'board.hintEasy' : getLevel() === 'sync' ? 'board.hintSync' : 'board.hint'));
+    hint = el('div', 'walk-hint', t(easy ? 'board.hintEasy' : getSyncRhythm() ? 'board.hintSync' : 'board.hint'));
     ui.node.append(top, judge, compassBox, prompt, bar, pad, acts, hint);
     hintTimer = window.setTimeout(clearHint, HINT_MS);
   };

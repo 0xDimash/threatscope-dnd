@@ -1,7 +1,7 @@
 import type { Lang } from '../core/types';
 import { isMuted, setMuted } from '../audio/sound';
 import * as voice from '../audio/voice';
-import { getLevel, setLevel } from '../board/level';
+import { getLevel, getSyncRhythm, setLevel, setSyncRhythm } from '../board/level';
 import { getLang, setLang, t } from '../i18n';
 import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
 import { getQuality, setQuality } from '../render/quality';
@@ -140,7 +140,6 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
         [
           ['easy', t('settings.level.easy')],
           ['normal', t('settings.level.normal')],
-          ['sync', t('settings.level.sync')],
         ],
         getLevel(),
         (v) => {
@@ -151,6 +150,18 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
       ),
       t('settings.levelNote'),
     ),
+    ...(getLevel() === 'normal'
+      ? [
+          row(
+            t('settings.sync'),
+            toggle(getSyncRhythm(), t('settings.sync'), (v) => {
+              setSyncRhythm(v);
+              render();
+            }),
+            t('settings.syncNote'),
+          ),
+        ]
+      : []),
     row(
       t('settings.walk'),
       toggle(isWalkEnabled(), t('settings.walk'), (v) => {

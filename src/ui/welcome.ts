@@ -60,7 +60,7 @@ export function show(root: HTMLElement, o: { onLang?(l: Lang): void; onDone(): v
         render();
       }, t('settings.textLang')),
       el('div', 'set-label', t('settings.level')),
-      seg<Level>([['easy', t('settings.level.easy')], ['normal', t('settings.level.normal')], ['sync', t('settings.level.sync')]], level, (v) => {
+      seg<Level>([['easy', t('settings.level.easy')], ['normal', t('settings.level.normal')]], level, (v) => {
         setLevel(v);
         render();
       }, t('settings.level')),

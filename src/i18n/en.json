@@ -455,7 +455,7 @@
   "settings.level": "Level",
   "settings.level.normal": "Hard (rhythm)",
   "settings.level.easy": "Easy (just walk)",
-  "settings.levelNote": "Easy has no rhythm: walk one square per press, with no alarm and no patrols. Applies to the next board. Sync keeps the rhythm but follows yours.",
+  "settings.levelNote": "Easy has no rhythm: walk one square per press, with no alarm and no patrols. Applies to the next board.",
   "board.hintEasy": "Arrow keys or WASD to walk, E to talk. Tap or swipe on touch. No rhythm: take your time.",
   "loading.engine": "Waking the engine...",
   "loading.world": "Building the world...",
@@ -513,6 +513,7 @@
   "link.bonus": "+1 Token, +25 gold",
   "link.bonusNote": "Opening each link for the first time gives a bonus.",
   "link.gained": "Thanks! +{tokens} Token, +{gold} gold",
-  "settings.level.sync": "Sync (your rhythm)",
-  "board.hintSync": "The beat follows you: find your own rhythm and keep it. A stray press costs you, but the beat learns."
+  "board.hintSync": "The beat follows you: find your own rhythm and keep it. A stray press costs you, but the beat learns.",
+  "settings.sync": "Follow my rhythm",
+  "settings.syncNote": "Hard only. The beat learns your own rhythm, so a steady player hits Perfect on their own beat. Stray presses still miss."
 }
