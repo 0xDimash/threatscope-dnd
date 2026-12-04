@@ -256,3 +256,7 @@ All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*,
 - walk.search: Іздеу
 - walk.hint: WASD — жүру, Shift — жүгіру, E — әрекет
 - walk.gate: Зынданға кіру
+
+## Offline cache (src/content/cache/kk.json)
+
+All 12 contracts (story, worry), 12 Oracle lines and 8 boss lines were drafted by AI on 2026-12-04 and need a native speaker. Check first: "Жасанды дауыс", "Дрондары қала бойынша...", and the boss lines.
