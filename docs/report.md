@@ -3,7 +3,7 @@
 Dungeon Game Jam SU 2026. Team: Pazun (design, front-end, art), Dimash (cybersecurity, logic, AI).
 Repository: https://github.com/0xDimash/threatscope-dnd  ·  itch.io: TODO
 
-Export to PDF/DOCX at the end (5–15 screenshots required). Items marked `SCREENSHOT` need a capture; `TODO` needs a fact from the team.
+Export to PDF/DOCX at the end (5–15 screenshots required). Items marked `TODO` need a fact from the team.
 
 ## 1. The game in one paragraph
 
@@ -21,25 +21,42 @@ A voxel fantasy adventure where a good hacker finds weak spots in fictional comp
 | Warding | Guard Runes |
 | Enchanted item | ThreatScope Lens |
 
-`SCREENSHOT 1:` title screen with language choice. `SCREENSHOT 2:` skill tree with a curse visible.
+![Title screen with language choice](screenshots/01-title.png)
+
+![Skill tree with a curse (AI Scout: Hallucination)](screenshots/02-skills.png)
 
 ## 3. Secret words and where they are in play
 
 | Word | Mechanic | Screenshot |
 | --- | --- | --- |
-| Algorithm | boss fight: ordered response cards | SCREENSHOT 3 |
-| Auction | report or sell a weak spot | SCREENSHOT 4 |
-| Decryption | Data Vault cipher puzzle | SCREENSHOT 5 |
-| Ricochet | boss attack bounces between rooms as arcs | SCREENSHOT 6 |
+| Algorithm | boss fight: ordered response cards | ![Boss](screenshots/03-boss.png) |
+| Auction | report or sell a weak spot | ![Auction](screenshots/04-auction.png) |
+| Decryption | Data Vault cipher puzzle | ![Cipher](screenshots/05-cipher.png) |
+| Ricochet | boss attack bounces between rooms as arcs | ![Ricochet arcs in the Lens](screenshots/06-ricochet.png) |
+
+Where each word is a real mechanic (checked in the code on 2026-12-04):
+
+- **Algorithm**: `resolveBoss()` in `src/core/boss.ts` scores the player's ordered cards against the canonical order detect, block, fix, recover; each correct card cuts the damage by 25%. The cards are chosen in `src/ui/bossScreen.ts`.
+- **Auction**: `sell()` and `report()` in `src/core/auction.ts`, dispatched from `src/core/game.ts` (`'sell'` and `'report'` actions). Selling pays gold and Greed but marks the room as compromised for the boss; the offer panel is `src/ui/auction.ts`.
+- **Decryption**: `cipherPuzzle()` and `checkCipherAnswer()` in `src/ui/cipher.ts` (a Caesar shift the player undoes), shown at the Data Vault door by `src/ui/cipherScreen.ts`. Quick Mission skips the vault, so the cipher appears in New Game only.
+- **Ricochet**: every sold room becomes an entry point and the attack hops forward with 30/20/10 base damage (`resolveBoss()` in `src/core/boss.ts`). The same hops are drawn as arcs by `buildFacts()` in `src/core/lens.ts` and `src/render/arcs.ts`, visible in the ThreatScope Lens view. The boss result screen lists the hits as text; the arcs are not drawn there.
 
 ## 4. Gameplay walkthrough
 
-1. Hero builder (`SCREENSHOT 7`)
+1. Hero builder
+
+   ![Hero builder](screenshots/07-hero.png)
 2. Contract screen
-3. Walkable castle and room search with the d20 (`SCREENSHOT 8`)
+3. Walkable castle and room search with the d20
+
+   ![Walkable castle with the Search prompt](screenshots/08-walk.png)
 4. Weak spot found, report or sell
-5. ThreatScope Lens and Ask the Lens (`SCREENSHOT 9`)
-6. Boss and end screen with "5 habits for tomorrow" (`SCREENSHOT 10`)
+5. ThreatScope Lens and Ask the Lens
+
+   ![Lens](screenshots/09-lens.png)
+6. Boss and end screen with "5 habits for tomorrow"
+
+   ![End screen](screenshots/10-end.png)
 
 ## 5. AI use
 
