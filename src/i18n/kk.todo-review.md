@@ -289,7 +289,7 @@ Mira is the guild scribe. Machine drafts, need a native speaker.
 Machine drafts, need a native speaker.
 
 - world.talk: Сөйлесу
-- world.hint: WASD — жүру, Shift — жүгіру, E — сөйлесу. Көрсеткімен қақпаға бар.
+- world.hint: WASD — жүру, Shift — жүгіру, E — сөйлесу, Q/R немесе тінтуір — камераны бұру. Көрсеткімен қақпаға бар.
 - world.compass.gate: Қақпа
 - world.compass.village: Ауыл
 - world.missionActive: Тапсырмаң қақпада күтіп тұр. Көрсеткіні ізде.
@@ -299,3 +299,10 @@ Machine drafts, need a native speaker.
 - npc.thinking: Мира келісіміңді жазып жатыр...
 - npc.quick: Шағын жұмыс: үш бөлме, үш әлсіз жер.
 - end.backToVillage: Ауылға оралу
+
+## NPC chat
+
+Machine drafts, need a native speaker.
+
+- npc.ask: Сұрау
+- npc.askPlaceholder: Мирадан бірдеңе сұра...

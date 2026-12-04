@@ -257,7 +257,7 @@
   "settings.key.offline": "Офлайн режим қосулы.",
   "settings.key.web": "Браузер нұсқасы: серверде ANTHROPIC_API_KEY орнат.",
   "world.talk": "Сөйлесу",
-  "world.hint": "WASD — жүру, Shift — жүгіру, E — сөйлесу. Көрсеткімен қақпаға бар.",
+  "world.hint": "WASD — жүру, Shift — жүгіру, E — сөйлесу, Q/R немесе тінтуір — камераны бұру. Көрсеткімен қақпаға бар.",
   "world.compass.gate": "Қақпа",
   "world.compass.village": "Ауыл",
   "world.missionActive": "Тапсырмаң қақпада күтіп тұр. Көрсеткіні ізде.",
@@ -266,5 +266,7 @@
   "npc.leave": "Қазір емес",
   "npc.thinking": "Мира келісіміңді жазып жатыр...",
   "npc.quick": "Шағын жұмыс: үш бөлме, үш әлсіз жер.",
-  "end.backToVillage": "Ауылға оралу"
+  "end.backToVillage": "Ауылға оралу",
+  "npc.ask": "Сұрау",
+  "npc.askPlaceholder": "Мирадан бірдеңе сұра..."
 }

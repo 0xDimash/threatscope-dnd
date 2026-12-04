@@ -240,6 +240,7 @@ export function startGame(root: HTMLElement, onlineAi: Ai): void {
           missions += 1;
           worldMode.setMission(gatePlacement(worldSeed + missions, NPC_POS));
         },
+        onAsk: (q) => ai().npcChat(lang(), q).then((l) => l.text),
         onLeave: () => {
           dialog.hide();
           talking = false;

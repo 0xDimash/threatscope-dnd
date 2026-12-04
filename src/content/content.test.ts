@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NPC_GREETINGS } from '../ai/fallback';
+import { NPC_CHAT, NPC_GREETINGS } from '../ai/fallback';
 import { BOSS_STEPS, BossMoveSchema, ContractSchema, OracleLineSchema } from '../ai/schemas';
 import { CATALOG } from '../core/dungeon';
 import en from './cache/en.json';
@@ -62,6 +62,20 @@ describe('NPC greetings', () => {
       for (const line of NPC_GREETINGS[lang]) {
         expect(line.length, line).toBeGreaterThanOrEqual(3);
         expect(line.length, line).toBeLessThanOrEqual(280);
+        expect(line, line).not.toMatch(BANNED_EN);
+        expect(line, line).not.toMatch(BANNED_CYR);
+      }
+    });
+  }
+});
+
+describe('NPC chat lines', () => {
+  for (const lang of langs) {
+    it(`${lang}: lines are short, readable and contain no exploit steps`, () => {
+      expect(NPC_CHAT[lang].length).toBeGreaterThanOrEqual(4);
+      for (const line of NPC_CHAT[lang]) {
+        expect(line.length, line).toBeGreaterThanOrEqual(3);
+        expect(line.length, line).toBeLessThanOrEqual(240);
         expect(line, line).not.toMatch(BANNED_EN);
         expect(line, line).not.toMatch(BANNED_CYR);
       }

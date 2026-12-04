@@ -23,6 +23,9 @@ function echoAi(
     npc: async () => {
       throw new Error('not used')
     },
+    npcChat: async () => {
+      throw new Error('not used')
+    },
     askLens: async (lang, question, facts) => {
       sent.push({ lang, question, facts })
       return { text: text ? text(question) : question, highlightRooms: [] }

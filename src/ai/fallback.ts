@@ -107,10 +107,35 @@ export const NPC_GREETINGS: Record<Lang, string[]> = {
   ],
 }
 
+export const NPC_CHAT: Record<Lang, string[]> = {
+  en: [
+    'Look for weak spots in every room. A careful search turns a small hole into a lesson.',
+    'Report what you find: trust and XP grow. Selling pays gold, but the bad hacker learns too.',
+    'The gate waits past the village. Follow the compass arrow, and the beacon will guide you home.',
+    'The ThreatScope Lens shows where the risk is highest. Spend a Token when you feel lost.',
+  ],
+  kk: [
+    'Әр бөлмеде әлсіз жерлерді ізде. Мұқият іздеу кішкене саңылауды сабаққа айналдырады.',
+    'Тапқаныңды хабарла: сенім мен тәжірибе өседі. Сату алтын әкеледі, бірақ жаман хакер де біледі.',
+    'Қақпа ауылдың артында күтіп тұр. Көрсеткіні ізде, шам сені үйге қайтарады.',
+    'ThreatScope Lens қай жерде қауіп үлкен екенін көрсетеді. Адасып қалсаң, бір Токен жұмса.',
+  ],
+  ru: [
+    'Ищи слабые места в каждой комнате. Внимательный поиск превращает маленькую дыру в урок.',
+    'Сообщай о находках: растут доверие и опыт. Продажа даёт золото, но и плохой хакер узнаёт.',
+    'Ворота ждут за деревней. Иди за стрелкой, а маяк укажет путь домой.',
+    'Линза ThreatScope показывает, где риск выше всего. Потрать Токен, если потерялся.',
+  ],
+}
+
 export function fallbackContract(lang: Lang, seed: number): Contract {
   const contract = pick(validContracts(lang), seed)
 
   return { ...contract, spots: [...contract.spots] }
+}
+
+export function fallbackNpcChat(lang: Lang, question: string): OracleLine {
+  return { text: pick(NPC_CHAT[lang], hashString(question)) }
 }
 
 export function fallbackOracle(lang: Lang, event: string): OracleLine {

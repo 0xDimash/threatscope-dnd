@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CATALOG } from '../core/dungeon'
-import { fallbackContract, fallbackNpc } from './fallback'
+import { fallbackContract, fallbackNpc, fallbackNpcChat } from './fallback'
 import { withPolicy } from './policy'
 import { createAi, type Transport } from './roles'
 import {
@@ -268,6 +268,68 @@ describe('npc role', () => {
     const ai = createAi(async () => valid)
 
     await expect(ai.npc('en', 4)).resolves.toEqual(valid)
+  })
+})
+
+describe('npcChat role', () => {
+  it('returns schema-valid offline text in every language', async () => {
+    for (const lang of ['en', 'kk', 'ru'] as const) {
+      for (const question of [
+        'where is the gate?',
+        'should I report or sell?',
+        'how do I find weak spots?',
+        'what does the lens do?',
+      ]) {
+        const line = await createAi(null).npcChat(lang, question)
+
+        expect(OracleLineSchema.safeParse(line).success, `${lang}:${question}`).toBe(true)
+      }
+    }
+  })
+
+  it('falls back on every malformed reply', async () => {
+    const replies: unknown[] = [
+      {},
+      { text: '' },
+      { text: 'a'.repeat(5000) },
+      'plain string',
+    ]
+
+    for (const reply of replies) {
+      const ai = createAi(async () => reply)
+      await expect(ai.npcChat('en', 'hello')).resolves.toEqual(fallbackNpcChat('en', 'hello'))
+    }
+  })
+
+  it('falls back when the transport never resolves', async () => {
+    vi.useFakeTimers()
+
+    try {
+      const pending = createAi(() => new Promise(() => undefined)).npcChat('en', 'hello')
+
+      await vi.advanceTimersByTimeAsync(6000)
+
+      await expect(pending).resolves.toEqual(fallbackNpcChat('en', 'hello'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('passes the question to the transport and trims it to 200 characters', async () => {
+    const calls: Array<{ role: string; payload: unknown }> = []
+    const ai = createAi(async (role, payload) => {
+      calls.push({ role, payload })
+      return { text: 'ok' }
+    })
+
+    await ai.npcChat('kk', 'q'.repeat(500))
+
+    expect(calls[0].role).toBe('npcChat')
+    expect(calls[0].payload).toEqual({ lang: 'kk', question: 'q'.repeat(200) })
+  })
+
+  it('picks fallback lines deterministically by question', () => {
+    expect(fallbackNpcChat('en', 'gate')).toEqual(fallbackNpcChat('en', 'gate'))
   })
 })
 

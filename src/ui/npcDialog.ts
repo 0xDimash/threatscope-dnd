@@ -10,7 +10,7 @@ export interface NpcDialogView {
 export function show(
   root: HTMLElement,
   v: NpcDialogView,
-  h: { onAccept(): void; onLeave(): void },
+  h: { onAccept(): void; onLeave(): void; onAsk?(question: string): Promise<string> },
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center dim');
   const panel = el('div', 'panel col npc-panel');
@@ -23,6 +23,40 @@ export function show(
     );
   } else if (v.note) {
     panel.append(el('p', 'muted', v.note));
+  }
+  const ask = h.onAsk;
+  if (ask) {
+    const input = el('input');
+    input.type = 'text';
+    input.maxLength = 200;
+    input.placeholder = t('npc.askPlaceholder');
+    const reply = el('p', 'muted npc-reply', '');
+    let asking = false;
+    const send = async (): Promise<void> => {
+      const question = input.value.trim();
+      if (asking || !question) return;
+      asking = true;
+      input.disabled = true;
+      askBtn.disabled = true;
+      reply.textContent = t('npc.thinking');
+      try {
+        reply.textContent = await ask(question);
+        reply.classList.remove('muted');
+      } catch {
+        reply.textContent = '';
+      }
+      asking = false;
+      input.disabled = false;
+      askBtn.disabled = false;
+    };
+    const askBtn = button(t('npc.ask'), () => void send(), 'primary');
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') void send();
+    });
+    input.style.flex = '1 1 12em';
+    const chatRow = el('div', 'row npc-ask');
+    chatRow.append(input, askBtn);
+    panel.append(chatRow, reply);
   }
   const row = el('div', 'row');
   row.append(button(t('contract.accept'), h.onAccept, 'primary'), button(t('npc.leave'), h.onLeave));

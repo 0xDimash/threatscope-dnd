@@ -257,7 +257,7 @@
   "settings.key.offline": "Offline mode is on.",
   "settings.key.web": "Browser build: set ANTHROPIC_API_KEY on the server.",
   "world.talk": "Talk",
-  "world.hint": "WASD to move, Shift to run, E to talk. Follow the arrow to the gate.",
+  "world.hint": "WASD to move, Shift to run, E to talk, Q/R or drag to turn the camera. Follow the arrow to the gate.",
   "world.compass.gate": "Gate",
   "world.compass.village": "Village",
   "world.missionActive": "Your mission is waiting at the gate. Follow the arrow.",
@@ -266,5 +266,7 @@
   "npc.leave": "Not now",
   "npc.thinking": "Mira is writing your contract...",
   "npc.quick": "A small job: three rooms, three weak spots.",
-  "end.backToVillage": "Back to the village"
+  "end.backToVillage": "Back to the village",
+  "npc.ask": "Ask",
+  "npc.askPlaceholder": "Ask Mira something..."
 }
