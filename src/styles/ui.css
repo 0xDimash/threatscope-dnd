@@ -846,3 +846,8 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 /* the settings gear: one small size everywhere (dungeon, village, board) */
 .btn.icon.gear { font-size: 1em; min-width: 0; width: 2.6em; height: 2.6em; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .btn.icon.gear .pixel-icon, .world-bar .btn.icon.gear .pixel-icon { width: 1.5em; height: 1.5em; }
+
+/* welcome screen: everything centred */
+.welcome-panel { text-align: center; align-items: center; width: min(92vw, 34em); }
+.welcome-panel .seg { justify-content: center; width: auto; max-width: 100%; }
+.welcome-panel .btn.primary { align-self: stretch; }
