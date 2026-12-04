@@ -35,7 +35,10 @@ export function setTouchMode(mode: TouchMode): void {
   } catch {
     // not remembered
   }
+  window.dispatchEvent(new Event(TOUCH_EVENT));
 }
+
+export const TOUCH_EVENT = 'tsdnd:touchmode';
 
 /** Whether to show the on-screen stick and E button right now. */
 export function touchControlsOn(): boolean {

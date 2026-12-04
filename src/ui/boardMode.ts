@@ -11,6 +11,7 @@ import type { HeroClass } from '../core/types';
 import { t } from '../i18n';
 import type { BoardView } from '../render/board';
 import type { Stage } from '../render/stage';
+import { TOUCH_EVENT, touchControlsOn } from './touchControls';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
 
 export interface BoardCallbacks {
@@ -109,6 +110,7 @@ export function createBoardMode(
   let hintTimer = 0;
   let judgeTimer = 0;
 
+  let padCleanup: (() => void) | null = null;
   let swipeId: number | null = null;
   let swipeX = 0;
   let swipeY = 0;
@@ -120,6 +122,8 @@ export function createBoardMode(
   };
 
   const clearUi = (): void => {
+    padCleanup?.();
+    padCleanup = null;
     clearHint();
     window.clearTimeout(judgeTimer);
     ui?.hide();
@@ -365,6 +369,14 @@ export function createBoardMode(
     bar.append(button(t('skills.title'), cb.onSkills), gear);
 
     const pad = el('div', 'board-pad');
+    // Settings > Touch controls: Auto follows the device, On and Off force the arrow pad
+    const syncPad = (): void => {
+      if (!pad.isConnected) return;
+      pad.classList.toggle('shown', touchControlsOn());
+    };
+    pad.classList.toggle('shown', touchControlsOn());
+    window.addEventListener(TOUCH_EVENT, syncPad);
+    padCleanup = () => window.removeEventListener(TOUCH_EVENT, syncPad);
     const padButton = (dir: Dir, glyph: string, label: string): HTMLButtonElement => {
       const b = button(glyph, () => press(dir), `pad-btn ${dir}`);
       b.title = label;

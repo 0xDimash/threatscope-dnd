@@ -8,7 +8,7 @@ import { SPAWN } from '../world/gen';
 import { worldTick } from '../world/tick';
 import { button, el, ICON_COLORS, ICONS, layer, pixelIcon } from './dom';
 import { createInput } from './walkMode';
-import { createTouchControls, touchControlsOn, type TouchControls } from './touchControls';
+import { createTouchControls, TOUCH_EVENT, touchControlsOn, type TouchControls } from './touchControls';
 
 export interface WorldCallbacks {
   onTalk(): void;
@@ -38,6 +38,15 @@ const TALK_KEYS = ['KeyE', 'Space'];
 export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, cb: WorldCallbacks): WorldMode {
   const input = createInput(window);
   let touch: TouchControls | null = null;
+  /** The player switched touch controls in Settings while in the world: show or hide them at once. */
+  const syncTouch = (): void => {
+    if (!on) return;
+    if (touchControlsOn() && !touch) touch = createTouchControls(root);
+    else if (!touchControlsOn() && touch) {
+      touch.dispose();
+      touch = null;
+    }
+  };
   const cameraKeys = new Set<string>();
   const onCameraKeyDown = (e: KeyboardEvent): void => {
     if (e.code === 'KeyQ' || e.code === 'KeyR') cameraKeys.add(e.code);
@@ -185,6 +194,7 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       nearNpc = false;
       on = true;
       touch = touchControlsOn() ? createTouchControls(root) : null;
+      window.addEventListener(TOUCH_EVENT, syncTouch);
       clearUi();
 
       ui = layer(root, 'hud world-ui');
@@ -220,6 +230,7 @@ export function createWorldMode(root: HTMLElement, stage: Stage, wilds: Wilds, c
       if (!on) return;
       on = false;
       input.clear();
+      window.removeEventListener(TOUCH_EVENT, syncTouch);
       touch?.dispose();
       touch = null;
       window.removeEventListener('keydown', onCameraKeyDown);

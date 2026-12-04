@@ -6,7 +6,7 @@ import type { Castle } from '../render/castle';
 import type { Stage } from '../render/stage';
 import { boundsFor, doorCrossed, nearestPoint, REACH, rotateDir, searchPoints, stepHero, type Vec2 } from '../render/walkLogic';
 import { el } from './dom';
-import { createTouchControls, touchControlsOn, type TouchControls } from './touchControls';
+import { createTouchControls, TOUCH_EVENT, touchControlsOn, type TouchControls } from './touchControls';
 
 export interface KeyState {
   dir: Vec2;
@@ -107,6 +107,15 @@ export function createWalkMode(
 ): WalkMode {
   const input = createInput(window);
   let touch: TouchControls | null = null;
+  /** The player switched touch controls in Settings while walking: show or hide them at once. */
+  const syncTouch = (): void => {
+    if (!on) return;
+    if (touchControlsOn() && !touch) touch = createTouchControls(root);
+    else if (!touchControlsOn() && touch) {
+      touch.dispose();
+      touch = null;
+    }
+  };
   let on = false;
   let route: RoomId[] = [];
   let index = -1;
@@ -237,6 +246,7 @@ export function createWalkMode(
       lockedNear = false;
       root.appendChild(prompt);
       touch = touchControlsOn() ? createTouchControls(root) : null;
+      window.addEventListener(TOUCH_EVENT, syncTouch);
       clearHint();
       hint = el('div', 'walk-hint', t(touch ? 'walk.hintTouch' : 'walk.hint'));
       root.appendChild(hint);
@@ -248,6 +258,7 @@ export function createWalkMode(
       if (!on) return;
       on = false;
       input.clear();
+      window.removeEventListener(TOUCH_EVENT, syncTouch);
       touch?.dispose();
       touch = null;
       clearHint();

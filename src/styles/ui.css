@@ -407,7 +407,7 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .board-pad .left { grid-area: 2 / 1; }
 .board-pad .down { grid-area: 3 / 2; }
 .board-pad .right { grid-area: 2 / 3; }
-@media (pointer: coarse) { .board-pad { display: grid; } }
+.board-pad.shown { display: grid; }
 
 #ui .board-ui > .board-top,
 #ui .board-ui > .board-judge,
