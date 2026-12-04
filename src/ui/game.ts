@@ -324,7 +324,6 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
           brief: { marks, risk, lessonTitle, firstTime },
         },
         {
-          onAsk: (q: string) => ai().npcChat(lang(), q).then((l) => l.text),
           onAccept: (plan) => {
             missionPlan = plan;
             markBriefed();

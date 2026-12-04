@@ -1,7 +1,6 @@
 import type { Plan, Risk } from '../board/briefing';
 import { t } from '../i18n';
 import { aiRun, streamText } from './aiRun';
-import * as limitPopup from './limitPopup';
 import { button, el, layer } from './dom';
 
 export interface NpcDialogView {
@@ -39,7 +38,7 @@ export function answerFor(q: BriefQuestion, v: NpcDialogView): string {
 export function show(
   root: HTMLElement,
   v: NpcDialogView,
-  h: { onAccept(plan: Plan): void; onLeave(): void; onAsk?(question: string): Promise<string> },
+  h: { onAccept(plan: Plan): void; onLeave(): void },
 ): { hide(): void } {
   const { node, hide } = layer(root, 'center dim');
   const panel = el('div', 'panel col npc-panel');
@@ -93,47 +92,6 @@ export function show(
   });
   head.after(run.strip);
 
-  const ask = h.onAsk;
-  let first: HTMLElement | null = null;
-  if (ask) {
-    const input = el('input');
-    input.type = 'text';
-    input.maxLength = 200;
-    input.placeholder = t('npc.askPlaceholder');
-    const reply = el('p', 'muted npc-reply', '');
-    let asking = false;
-    const send = async (): Promise<void> => {
-      const question = input.value.trim();
-      if (asking || !question) return;
-      if (!limitPopup.takeMessage()) {
-        limitPopup.show(root);
-        return;
-      }
-      asking = true;
-      input.disabled = true;
-      askBtn.disabled = true;
-      reply.textContent = t('npc.thinking');
-      try {
-        reply.textContent = await ask(question);
-        reply.classList.remove('muted');
-      } catch {
-        reply.textContent = '';
-      }
-      asking = false;
-      input.disabled = false;
-      askBtn.disabled = false;
-    };
-    const askBtn = button(t('npc.ask'), () => void send(), 'primary');
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') void send();
-    });
-    input.style.flex = '1 1 12em';
-    const chatRow = el('div', 'row npc-ask');
-    chatRow.append(input, askBtn);
-    panel.append(chatRow, reply);
-    first = input;
-  }
-
   const accept = button('✓', () => h.onAccept(plan), 'primary icon', 'A');
   accept.title = accept.ariaLabel = t('contract.accept');
   const leave = button('✕', h.onLeave, 'icon', 'Escape');
@@ -142,7 +100,7 @@ export function show(
   row.append(accept, leave);
   panel.append(row);
   node.appendChild(panel);
-  (first ?? accept).focus();
+  accept.focus();
 
   return {
     hide() {
