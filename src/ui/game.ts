@@ -608,26 +608,24 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
   }
 
   function next(): void {
-    if (busy || warping || !state.dungeon) return;
+    if (busy || !state.dungeon) return;
     const current = state.dungeon.room;
     if (!isUnlocked(current)) {
       openRoomTask(current);
       return;
     }
-    void warp(() => {
+    state = dispatch(state, { type: 'next' }, Math.random);
+    if (state.phase === 'boss') return toBoss();
+    play('doorBoom'); // the door closes behind us as we step into the next room
+    const room = state.dungeon?.room;
+    if (quick && room === 'vault') {
+      // Quick Mission has no vault: pass straight through it.
       state = dispatch(state, { type: 'next' }, Math.random);
-      if (state.phase === 'boss') return toBoss();
-      play('doorBoom'); // the door closes behind us as we step into the next room
-      const room = state.dungeon?.room;
-      if (quick && room === 'vault') {
-        // Quick Mission has no vault: pass straight through it.
-        state = dispatch(state, { type: 'next' }, Math.random);
-      }
-      showRoomScene();
-      sync();
-      hudApi?.toast(t('dice.tokensRefilled'));
-      if (room && !(quick && room === 'vault')) speak(`orc_room_${room}`);
-    });
+    }
+    showRoomScene();
+    sync();
+    hudApi?.toast(t('dice.tokensRefilled'));
+    if (room && !(quick && room === 'vault')) speak(`orc_room_${room}`);
   }
 
   function toBoss(): void {
