@@ -114,3 +114,10 @@ export function rotateDir(dir: Vec2, yaw: number): Vec2 {
   const s = Math.sin(yaw);
   return { x: dir.x * c + dir.z * s, z: -dir.x * s + dir.z * c };
 }
+
+/** The hero faces only the eight compass directions: a heading snaps to the nearest 45 degrees. */
+export function snapHeading(heading: number): number {
+  const step = Math.PI / 4;
+  const snapped = Math.round(heading / step) * step;
+  return snapped === 0 ? 0 : snapped;
+}
