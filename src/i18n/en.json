@@ -508,5 +508,10 @@
   "lens.about.title": "The real ThreatScope",
   "lens.about.text1": "ThreatScope turns security logs into a live 3D city. Servers, gateways and databases are assets; attacks fly between them as arcs, scored by severity and mapped to MITRE ATT&CK.",
   "lens.about.text2": "This Lens is a small copy of it. The real one runs on real events, tracks the kill chain and shows which asset is in danger. It is open source.",
-  "lens.about.scan": "Scan to open the project on GitHub"
+  "lens.about.scan": "Scan to open the project on GitHub",
+  "welcome.title": "Welcome to ThreatScope DnD",
+  "welcome.sub": "Pick your language and how hard the game should be. You can change both later in Settings.",
+  "welcome.easyNote": "Easy: walk one square per press, no rhythm, no alarm, no patrols.",
+  "welcome.hardNote": "Hard: move to the beat, with an alarm and patrols.",
+  "welcome.start": "Start"
 }

@@ -49,6 +49,8 @@ import * as lessonCard from './lessonCard';
 import * as settingsScreen from './settings';
 import * as skillTree from './skillTree';
 import * as titleScreen from './title';
+import * as welcomeScreen from './welcome';
+import { isFirstRun } from './welcome';
 import { el } from './dom';
 import { createWalkMode, isWalkEnabled, type WalkMode } from './walkMode';
 import { taskForRoom } from '../tasks/tasks';
@@ -819,7 +821,8 @@ export function startGame(root: HTMLElement, _ai?: Ai): void {
     isBlocked: () => busy || lensOpen || settings !== null || !!ui.querySelector('.layer:not(.hud)'),
   });
   watchFrameTime(stage, ui);
-  toTitle();
+  if (isFirstRun()) welcomeScreen.show(ui, { onDone: toTitle });
+  else toTitle();
 }
 
 export type { Handle };
