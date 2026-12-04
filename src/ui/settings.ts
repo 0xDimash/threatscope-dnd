@@ -1,8 +1,12 @@
 import type { Bridge } from '../bridge';
+import { isMuted, setMuted } from '../audio/sound';
+import * as voice from '../audio/voice';
+import { getLevel, setLevel } from '../board/level';
 import { t } from '../i18n';
+import { getRoundedVoxels, setRoundedVoxels } from '../render/look';
+import { getQuality, setQuality } from '../render/quality';
+import { getTheme, setTheme } from '../render/theme';
 import { button, el, layer } from './dom';
-import { getVolume, isVoiceOn, play, setVoiceOn, setVolume } from '../audio/voice';
-import { qualityButton } from './qualityControl';
 import { isWalkEnabled, setWalkEnabled } from './walkMode';
 
 export interface SettingsOptions {
@@ -38,45 +42,77 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
     node.replaceChildren();
     const panel = el('div', 'panel col');
     const head = el('div', 'panel-head');
-    const x = button('×', o.onClose, 'close');
+    const x = button('×', o.onClose, 'close', 'Escape');
     x.setAttribute('aria-label', t('btn.close'));
     head.append(el('h2', '', t('settings.title')), x);
     panel.appendChild(head);
 
-    panel.appendChild(qualityButton());
+    panel.appendChild(
+      button(`${t('settings.quality')}: ${t(`settings.quality.${getQuality()}`)}`, () => {
+        setQuality(getQuality() === 'high' ? 'low' : 'high');
+        render();
+      }, '', '1'),
+    );
 
-    const voiceBtn = button('', () => {
-      setVoiceOn(!isVoiceOn());
-      render();
-    });
-    voiceBtn.textContent = `${t('settings.voice')}: ${t(isVoiceOn() ? 'settings.on' : 'settings.off')}`;
-    panel.appendChild(voiceBtn);
-    if (isVoiceOn()) {
+    panel.appendChild(
+      button(`${t('settings.walk')}: ${t(isWalkEnabled() ? 'settings.on' : 'settings.off')}`, () => {
+        setWalkEnabled(!isWalkEnabled());
+        render();
+      }, '', '2'),
+    );
+
+    panel.appendChild(
+      button(`${t('settings.sound')}: ${t(isMuted() ? 'settings.off' : 'settings.on')}`, () => {
+        setMuted(!isMuted());
+        render();
+      }, '', '3'),
+    );
+
+    panel.appendChild(
+      button(`${t('settings.voice')}: ${t(voice.isVoiceOn() ? 'settings.on' : 'settings.off')}`, () => {
+        voice.setVoiceOn(!voice.isVoiceOn());
+        render();
+      }),
+    );
+    if (voice.isVoiceOn()) {
       const vol = el('input');
       vol.type = 'range';
       vol.min = '0';
       vol.max = '100';
-      vol.value = String(Math.round(getVolume() * 100));
+      vol.value = String(Math.round(voice.getVolume() * 100));
       vol.setAttribute('aria-label', t('settings.volume'));
-      vol.addEventListener('input', () => setVolume(Number(vol.value) / 100));
-      vol.addEventListener('change', () => void play('orc_found'));
+      vol.addEventListener('input', () => voice.setVolume(Number(vol.value) / 100));
+      vol.addEventListener('change', () => void voice.play('orc_found'));
       panel.append(el('p', 'tag', t('settings.volume')), vol);
     }
 
-    const walk = button('', () => {
-      setWalkEnabled(!isWalkEnabled());
-      render();
-    });
-    walk.textContent = `${t('settings.walk')}: ${t(isWalkEnabled() ? 'settings.on' : 'settings.off')}`;
-    panel.appendChild(walk);
-
-    const off = button('', () => {
+    const off = button(`${t('settings.offline')}: ${t(offline ? 'settings.on' : 'settings.off')}`, () => {
       offline = !offline;
       o.onOffline(offline);
       render();
-    });
-    off.textContent = `${t('settings.offline')}: ${t(offline ? 'settings.on' : 'settings.off')}`;
+    }, '', '4');
     panel.append(off, el('p', 'tag', t('settings.offline.hint')));
+
+    panel.appendChild(
+      button(`${t('settings.theme')}: ${t(`settings.theme.${getTheme()}`)}`, () => {
+        setTheme(getTheme() === 'night' ? 'day' : 'night');
+        render();
+      }, '', '5'),
+    );
+    panel.appendChild(
+      button(`${t('settings.rounded')}: ${t(getRoundedVoxels() ? 'settings.on' : 'settings.off')}`, () => {
+        setRoundedVoxels(!getRoundedVoxels());
+        render();
+      }, '', '6'),
+    );
+    panel.appendChild(el('p', 'muted', t('settings.roundedNote')));
+    panel.appendChild(
+      button(`${t('settings.level')}: ${t(`settings.level.${getLevel()}`)}`, () => {
+        setLevel(getLevel() === 'normal' ? 'easy' : 'normal');
+        render();
+      }, '', '7'),
+    );
+    panel.appendChild(el('p', 'muted', t('settings.levelNote')));
 
     panel.append(el('h3', '', t('settings.ai')), status);
     if (inElectron()) {
@@ -107,14 +143,5 @@ export function show(root: HTMLElement, o: SettingsOptions): { hide(): void } {
   node.addEventListener('click', (e) => {
     if (e.target === node) o.onClose();
   });
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') o.onClose();
-  };
-  window.addEventListener('keydown', onKey);
-  return {
-    hide: () => {
-      window.removeEventListener('keydown', onKey);
-      remove();
-    },
-  };
+  return { hide: remove };
 }

@@ -11,6 +11,7 @@ import {
   type Judge,
   type LensAnswer,
   type LensFacts,
+  type Npc,
   type OracleLine,
 } from './schemas'
 
@@ -88,10 +89,53 @@ function validBoss(lang: Lang): BossMove[] {
   return parsed.length > 0 ? parsed : [DEFAULT_BOSS[lang]]
 }
 
+export const NPC_GREETINGS: Record<Lang, string[]> = {
+  en: [
+    'Welcome, hacker. The guild has a quiet job for careful hands.',
+    'Mira of the scribes, at your service. Our village needs your eye for weak doors.',
+    'Good to see you. The guild wrote a contract that suits your talents.',
+  ],
+  kk: [
+    'Қош келдің, хакер. Гилдияда абай қолдарға арналған тыныш жұмыс бар.',
+    'Мира, жазушылар гильдиясынан, қызметіңде. Ауылыма әлсіз есіктерді табатын көз керек.',
+    'Көргеніме қуаныштымын. Гилдия саған лайық келісім жазды.',
+  ],
+  ru: [
+    'Приветствую, хакер. У гильдии есть тихая работа для осторожных рук.',
+    'Мира, писарь гильдии, к твоим услугам. Деревне нужен твой глаз на слабые двери.',
+    'Рад видеть. Гильдия написала контракт, который подойдёт твоим талантам.',
+  ],
+}
+
+export const NPC_CHAT: Record<Lang, string[]> = {
+  en: [
+    'Look for weak spots in every room. A careful search turns a small hole into a lesson.',
+    'Report what you find: trust and XP grow. Selling pays gold, but the bad hacker learns too.',
+    'The gate waits past the village. Follow the compass arrow, and the beacon will guide you home.',
+    'The ThreatScope Lens shows where the risk is highest. Spend a Token when you feel lost.',
+  ],
+  kk: [
+    'Әр бөлмеде әлсіз жерлерді ізде. Мұқият іздеу кішкене саңылауды сабаққа айналдырады.',
+    'Тапқаныңды хабарла: сенім мен тәжірибе өседі. Сату алтын әкеледі, бірақ жаман хакер де біледі.',
+    'Қақпа ауылдың артында күтіп тұр. Көрсеткіні ізде, шам сені үйге қайтарады.',
+    'ThreatScope Lens қай жерде қауіп үлкен екенін көрсетеді. Адасып қалсаң, бір Токен жұмса.',
+  ],
+  ru: [
+    'Ищи слабые места в каждой комнате. Внимательный поиск превращает маленькую дыру в урок.',
+    'Сообщай о находках: растут доверие и опыт. Продажа даёт золото, но и плохой хакер узнаёт.',
+    'Ворота ждут за деревней. Иди за стрелкой, а маяк укажет путь домой.',
+    'Линза ThreatScope показывает, где риск выше всего. Потрать Токен, если потерялся.',
+  ],
+}
+
 export function fallbackContract(lang: Lang, seed: number): Contract {
   const contract = pick(validContracts(lang), seed)
 
   return { ...contract, spots: [...contract.spots] }
+}
+
+export function fallbackNpcChat(lang: Lang, question: string): OracleLine {
+  return { text: pick(NPC_CHAT[lang], hashString(question)) }
 }
 
 export function fallbackOracle(lang: Lang, event: string): OracleLine {
@@ -100,6 +144,13 @@ export function fallbackOracle(lang: Lang, event: string): OracleLine {
 
 export function fallbackBossMove(lang: Lang, round: number): BossMove {
   return pick(validBoss(lang), round)
+}
+
+export function fallbackNpc(lang: Lang, seed: number): Npc {
+  return {
+    greeting: pick(NPC_GREETINGS[lang], seed),
+    contract: fallbackContract(lang, seed),
+  }
 }
 
 export function fallbackCastFlavor(lang: Lang, spellId: string): OracleLine {

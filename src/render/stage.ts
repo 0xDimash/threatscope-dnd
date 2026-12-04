@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { FOG_COLOR, createFog, createParticles, updateFx } from './fx';
+import { FOG_COLOR, FX_SIMPLE, createFog, createParticles, updateFx } from './fx';
 import { createPost, type Post } from './post';
 import { PALETTE } from './palette';
 import { getQuality, QUALITY, type Quality } from './quality';
+import { getTheme, parseTheme, type Theme } from './theme';
 
 export interface Stage {
   renderer: THREE.WebGLRenderer;
@@ -48,6 +49,31 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   rim.position.set(-5, 3, -4);
   scene.add(ambient, key, rim);
 
+  /** Day is a clear sky with warm sun; night keeps the ThreatScope dark-blue look. */
+  const applySceneTheme = (theme: Theme): void => {
+    const day = theme === 'day';
+    const sky = day ? 0xa9d7ef : FOG_COLOR;
+
+    if (scene.background instanceof THREE.Color) scene.background.setHex(sky);
+    else scene.background = new THREE.Color(sky);
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.setHex(day ? 0xc9e6f5 : FOG_COLOR);
+
+    renderer.setClearColor(day ? sky : PALETTE.bg, 1);
+    ambient.color.setHex(day ? 0xfff1d6 : 0x6f89e0);
+    ambient.intensity = day ? 1.35 : 0.95;
+    key.color.setHex(day ? 0xfff0c2 : 0xdfe9ff);
+    key.intensity = day ? 2.2 : 1.8;
+    rim.color.setHex(day ? 0x9fd4f5 : PALETTE.teal);
+    rim.intensity = day ? 0.7 : 1.1;
+    renderer.toneMappingExposure = day ? 1.12 : 1.0;
+  };
+
+  applySceneTheme(getTheme());
+  const onTheme = (e: Event): void => {
+    applySceneTheme(parseTheme((e as CustomEvent<unknown>).detail));
+  };
+  window.addEventListener('theme-changed', onTheme);
+
   let particles: THREE.Points | null = null;
   const applyParticles = (q: Quality): void => {
     if (particles) {
@@ -63,6 +89,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
   };
   applyParticles(getQuality());
+  FX_SIMPLE.value = QUALITY[getQuality()].simpleFx ? 1 : 0;
 
   const post = createPost(renderer, scene, camera, QUALITY[getQuality()]);
 
@@ -70,6 +97,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     const q = (e as CustomEvent<Quality>).detail;
     renderer.setPixelRatio(pixelRatioFor(q));
     applyParticles(q);
+    FX_SIMPLE.value = QUALITY[q].simpleFx ? 1 : 0;
     resize();
   };
   window.addEventListener('quality-changed', onQuality);
@@ -105,6 +133,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       renderer.setAnimationLoop(null);
       window.removeEventListener('resize', resize);
       window.removeEventListener('quality-changed', onQuality);
+      window.removeEventListener('theme-changed', onTheme);
       post.dispose();
       renderer.dispose();
     },

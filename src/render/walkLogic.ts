@@ -121,3 +121,62 @@ export function snapHeading(heading: number): number {
   const snapped = Math.round(heading / step) * step;
   return snapped === 0 ? 0 : snapped;
 }
+
+// ---- open ground (the wilds) ----------------------------------------------------------
+
+/** A circle the hero cannot walk into: a tree, rock, hut or the NPC. */
+export interface Blocker {
+  x: number;
+  z: number;
+  r: number;
+}
+
+export const HERO_RADIUS = 0.25;
+
+/**
+ * One movement step on open ground. The hero slides along blockers instead of sticking to them.
+ * A hero who somehow starts inside a blocker may still walk out of it, but never deeper in.
+ */
+export function stepOpen(
+  pos: Vec2,
+  dir: Vec2,
+  running: boolean,
+  dt: number,
+  blockers: readonly Blocker[],
+): Vec2 {
+  const len = Math.hypot(dir.x, dir.z);
+  if (len === 0) return { x: pos.x, z: pos.z };
+
+  const step = (running ? RUN_SPEED : WALK_SPEED) * clamp(dt, 0, MAX_DT);
+  const dx = (dir.x / len) * step;
+  const dz = (dir.z / len) * step;
+
+  const free = (to: Vec2): boolean =>
+    blockers.every((b) => {
+      const reach = b.r + HERO_RADIUS;
+      const next = Math.hypot(to.x - b.x, to.z - b.z);
+      if (next >= reach) return true;
+      return next >= Math.hypot(pos.x - b.x, pos.z - b.z) - 1e-9;
+    });
+
+  const full = { x: pos.x + dx, z: pos.z + dz };
+  if (free(full)) return full;
+  const alongX = { x: pos.x + dx, z: pos.z };
+  if (dx !== 0 && free(alongX)) return alongX;
+  const alongZ = { x: pos.x, z: pos.z + dz };
+  if (dz !== 0 && free(alongZ)) return alongZ;
+  return { x: pos.x, z: pos.z };
+}
+
+/**
+ * Where a target is on screen, for a compass arrow: the clockwise rotation in radians
+ * (0 = straight ahead of the camera, PI/2 = to the right) and the distance.
+ */
+export function compass(from: Vec2, to: Vec2, yaw: number): { angle: number; dist: number } {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  let angle = Math.atan2(dx, -dz) + yaw;
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  while (angle <= -Math.PI) angle += Math.PI * 2;
+  return { angle, dist: Math.hypot(dx, dz) };
+}

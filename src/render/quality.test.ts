@@ -28,13 +28,17 @@ describe('quality', () => {
       grain: true,
       particles: 600,
       scanlines: true,
+      post: true,
+      simpleFx: false,
     });
     expect(QUALITY.low).toEqual({
-      bloom: true,
+      bloom: false,
       bloomScale: 0.5,
       grain: false,
       particles: 0,
       scanlines: false,
+      post: false,
+      simpleFx: true,
     });
   });
 

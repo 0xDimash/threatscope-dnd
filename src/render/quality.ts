@@ -6,11 +6,15 @@ export interface QualitySettings {
   grain: boolean;
   particles: number;
   scanlines: boolean;
+  /** false = no post chain at all: the scene is drawn straight to the screen. */
+  post: boolean;
+  /** true = flat cracks and rims: no halo, no pulse. */
+  simpleFx: boolean;
 }
 
 export const QUALITY: Record<Quality, QualitySettings> = {
-  high: { bloom: true, bloomScale: 1, grain: true, particles: 600, scanlines: true },
-  low: { bloom: true, bloomScale: 0.5, grain: false, particles: 0, scanlines: false },
+  high: { bloom: true, bloomScale: 1, grain: true, particles: 600, scanlines: true, post: true, simpleFx: false },
+  low: { bloom: false, bloomScale: 0.5, grain: false, particles: 0, scanlines: false, post: false, simpleFx: true },
 };
 
 export function parseQuality(v: unknown): Quality {

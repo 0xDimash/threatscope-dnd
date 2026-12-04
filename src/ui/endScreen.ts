@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { button, el, layer } from './dom';
 import { lessonBlock } from './lessonCard';
 
-export function show(root: HTMLElement, state: GameState, onRetry: () => void): { hide(): void } {
+export function show(root: HTMLElement, state: GameState, onRetry: () => void, retryLabel?: string): { hide(): void } {
   const { node, hide } = layer(root, 'center dim');
   const panel = el('div', 'panel col');
   const spots = state.dungeon?.spots ?? [];
@@ -27,7 +27,7 @@ export function show(root: HTMLElement, state: GameState, onRetry: () => void): 
   panel.appendChild(el('h3', '', t('end.habits')));
   const ul = el('ul', 'end-habits');
   for (let i = 1; i <= 5; i++) ul.appendChild(el('li', '', t(`end.habit.${i}`)));
-  panel.append(ul, el('p', 'muted', `${t('end.scope')} ${t('end.learnMore')}`), button(t('btn.retry'), onRetry, 'primary'));
+  panel.append(ul, el('p', 'muted', `${t('end.scope')} ${t('end.learnMore')}`), button(retryLabel ?? t('btn.retry'), onRetry, 'primary end-retry', 'Enter'));
   node.appendChild(panel);
   return { hide };
 }

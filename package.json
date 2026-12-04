@@ -10,6 +10,7 @@
     "dev:web": "vite",
     "dev": "npm run build:electron && concurrently -k \"vite\" \"wait-on tcp:5174 && cross-env VITE_DEV_SERVER_URL=http://localhost:5174 electron .\"",
     "test": "vitest run",
+    "gen:cache": "esbuild scripts/gen-cache.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/gen-cache.cjs --log-level=warning && node node_modules/.cache/gen-cache.cjs",
     "typecheck": "tsc --noEmit",
     "build:web": "vite build",
     "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist-electron --out-extension:.js=.cjs",

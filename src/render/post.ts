@@ -77,6 +77,7 @@ export function createPost(
 
   const build = (): void => {
     teardown();
+    if (!current.post) return; // Low: no composer, render() draws the scene directly
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     if (current.bloom) {
@@ -115,7 +116,8 @@ export function createPost(
   return {
     render(time: number): void {
       if (finish) finish.material.uniforms.uTime.value = time;
-      composer?.render();
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
     },
     setSize(w: number, h: number): void {
       if (w < 1 || h < 1) return;

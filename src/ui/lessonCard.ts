@@ -25,7 +25,7 @@ export function show(
   const panel = el('div', 'panel col');
   panel.append(el('h2', '', t('spot.reported')), lessonBlock(lessonKey));
   if (bonuses.length) panel.appendChild(el('p', 'tag', bonuses.join('   ')));
-  panel.append(button(t('btn.next'), onNext, 'primary'));
+  panel.append(button(t('btn.next'), onNext, 'primary', 'Enter'));
   node.appendChild(panel);
   return { hide };
 }

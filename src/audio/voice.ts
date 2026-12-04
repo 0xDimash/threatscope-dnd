@@ -4,8 +4,8 @@ import LINES from './voiceLines.json';
 
 /**
  * Voice lines: recorded clips in public/audio/<lang>/<id>.<lang>.ogg.
- * On by default, switched off in Settings. A missing clip falls back to the English one,
- * and to silence (subtitles only for a moment) when that is missing too.
+ * On by default, switched off in Settings. A missing clip never falls back to another language:
+ * Kazakh and Russian play silently with their own subtitles until the clip is recorded.
  */
 
 const KEY_ON = 'tsdnd.voice';
@@ -76,7 +76,6 @@ function run(id: string, mine: number): Promise<void> {
     const line = (LINES as Record<string, Record<Lang, string>>)[id];
     const a = new Audio();
     a.volume = volume;
-    let fellBack = false;
     const finish = (): void => {
       if (current === a) {
         current = null;
@@ -86,14 +85,8 @@ function run(id: string, mine: number): Promise<void> {
     };
     a.addEventListener('ended', finish);
     a.addEventListener('error', () => {
-      if (!fellBack && lang !== 'en') {
-        fellBack = true;
-        a.src = urlFor('en', id);
-        a.play().catch(finish);
-      } else {
-        // no clip at all: keep the subtitle for a moment so the text is still readable
-        window.setTimeout(finish, 2500);
-      }
+      // no clip in this language: keep the subtitle for a moment so the text is still readable
+      window.setTimeout(finish, 2500);
     });
     a.src = urlFor(lang, id);
     current = a;

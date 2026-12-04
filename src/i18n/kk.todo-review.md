@@ -256,3 +256,221 @@ All values are machine drafts. Most doubtful: intro.*, rank.*, curse.*, skill.*,
 - walk.search: Іздеу
 - walk.hint: WASD — жүру, Shift — жүгіру, E — әрекет
 - walk.gate: Зынданға кіру
+
+## Offline cache (src/content/cache/kk.json)
+
+All 12 contracts (story, worry), 12 Oracle lines and 8 boss lines were drafted by AI on 2026-12-04 and need a native speaker. Check first: "Жасанды дауыс", "Дрондары қала бойынша...", and the boss lines.
+
+## Sound setting
+
+- settings.sound: Дыбыс (machine draft)
+
+## Heir (Мұрагер)
+
+- auction.heir: Әлсіз тіркелгі мұраға қалады: келесі бөлме де кіру нүктесіне айналады.
+- lens.heir: Мұрагер: қол жеткізу мұраға қалды
+
+## NPC greetings (src/ai/fallback.ts)
+
+Mira is the guild scribe. Machine drafts, need a native speaker.
+
+- npc.greeting.1: Қош келдің, хакер. Гилдияда абай қолдарға арналған тыныш жұмыс бар.
+- npc.greeting.2: Мира, жазушылар гильдиясынан, қызметіңде. Ауылыма әлсіз есіктерді табатын көз керек.
+- npc.greeting.3: Көргеніме қуаныштымын. Гилдия саған лайық келісім жазды.
+
+## Title screen
+
+- title.tagline: Жаман хакерлерді бұз.
+- title.start: Басты кейіпкер
+- title.info: Ойын туралы
+
+## Open world (village, NPC, compass)
+
+Machine drafts, need a native speaker.
+
+- world.talk: Сөйлесу
+- world.hint: WASD — жүру, Shift — жүгіру, E — сөйлесу, Q/R немесе тінтуір — камераны бұру. Көрсеткімен қақпаға бар.
+- world.compass.gate: Қақпа
+- world.compass.village: Ауыл
+- world.missionActive: Тапсырмаң қақпада күтіп тұр. Көрсеткіні ізде.
+- world.back: Ауылға оралдың. Жаңа келісім үшін Мирамен сөйлес.
+- npc.name: Мира, гильдия жазушысы
+- npc.leave: Қазір емес
+- npc.thinking: Мира келісіміңді жазып жатыр...
+- npc.quick: Шағын жұмыс: үш бөлме, үш әлсіз жер.
+- end.backToVillage: Ауылға оралу
+
+## NPC chat
+
+Machine drafts, need a native speaker.
+
+- npc.ask: Сұрау
+- npc.askPlaceholder: Мирадан бірдеңе сұра...
+
+## Mira briefing and plan (src/ui/npcDialog.ts)
+
+Machine drafts, need a native speaker. Risk words: Төмен / Орташа / Жоғары. Plan names: Абай / Қалыпты / Батыл.
+
+- brief.marks: Белгілер: {n}
+- brief.risk: Қауіп: {risk}
+- brief.risk.low: Төмен
+- brief.risk.medium: Орташа
+- brief.risk.high: Жоғары
+- brief.instruction: Әр белгіге секір, содан кейін қақпаға жет.
+- brief.q.job: Жұмыс не?
+- brief.q.how: Қалай өтемін?
+- brief.q.advice: Кеңес бар ма?
+- brief.answer.job: Компания: {company}. Уайымы: {worry}. {marks} әлсіз жерді тауып, қақпаға әкел.
+- brief.answer.jobQuick: {marks} әлсіз жерді тауып, қақпаға әкел.
+- brief.answer.howLong: Тақта ырғақпен қозғалады. Ырғақ түскенде секір; мүлт кетсең, Дабыл көтеріледі. Қақпада жоғары Дабыл бұзу бонусын азайтады. Барлық белгіні тап, содан кейін қақпаны лақтыр.
+- brief.answer.howShort: Ырғақта секір, Дабылды төмен ұста, барлық белгіні тап, содан кейін қақпаны лақтыр.
+- brief.answer.advice: Мынаған көз сал: {title}
+- brief.answer.adviceGeneric: Әлсіз жерлерге көз сал және әр түзетуді екі рет тексер.
+- brief.plan: Жоспар
+- brief.plan.careful: Абай
+- brief.plan.steady: Қалыпты
+- brief.plan.bold: Батыл
+- brief.plan.careful.hint: Бұзу бонусы +2, бірақ есеп ТӘЖ x0.85.
+- brief.plan.steady.hint: Бұзу бонусы мен ТӘЖ өзгермейді.
+- brief.plan.bold.hint: Есеп ТӘЖ x1.25 және әр бөлмеде бір токен аз.
+- plan.careful: Абай
+- plan.steady: Қалыпты
+- plan.bold: Батыл
+
+## Rhythm board (src/ui/boardMode.ts)
+
+Machine drafts, need a native speaker. `board.save` fills `{result}` with the localized Good/Miss text.
+
+- board.hint: Көрсеткілер немесе WASD — секіру, E — сөйлесу. Сенсорда түртіп сырғыз. Соққыға дәл түс.
+- board.perfect: Керемет
+- board.good: Жақсы
+- board.miss: Мүлт
+- board.alarm: Дабыл
+- board.hp: Өмір
+- board.save: Тұзақ сынағы {roll} қарсы {dc}: {result}
+- board.markFound: Әлсіз жер {n}/{total}
+- board.gateLocked: Барлық әлсіз жер табылмайынша қақпа жабық.
+- board.down: Құладың. Басына қайт.
+- board.back: Тақтаға оралдың. Жаңа келісім үшін Мирамен сөйлес.
+- board.compass: Мақсат {n} шаршы
+- board.pad.up: Жоғары
+- board.pad.down: Төмен
+- board.pad.left: Солға
+- board.pad.right: Оңға
+
+## Locked-room mini-tasks (src/ui/taskScreens.ts)
+
+Machine drafts, need a native speaker. Message senders stay in Latin.
+
+- task.title.phish: Жалған хабарды тап
+- task.title.timing: Жаңарту уақыты
+- task.title.sequence: Сигнал эстафетасы
+- task.hint.phish: Күдікті хабарды таңда. Қате таңдау дабылды көтеріп, жаңа айналым береді.
+- task.hint.timing: Белгі жасыл аймақта болғанда Space бас, үш рет.
+- task.hint.sequence: Көрсеткілерді қара, содан кейін оларды көрсеткі пернелерімен қайтала.
+- task.ok: Дәл!
+- task.fail: Мүлт. Дабыл +1.
+- task.escape: Кейін келу
+- task.phish.m1: Nimbus Cloud: техникалық жұмыс бүгін 22:00-де басталады.
+- task.phish.m2: Aster Bank: қараша айындағы үзінді қолданбада дайын.
+- task.phish.m3: Blue Harbor: команданың түскі асы бейсенбіге ауысты.
+- task.phish.m4: Lumen Design: кеше жіберген логотип жобасын қара.
+- task.phish.m5: Copperline: сәлемдеме қоймадан шықты, ертең жетеді.
+- task.phish.m6: Hazel Clinic: дүйсенбі 09:30-дағы қабылдау расталды.
+- task.phish.m7: Juniper School: ата-аналар кеші B залында 18:00-де.
+- task.phish.m8: Foxglove Games: 1.4 жаңартуы шықты; жазбалар форумда.
+- task.phish.f1: Nimbus Support: құпия сөзіңді қазір раста, әйтпесе аккаунт бүгін жабылады.
+- task.phish.f2: Aster Bank: ақшаны қайтару үшін карта PIN-ін жауап ретінде жібер.
+- task.phish.f3: Blue Harbor: жалақың өсті - тіркемені дереу аш.
+- task.phish.f4: Lumen Design: кіру кодыңды он минут ішінде осы формаға енгіз.
+- task.phish.f5: Copperline: жеткізу сәтсіз - алымды сертификатпен төлеп, осында жауап бер.
+- task.phish.f6: Hazel Clinic: жазбаларың жоғалды; толық ID мен мекенжайыңды жауап ретінде жібер.
+- task.phish.f7: Juniper School: директор бағаларыңды түзеу үшін құпия сөзіңді сұрайды.
+- task.phish.f8: Foxglove Games: осы қысқа сілтемені басып, аккаунтыңды сақтау үшін файлды орнат.
+- task.locked (door locked prompt): "Жабық. Есікті ашу үшін тапсырманы орындаңыз."
+
+## Gate breach roll and HUD alert (src/ui/breachScreen.ts, src/ui/hud.ts)
+
+Machine drafts, need a native speaker.
+
+- breach.title: Бұзу лақтырысы
+- breach.streak: Ең үздік серия {n}: бонус {bonus}
+- breach.alarm: Дабыл {n}: {bonus}
+- breach.hp: Жоғалған өмір {n}: {bonus}
+- breach.tier.crit: Сыни бұзу
+- breach.tier.good: Таза бұзу
+- breach.tier.ok: Шекті бұзу
+- breach.tier.bad: Шулы бұзу
+- breach.effects: Бөлмеге токен {tokens} · XP x{xp} · Дабыл +{alert}
+- breach.plan: Жоспар: {plan}
+- breach.continue: Жалғастыру
+- hud.alert: Дабыл
+
+## Rounded voxels setting (src/ui/settings.ts)
+
+Machine drafts, need a native speaker.
+
+- settings.rounded: Дөңгеленген воксельдер
+- settings.roundedNote: Келесі көрініс құрылғанда күшіне енеді: жаңа жүгірісті бастаңыз.
+## Theme toggle
+
+- settings.theme: Тақырып
+- settings.theme.night: Түн
+- settings.theme.day: Күн
+
+## Boss defense drills (src/boss/drills.ts, src/ui/bossScreen.ts)
+
+Machine drafts, need a native speaker.
+
+- drill.order.instruction: Әр картаны қадамға сүйре. Толтырылған қадамды ауыстыру үшін сүйре, немесе науаға қайта сүйреп алып таста.
+- drill.order.hint: Пернелер: 1-4 картаны қояды, Backspace соңғысын алады, Enter қорғанады.
+- drill.triage.title: Дабылдарды сұрыпта
+- drill.triage.instruction: Әр дабылды оған жауап беретін жәшікке сүйре.
+- drill.triage.hint: Пернелер: Up/Down немесе Tab дабыл таңдайды, 1-4 оны жәшікке салады. Барлығы орналасқанда Enter қорғанады.
+- drill.timeline.title: Оқиғаны ретімен қой
+- drill.timeline.instruction: Журнал жолдарын хронологиялық ретпен сүйре.
+- drill.timeline.hint: Пернелер: Up/Down жол таңдайды, Shift+Up немесе Shift+Down оны жылжытады. Enter қорғанады.
+- drill.shield.title: Бөлмелерді қалқала
+- drill.shield.instruction: Қалқан белгісін шабуыл тиетін бөлмеге сүйре.
+- drill.shield.hint: Пернелер: 1-4 сол бөлмедегі қалқанды қосады не алады. Enter қорғанады.
+- drill.shield.empty: Шабуыл басталмады. Қалқалайтын ештеңе жоқ.
+- drill.shield.warning: Шабуыл нысаны
+- drill.shield.token: Қалқан
+- drill.bin.empty: Дабылды осында таста
+- drill.triage.detect.1: Түнгі сағат 3-те біртүрлі кірулер.
+- drill.triage.detect.2: Кеңсе желісіне бейтаныс құрылғы қосылды.
+- drill.triage.detect.3: Дабыл журналы әдеттен тыс үлгі көрсетеді.
+- drill.triage.block.1: Жаман файл таралып жатыр.
+- drill.triage.block.2: Қызметкерлерге зиянды хабар жіберіліп жатыр.
+- drill.triage.block.3: Бөгелген қызмет қайта-қайта қосылуға тырысады.
+- drill.triage.fix.1: Есіктің құлпы әлсіз.
+- drill.triage.fix.2: Ескі бағдарламаны жаңарту керек.
+- drill.triage.fix.3: Құпиясөзді болжау тым оңай.
+- drill.triage.recover.1: Жүйелер істемейді, сақтық көшірмеден қалпына келтір.
+- drill.triage.recover.2: Дерек жоғалды, оны қайтар.
+- drill.triage.recover.3: Кеңсе офлайн, қызметті қайта қос.
+- drill.timeline.1.1: Жалған хат жіберілді
+- drill.timeline.1.2: Қызметкер сілтемені басады
+- drill.timeline.1.3: Шабуылдаушы ішке кіреді
+- drill.timeline.1.4: Компания дабылды байқайды
+- drill.timeline.2.1: Әлсіз құпиясөз болжанды
+- drill.timeline.2.2: Шабуылдаушы жүйеге кіреді
+- drill.timeline.2.3: Біртүрлі файл пайда болады
+- drill.timeline.2.4: Команда тіркелгіні бөгейді
+- drill.timeline.3.1: Ескі бағдарламада белгілі осалдық бар
+- drill.timeline.3.2: Шабуылдаушы осалдықты қолданады
+- drill.timeline.3.3: Дерек көшіріледі
+- drill.timeline.3.4: Команда сақтық көшірмені қалпына келтіреді
+## Escape pause menu
+
+- pause.title: Кідірту
+- pause.hint: Ойын кідіртілді.
+- pause.resume: Жалғастыру
+- pause.exit: Басты мәзірге шығу
+- pause.quit: Ойыннан шығу
+
+- task.key.space: Бос орын (draft, key cap label for the timing task)
+
+- settings.level, settings.level.normal, settings.level.easy, settings.levelNote, board.hintEasy: Easy level strings (draft)
+
+- loading.engine, loading.world, loading.ready: loading screen status lines (draft)

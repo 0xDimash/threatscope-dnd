@@ -242,6 +242,34 @@ export const ENEMY_MODELS: Record<
   },
 };
 
+/** The village scribe: a hooded, robed figure reading a glowing book. */
+export const NPC_MODEL: ModelDef = {
+  depth: 3,
+  glow: 'e',
+  palette: {
+    r: PALETTE.violet,
+    d: PALETTE.dark,
+    s: SKIN_TONES[0],
+    e: PALETTE.teal,
+    b: 0xd9c9a0,
+  },
+  sprite: [
+    '..rrrrr..',
+    '.rrrrrrr.',
+    '.rrdddrr.',
+    '.rdsssdr.',
+    '.rdsesdr.',
+    '.rdsssdr.',
+    '.rrrrrrr.',
+    'rrrrrrrrr',
+    'rrrrrrrrr',
+    'rrrbbbrrr',
+    '.rrrrrrr.',
+    '.rrrrrrr.',
+    '..rr.rr..',
+  ],
+};
+
 /** Recolours the skin (s), hair (h) and outfit (c) voxels of a built hero. */
 export function applyLook(group: THREE.Group, look: HeroLook): void {
   // A small number is an index into the palette; a large one is a raw 0xRRGGBB colour.

@@ -22,6 +22,7 @@ export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): voi
   const look: HeroLook = { skin: 0, hair: 0, color: 0 };
 
   const preview = (): void => opts.world.showPreview(cls, look);
+  const play = (): void => opts.onPlay(createHero(name.trim() || 'Aru', cls, { ...look }));
 
   const render = (): void => {
     node.replaceChildren();
@@ -33,17 +34,20 @@ export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): voi
     input.placeholder = 'Aru';
     input.value = name;
     input.addEventListener('input', () => (name = input.value));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') play();
+    });
     panel.appendChild(input);
 
     panel.appendChild(el('h3', '', t('hero.classLabel')));
     const classes = el('div', 'classes');
-    (['guardian', 'scout', 'analyst'] as HeroClass[]).forEach((c) => {
+    (['guardian', 'scout', 'analyst'] as HeroClass[]).forEach((c, i) => {
       const b = button('', () => {
         cls = c;
         opts.onClass?.(c);
         preview();
         render();
-      }, c === cls ? 'active' : '');
+      }, c === cls ? 'active' : '', String(i + 1));
       b.append(el('span', '', t(`hero.class.${c}`)), el('small', '', t(`hero.class.${c}.desc`)));
       classes.appendChild(b);
     });
@@ -73,8 +77,8 @@ export function show(root: HTMLElement, opts: HeroBuilderOptions): { hide(): voi
 
     const actions = el('div', 'row');
     actions.append(
-      button(t('btn.back'), opts.onBack),
-      button(t('btn.play'), () => opts.onPlay(createHero(name.trim() || 'Aru', cls, { ...look })), 'primary grow'),
+      button(t('btn.back'), opts.onBack, '', 'Escape'),
+      button(t('btn.play'), play, 'primary grow', 'Enter'),
     );
     panel.appendChild(actions);
     node.appendChild(panel);

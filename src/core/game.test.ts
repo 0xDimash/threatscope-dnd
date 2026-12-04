@@ -177,6 +177,55 @@ describe('dispatch', () => {
     expect(currentRoom(result).room).toBe('server')
   })
 
+  it('adds alert in the dungeon phase', () => {
+    const state = start(['weak_password'])
+    const result = dispatch(state, { type: 'alert', n: 2 }, fixed(20))
+
+    expect(currentRoom(result).alert).toBe(2)
+  })
+
+  it('ignores alert and mods outside the dungeon phase', () => {
+    const state: GameState = {
+      phase: 'title',
+      hero: createHero('A', 'scout', look),
+      dungeon: buildDungeon('c1', ['weak_password']),
+      won: null,
+      lessons: [],
+    }
+    const alert: Action = { type: 'alert', n: 2 }
+    const mods: Action = { type: 'mods', mods: { tokens: 5, xpMult: 1.5 }, alert: 1 }
+
+    expect(dispatch(state, alert, fixed(20))).toBe(state)
+    expect(dispatch(state, mods, fixed(20))).toBe(state)
+  })
+
+  it('sets mods and alert with the mods action', () => {
+    const state = start(['weak_password'])
+    const result = dispatch(
+      state,
+      { type: 'mods', mods: { tokens: 4, xpMult: 1.25 }, alert: 1 },
+      fixed(20),
+    )
+
+    expect(currentRoom(result).mods).toEqual({ tokens: 4, xpMult: 1.25 })
+    expect(currentRoom(result).alert).toBe(1)
+  })
+
+  it('resets alert and mods on a new run after retry', () => {
+    const rng = fixed(20)
+    let state = start(['weak_password'])
+    state = dispatch(state, { type: 'mods', mods: { tokens: 5, xpMult: 1.5 }, alert: 3 }, rng)
+    state = dispatch({ ...state, phase: 'end' }, { type: 'retry' }, rng)
+    const fresh = dispatch(
+      state,
+      { type: 'start', hero: state.hero, companyId: 'c1', catalogIds: ['weak_password'] },
+      rng,
+    )
+
+    expect(currentRoom(fresh).alert).toBe(0)
+    expect(currentRoom(fresh).mods).toEqual({ tokens: 3, xpMult: 1 })
+  })
+
   it('skips rooms the dungeon does not use', () => {
     const state = start(['weak_password', 'data_leak'])
     const result = dispatch(state, { type: 'next' }, fixed(20))
@@ -187,7 +236,7 @@ describe('dispatch', () => {
   it('survives 200 random actions with a seeded rng', () => {
     const rng = mulberry32(42)
     const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]
-    const types: Action['type'][] = ['start', 'search', 'next', 'report', 'sell', 'defend', 'retry']
+    const types = ['start', 'search', 'next', 'report', 'sell', 'defend', 'retry'] as const
     let state: GameState = {
       phase: 'title',
       hero: createHero('A', 'guardian', look),

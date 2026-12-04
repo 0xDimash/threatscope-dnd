@@ -63,6 +63,13 @@ export interface WalkCallbacks {
   onSearch(): void; // game.ts roll()
   onDoor(leftIndex: number): void; // game.ts next(); leftIndex is the chamber just left
   isBlocked(): boolean; // true while busy, a panel is open, lens open
+  canCross?(index: number): boolean; // false while the chamber's exit door is locked
+  onLocked?(index: number): void; // fires once per approach to a locked door
+}
+
+/** A locked door reports once per approach: true only on the transition into the blocked state. */
+export function shouldFireLocked(wasLocked: boolean, nowLocked: boolean): boolean {
+  return nowLocked && !wasLocked;
 }
 
 export interface WalkMode {
@@ -106,7 +113,8 @@ export function createWalkMode(
   let pos: Vec2 = { x: 0, z: 5 };
   let heading = 0;
   let prompt: HTMLElement | null = null;
-  let promptShown = false;
+  let promptMode: 'search' | 'locked' | null = null;
+  let lockedNear = false;
   let hint: HTMLElement | null = null;
   let hintTimer = 0;
 
@@ -123,11 +131,15 @@ export function createWalkMode(
     window.setTimeout(() => n.remove(), 2400);
   };
 
-  const setPrompt = (show: boolean): void => {
+  const setPrompt = (mode: 'search' | 'locked' | null): void => {
     if (!prompt) return;
-    if (show === promptShown) return;
-    promptShown = show;
-    prompt.style.display = show ? '' : 'none';
+    if (mode === promptMode) return;
+    promptMode = mode;
+    prompt.style.display = mode ? '' : 'none';
+    if (!mode) return;
+    prompt.replaceChildren();
+    if (mode === 'search') prompt.append(el('span', 'key', 'E'), el('span', '', t('walk.search')));
+    else prompt.appendChild(el('span', '', t('task.locked')));
   };
 
   function refresh(): void {
@@ -149,7 +161,7 @@ export function createWalkMode(
       // a key held while a panel opens must not keep the hero walking
       input.clear();
       touch?.read(); // drop a stale stick position or E tap
-      setPrompt(false);
+      setPrompt(null);
       return;
     }
 
@@ -165,15 +177,24 @@ export function createWalkMode(
     const next = stepHero(pos, dir, k.running, dt, b);
     const moving = next.x !== pos.x || next.z !== pos.z;
     if (k.dir.x !== 0 || k.dir.z !== 0) heading = Math.atan2(-dir.x, -dir.z);
+    const locked = index >= 0 && cb.canCross?.(index) === false;
 
     if (doorCrossed(pos, next, b)) {
-      pos = next;
       if (index === -1) {
+        pos = next;
         index = 0;
+        lockedNear = false;
         flash(t('walk.gate'));
         castle.closeBehind(0);
         refresh();
+      } else if (locked) {
+        // hold the hero in front of the door; report the lock once per approach
+        pos = { x: next.x, z: pos.z };
+        if (shouldFireLocked(lockedNear, locked)) cb.onLocked?.(index);
+        lockedNear = true;
       } else {
+        pos = next;
+        lockedNear = false;
         cb.onDoor(index);
         if (on) {
           index += 1;
@@ -183,6 +204,8 @@ export function createWalkMode(
       }
     } else {
       pos = next;
+      // a fresh press at the door counts as a new approach, so Escape can be retried
+      if ((k.dir.x === 0 && k.dir.z === 0) || pos.z > b.doorZ + 0.6) lockedNear = false;
     }
     castle.moveHero(pos, heading, moving);
     if (!on) return;
@@ -194,7 +217,7 @@ export function createWalkMode(
       const unfound = d.spots.filter((s) => s.room === room && !s.found).length;
       if (unfound > 0) near = nearestPoint(pos, searchPoints(index, unfound), REACH);
     }
-    setPrompt(near >= 0);
+    setPrompt(locked && lockedNear ? 'locked' : near >= 0 ? 'search' : null);
     if (k.interact && near >= 0) cb.onSearch();
   });
 
@@ -206,13 +229,14 @@ export function createWalkMode(
       pos = { x: 0, z: 5 };
       heading = 0;
       on = true;
-      touch = isTouchDevice() ? createTouchControls(root) : null;
       prompt?.remove();
       prompt = el('div', 'walk-prompt');
       prompt.append(el('span', 'key', 'E'), el('span', '', t('walk.search')));
       prompt.style.display = 'none';
-      promptShown = false;
+      promptMode = null;
+      lockedNear = false;
       root.appendChild(prompt);
+      touch = isTouchDevice() ? createTouchControls(root) : null;
       clearHint();
       hint = el('div', 'walk-hint', t(touch ? 'walk.hintTouch' : 'walk.hint'));
       root.appendChild(hint);
@@ -229,7 +253,8 @@ export function createWalkMode(
       clearHint();
       prompt?.remove();
       prompt = null;
-      promptShown = false;
+      promptMode = null;
+      lockedNear = false;
       castle.hide();
     },
     refresh,
