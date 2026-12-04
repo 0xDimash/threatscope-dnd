@@ -417,3 +417,11 @@ Machine drafts, need a native speaker.
 - settings.theme: Тақырып
 - settings.theme.night: Түн
 - settings.theme.day: Күн
+
+## Escape pause menu
+
+- pause.title: Кідірту
+- pause.hint: Ойын кідіртілді.
+- pause.resume: Жалғастыру
+- pause.exit: Басты мәзірге шығу
+- pause.quit: Ойыннан шығу

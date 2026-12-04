@@ -46,7 +46,7 @@ export function show(root: HTMLElement, h: HudHandlers): Hud {
   const skillsBtn = button(t('skills.title'), h.onSkills, '', 'K');
   const lensBtn = button(t('lens.title'), h.onLens, 'gold', 'L');
   lensBtn.style.display = 'none';
-  const gear = button('', h.onSettings, 'icon', 'Escape');
+  const gear = button('', h.onSettings, 'icon');
   gear.title = t('settings.title');
   gear.setAttribute('aria-label', t('settings.title'));
   gear.appendChild(pixelIcon([...ICONS.gear], ICON_COLORS, 3));
