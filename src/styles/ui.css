@@ -343,3 +343,16 @@ input[type='text']:focus { outline: 3px solid var(--amber); }
 #ui .board-ui > .walk-hint { pointer-events: none; }
 #ui .board-ui > .board-pad .btn { pointer-events: auto; }
 #ui .board-ui > .board-meters { pointer-events: none; }
+
+/* the key that activates a button (Task 2 layer keyboard) */
+.key-badge {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 0.35em;
+  font: 700 0.72em var(--font);
+  line-height: 1.4;
+  color: var(--muted);
+  background: #050a1e;
+  border: 2px solid var(--edge);
+  vertical-align: 0.1em;
+}
