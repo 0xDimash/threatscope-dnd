@@ -16,6 +16,7 @@ function createWindow(): void {
     height: 720,
     backgroundColor: '#070b16',
     title: 'ThreatScope DnD',
+    icon: path.join(__dirname, '..', 'dist-web', 'logo', 'icon.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
