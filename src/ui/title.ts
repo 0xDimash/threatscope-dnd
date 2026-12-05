@@ -62,7 +62,10 @@ export function show(root: HTMLElement, opts: TitleOptions): TitleHandle {
     });
 
     const head = el('div', 'title-hero');
-    head.append(el('h1', 'title-name', t('title.name')), el('p', 'title-tagline', t('title.tagline')));
+    const logo = el('img', 'title-logo');
+    logo.src = `${import.meta.env.BASE_URL}logo/mark.svg`;
+    logo.alt = '';
+    head.append(logo, el('h1', 'title-name', t('title.name')), el('p', 'title-tagline', t('title.tagline')));
 
     const actions = el('div', 'row title-actions');
     // Settings is a small gear icon, so Play gets the room; its key (S) still works
