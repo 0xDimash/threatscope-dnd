@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 170" width="560" height="170" role="img" aria-label="ThreatScope">
+<rect width="560" height="170" fill="#000"/>
+<g transform="rotate(-2 280 85)">
+<rect x="30" y="40" width="500" height="92" fill="#b9bec4"/>
+<rect x="30" y="40" width="500" height="92" fill="url(#g)" opacity="0.5"/>
+<path d="M30 40 l8 6 -8 6 8 6 -8 6 8 6-8 6" fill="none" stroke="#9aa0a6" stroke-width="2"/>
+<text x="280" y="106" text-anchor="middle" fill="#0d1230" font-family="'Bradley Hand','Segoe Print','Comic Sans MS',cursive" font-size="58" font-weight="700">ThreatScope</text>
+</g>
+<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+</svg>

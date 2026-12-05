@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>ThreatScope DnD</title>
+    <link rel="icon" type="image/svg+xml" href="./logo/icon-dark.svg" />
     <style>
       html, body { margin: 0; height: 100%; height: 100dvh; background: #070b16; overflow: hidden; overscroll-behavior: none; font-family: system-ui, sans-serif; }
       #game { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -20,10 +21,12 @@
       #loading .ld-bar i { display: block; height: 100%; width: 0; background: #2de2e6; transition: width 0.25s ease; }
       #loading .ld-status { font-size: 14px; color: #8aa0c8; min-height: 1.2em; }
       #title { position: fixed; top: 16px; left: 20px; color: #8fe9ff; font-size: 20px; letter-spacing: 2px; pointer-events: none; }
+      .ld-logo { display: block; margin: 0 auto 10px; opacity: 0.95; }
     </style>
   </head>
   <body>
     <div id="loading" role="status" aria-live="polite">
+      <img class="ld-logo" src="./logo/mark.svg" alt="" width="84" height="91" />
       <div class="ld-name">ThreatScope DnD</div>
       <div class="ld-cubes"><i></i><i></i><i></i><i></i></div>
       <div class="ld-bar"><i></i></div>

@@ -856,3 +856,5 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 
 .ls { max-height: 55vh; }
 .ls-qrimg { width: 7rem; height: 7rem; }
+
+.title-logo { display: block; margin: 0 auto 0.2em; height: clamp(3.4em, 9vh, 5.6em); width: auto; filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.25)); }
