@@ -858,3 +858,4 @@ body:has(.npc-panel) .voice-sub { bottom: auto; top: 3vh; }
 .ls-qrimg { width: 7rem; height: 7rem; }
 
 .title-logo { display: block; margin: 0 auto 0.2em; height: clamp(3.4em, 9vh, 5.6em); width: auto; filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.25)); }
+.title-logo { image-rendering: pixelated; height: clamp(4.2em, 11vh, 6.6em); filter: drop-shadow(0 0 12px rgba(45, 226, 230, 0.35)); }
